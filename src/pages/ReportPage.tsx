@@ -11,7 +11,6 @@ import {
 import { Layout } from '../components/Layout';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
-import { IS_TAURI } from '../utils/apiClient';
 
 export function ReportPage() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
