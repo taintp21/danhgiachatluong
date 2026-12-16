@@ -716,7 +716,7 @@ export const INITIAL_USERS: SystemUser[] = [
 ];
 
 export const INITIAL_THRESHOLDS: ThresholdConfig = {
-  individual: buildRuleFromTiers(buildDefaultTiers(60, 80, 90)),
+  individual: buildRuleFromTiers(buildDefaultTiers(60, 80, 90, 70)),
   collective: buildRuleFromTiers(buildDefaultTiers(60, 80, 90)),
 };
 
