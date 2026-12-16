@@ -791,7 +791,7 @@ export function ScoringPage() {
             </select>
           </div>
 
-          <div className="flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0">
             <label
               htmlFor="score-subject-search"
               className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"

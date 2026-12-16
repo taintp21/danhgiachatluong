@@ -477,7 +477,9 @@ export function readFullState(): BackendStatePayload {
     ...(r.collective_lead ? { collectiveLead: r.collective_lead } : {}),
     group: r.group_name,
     joined: r.joined,
-    status: 'Đã lưu',
+    status: ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'].includes(r.status)
+      ? r.status
+      : 'Đang hoạt động',
     note: r.note,
     changes: JSON.parse(r.changes_json) as string[],
     version: r.version,
