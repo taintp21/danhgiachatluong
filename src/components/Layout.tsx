@@ -138,11 +138,16 @@ export function Layout({
   });
   const notifRef = useRef<HTMLDivElement>(null);
   const desktopNavRef = useRef<HTMLElement>(null);
+  const hasMountedMainContent = useRef(false);
 
   useLayoutEffect(() => {
     if (desktopNavRef.current) {
       desktopNavRef.current.scrollTop = savedSidebarScrollTop;
     }
+  }, []);
+
+  useEffect(() => {
+    hasMountedMainContent.current = true;
   }, []);
 
   const toggleSidebarCollapsed = () => {
@@ -615,7 +620,7 @@ export function Layout({
         {/* Main Content */}
         <motion.main
           key={`${currentRoute}:${selectedSubjectId}`}
-          initial={{ opacity: 0, y: 8 }}
+          initial={hasMountedMainContent.current ? { opacity: 0, y: 8 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           className={`flex-1 px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 ${maxWidthClass} w-full mx-auto`}

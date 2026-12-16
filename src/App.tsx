@@ -15,12 +15,19 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default:
 function AppLoadingScreen() {
   return (
     <div
-      className="fixed inset-0 z-[9999] flex min-h-screen items-center justify-center gap-3 bg-surface text-on-surface"
+      className="fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center gap-3 overflow-hidden bg-surface text-on-surface"
       role="status"
       aria-live="polite"
     >
-      <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
-      <span className="font-label text-sm font-medium">Đang tải...</span>
+      <img
+        src="/assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
+        alt="Biểu trưng Quyết thắng"
+        className="h-20 w-20 object-contain"
+      />
+      <div className="flex items-center gap-2.5">
+        <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+        <span className="font-label text-base font-semibold">Đang tải...</span>
+      </div>
     </div>
   );
 }
