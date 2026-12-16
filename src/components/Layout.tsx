@@ -670,7 +670,18 @@ export function Layout({
               toast.tone === 'error' ? 'text-error' : 'text-inverse-primary'
             }`}
           />
-          <span>{toast.message}</span>
+          <div className="min-w-0 flex-1">
+            <p className="break-words">{toast.message}</p>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={toast.action.onClick}
+                className="mt-1 font-semibold text-inverse-primary underline underline-offset-2 hover:opacity-80"
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </div>
         </div>
       )}
 

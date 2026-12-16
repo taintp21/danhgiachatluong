@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import {
   Award,
   CheckCircle2,
   FileSpreadsheet,
   MinusCircle,
-  Printer,
   TrendingUp,
   XCircle,
 } from 'lucide-react';
@@ -14,7 +14,6 @@ import { AVAILABLE_MONTHS } from '../data/initialData';
 
 export function ReportPage() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const {
     subjects,
     scores,
@@ -142,7 +141,7 @@ export function ReportPage() {
     setIsExportingExcel(true);
     try {
       const { exportClassificationReportExcel } = await import('../utils/exportReportExcel');
-      await exportClassificationReportExcel({
+      const savedPath = await exportClassificationReportExcel({
         selectedMonth,
         selectedMonthShort,
         records: savedRecords.map((r) => ({
@@ -162,45 +161,25 @@ export function ReportPage() {
           names: row.names,
         })),
       });
-      showToast(`Đã xuất tệp báo cáo xếp loại Tháng ${selectedMonthShort} (.xlsx).`);
+      showToast(
+        savedPath
+          ? `Đã xuất tệp báo cáo xếp loại Tháng ${selectedMonthShort} (.xlsx) tại: ${savedPath}`
+          : `Đã xuất tệp báo cáo xếp loại Tháng ${selectedMonthShort} (.xlsx).`,
+        'success',
+        savedPath
+          ? {
+              label: 'Mở thư mục tải xuống',
+              onClick: () => invoke('open_downloads_folder').catch((error) => {
+                console.error('Không thể mở thư mục tải xuống:', error);
+                showToast('Không thể mở thư mục tải xuống.', 'error');
+              }),
+            }
+          : undefined,
+      );
     } catch {
       showToast('Không thể xuất tệp Excel. Vui lòng thử lại.');
     } finally {
       setIsExportingExcel(false);
-    }
-  };
-
-  const handleExportPdf = async () => {
-    if (isExportingPdf) return;
-    setIsExportingPdf(true);
-    try {
-      const { exportClassificationReportPdf } = await import('../utils/exportReportPdf');
-      await exportClassificationReportPdf({
-        selectedMonth,
-        selectedMonthShort,
-        monthComparison,
-        unitComparison,
-        summaryRows: summaryRows.map((row) => ({
-          label: row.label,
-          count: row.count,
-          pct: row.pct,
-          names: row.names,
-        })),
-        records: savedRecords.map((r) => ({
-          militaryCode:
-            (r.subject.militaryCode !== undefined ? r.subject.militaryCode : r.subject.id) || '—',
-          name: r.subject.name,
-          type: r.subject.type,
-          unit: r.subject.group,
-          score: r.score,
-          classificationLabel: r.classification.label,
-        })),
-      });
-      showToast(`Đã xuất tệp báo cáo xếp loại Tháng ${selectedMonthShort} (.pdf).`);
-    } catch {
-      showToast('Không thể xuất tệp PDF. Vui lòng thử lại.');
-    } finally {
-      setIsExportingPdf(false);
     }
   };
 
@@ -233,15 +212,6 @@ export function ReportPage() {
           >
             <FileSpreadsheet className="w-4 h-4 text-on-surface-variant" />
             <span>{isExportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            disabled={isExportingPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap disabled:opacity-60"
-          >
-            <Printer className="w-4 h-4" />
-            <span>{isExportingPdf ? 'Đang xuất...' : 'Xuất PDF'}</span>
           </button>
         </div>
       </section>
