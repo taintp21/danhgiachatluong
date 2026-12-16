@@ -346,6 +346,7 @@ export function ScoringPage() {
   useEffect(() => {
     if (scoringContextKey && baselineReadyFor === scoringContextKey) {
       setSavedSnapshot(currentSnapshot);
+      setBaselineReadyFor('');
     }
   }, [baselineReadyFor, scoringContextKey, currentSnapshot]);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
