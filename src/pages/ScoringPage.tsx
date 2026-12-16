@@ -303,6 +303,10 @@ export function ScoringPage() {
   const [article14Expanded, setArticle14Expanded] = useState(false);
   const isArticle14Violated = article14Checked || article14Items.length > 0;
   const [savedSnapshot, setSavedSnapshot] = useState('');
+  const [savePromptFor, setSavePromptFor] = useState('');
+
+  const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
+  const showSaveButton = Boolean(scoringContextKey) && savePromptFor === scoringContextKey;
 
   const currentSnapshot = useMemo(
     () =>
@@ -438,6 +442,7 @@ export function ScoringPage() {
   );
 
   const togglePresetEvent = (mode: 'bonus' | 'penalty', preset: EventPresetOption) => {
+    setSavePromptFor(scoringContextKey);
     setEvents((prev) => {
       const exists = prev.some(
         (ev) => ev.type === mode && normalizeText(ev.title) === normalizeText(preset.title),
@@ -652,6 +657,7 @@ export function ScoringPage() {
     allScorableItems.every((item) => (criteriaValues[item.code] ?? 0) > 0);
 
   const fillMaxSection = (sec: CriteriaSection) => {
+    setSavePromptFor(scoringContextKey);
     const secAllChecked =
       sec.items.length > 0 &&
       sec.items.every((item) => (criteriaValues[item.code] ?? 0) > 0);
@@ -670,6 +676,7 @@ export function ScoringPage() {
   };
 
   const fillAllMax = () => {
+    setSavePromptFor(scoringContextKey);
     const next: CriteriaScoreBreakdown = {};
     allScorableItems.forEach((item) => {
       next[item.code] = allChecked ? 0 : item.max;
@@ -759,6 +766,7 @@ export function ScoringPage() {
     }
     setRecordStatus('Đã lưu');
     setSavedSnapshot(currentSnapshot);
+    setSavePromptFor('');
     showToast('Đã lưu kết quả chấm điểm thành công.');
   };
 
@@ -1180,14 +1188,15 @@ export function ScoringPage() {
                                         type="checkbox"
                                         aria-label={`Cộng điểm mục ${item.code}`}
                                         checked={isChecked}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
+                                          setSavePromptFor(scoringContextKey);
                                           updateCriterionValue(
                                             'command',
                                             item.code,
                                             e.target.checked ? String(item.max) : '0',
                                             item.max,
-                                          )
-                                        }
+                                          );
+                                        }}
                                         className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 cursor-pointer accent-primary"
                                       />
                                     </td>
@@ -1854,6 +1863,7 @@ export function ScoringPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      setSavePromptFor(scoringContextKey);
                       if (allArticle14Checked) {
                         setArticle14Items([]);
                         setArticle14Checked(false);
@@ -1896,6 +1906,7 @@ export function ScoringPage() {
                         type="checkbox"
                         checked={checked}
                         onChange={(e) => {
+                          setSavePromptFor(scoringContextKey);
                           if (e.target.checked) {
                             setArticle14Items((prev) => [...prev, num]);
                             setArticle14Checked(true);
@@ -1988,15 +1999,16 @@ export function ScoringPage() {
               >
                 <span>Hủy</span>
               </button>
-              <button
-                type="button"
-                disabled={!hasChanges}
-                onClick={handleSave}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none"
-              >
-                <Save className="w-4 h-4 shrink-0" />
-                <span>Lưu kết quả</span>
-              </button>
+              {showSaveButton && (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap"
+                >
+                  <Save className="w-4 h-4 shrink-0" />
+                  <span>Lưu kết quả</span>
+                </button>
+              )}
             </footer>
           </article>
         </aside>
