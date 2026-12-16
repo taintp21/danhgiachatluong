@@ -305,6 +305,11 @@ export function ScoringPage() {
   const [savedSnapshot, setSavedSnapshot] = useState('');
   const [baselineReadyFor, setBaselineReadyFor] = useState('');
   const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
+  const baselineContextRef = React.useRef(scoringContextKey);
+  if (baselineContextRef.current !== scoringContextKey) {
+    baselineContextRef.current = scoringContextKey;
+    setBaselineReadyFor('');
+  }
   const currentSnapshot = useMemo(
     () =>
       JSON.stringify({
