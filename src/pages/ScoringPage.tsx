@@ -127,7 +127,6 @@ export function ScoringPage() {
     updateCriterion,
     deleteCriterion,
     computeFinalScore,
-    classifyScore,
     saveScoreRecord,
     navigate,
     showToast,
@@ -735,12 +734,6 @@ export function ScoringPage() {
   const finalScore = isArticle14Violated
     ? 0
     : computeFinalScore(criteriaSum, appliedBonus, penaltyTotal);
-
-  const classification = classifyScore(
-    finalScore,
-    currentSubject?.type === 'Tập thể' ? 'Tập thể' : 'Cá nhân',
-    isArticle14Violated,
-  );
 
   const handleSave = (status: 'Đã lưu' | 'Bản nháp') => {
     if (!currentSubject) {
@@ -1969,7 +1962,7 @@ export function ScoringPage() {
             <dl className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <dt className="font-body text-[13px] text-on-surface-variant">
-                  Tổng điểm chung
+                  Thang điểm chung
                 </dt>
                 <dd className="font-mono text-[14px] text-on-surface font-medium tabular-nums">
                   {criteriaSum.toFixed(1)} / {maxCriteriaTotal}
@@ -1984,7 +1977,7 @@ export function ScoringPage() {
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="font-body text-[13px] text-on-surface-variant">Tổng điểm trừ</dt>
+                <dt className="font-body text-[13px] text-on-surface-variant">Điểm trừ</dt>
                 <dd className="font-mono text-[14px] text-error font-medium tabular-nums">
                   -{penaltyTotal.toFixed(1)}
                 </dd>
