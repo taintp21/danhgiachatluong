@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Eye, EyeOff, Lock, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
+import { Modal } from '../components/Modal';
 import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
@@ -28,6 +29,7 @@ export function CriteriaPage() {
   const [activeCat, setActiveCat] = useState<'all' | CriterionCategory>('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false);
   const pageSize = 10;
 
   const isCriteriaModified = useMemo(() => {
@@ -223,10 +225,7 @@ export function CriteriaPage() {
             <button
               type="button"
               disabled={!isCriteriaModified}
-              onClick={() => {
-                resetDefaultCriteria();
-                showToast('Đã khôi phục bộ tiêu chí gốc (95 điểm + 5 điểm cộng).');
-              }}
+              onClick={() => setIsRestoreConfirmOpen(true)}
               title={
                 isCriteriaModified
                   ? 'Khôi phục bộ tiêu chí mặc định ban đầu'
@@ -413,6 +412,39 @@ export function CriteriaPage() {
 
       {/* Evaluation & Classification Reference Table */}
       <ClassificationReferenceSection />
+
+      <Modal
+        open={isRestoreConfirmOpen}
+        onClose={() => setIsRestoreConfirmOpen(false)}
+        title="Xác nhận khôi phục bộ tiêu chí gốc"
+        subtitle="Thao tác này sẽ thay thế toàn bộ tiêu chí hiện tại bằng bộ tiêu chí mặc định ban đầu."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setIsRestoreConfirmOpen(false)}
+              className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetDefaultCriteria();
+                setIsRestoreConfirmOpen(false);
+                showToast('Đã khôi phục bộ tiêu chí gốc (95 điểm + 5 điểm cộng).');
+              }}
+              className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity"
+            >
+              Xác nhận khôi phục
+            </button>
+          </>
+        }
+      >
+        <p className="font-body text-[13.5px] leading-relaxed text-on-surface-variant">
+          Các thay đổi về tiêu chí, điểm số và trạng thái hiển thị hiện tại sẽ bị ghi đè. Bạn có chắc chắn muốn tiếp tục không?
+        </p>
+      </Modal>
     </Layout>
   );
 }
