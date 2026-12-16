@@ -83,10 +83,16 @@ import type {
   ThresholdRule,
 } from '../types/emulation';
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface ToastState {
   message: string;
   tone: 'info' | 'success' | 'error';
   id: number;
+  action?: ToastAction;
 }
 
 interface NavigateOptions {
@@ -358,7 +364,7 @@ interface AppDataContextValue {
     rememberMe?: boolean,
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
-  showToast: (message: string, tone?: 'info' | 'success' | 'error') => void;
+  showToast: (message: string, tone?: 'info' | 'success' | 'error', action?: ToastAction) => void;
   markAllNotificationsRead: () => void;
 
   saveScoreRecord: (payload: {
@@ -943,12 +949,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   const showToast = useCallback(
-    (message: string, tone: 'info' | 'success' | 'error' = 'success') => {
+    (message: string, tone: 'info' | 'success' | 'error' = 'success', action?: ToastAction) => {
       const id = Date.now();
-      setToast({ message, tone, id });
+      setToast({ message, tone, id, action });
       window.setTimeout(() => {
         setToast((prev) => (prev && prev.id === id ? null : prev));
-      }, 3200);
+      }, action ? 10000 : 3200);
     },
     [],
   );
