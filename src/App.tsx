@@ -3,13 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { LoaderCircle } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
-import { LoginPage } from './pages/LoginPage';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
+
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 function AppRouterView() {
   const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
@@ -39,7 +40,17 @@ function AppRouterView() {
     );
   }
 
-  return !isAuthenticated || currentRoute === 'login' ? <LoginPage /> : <Outlet />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-surface text-on-surface" role="status" aria-live="polite">
+          <span className="font-label text-sm font-medium">Đang tải trang...</span>
+        </div>
+      }
+    >
+      {!isAuthenticated || currentRoute === 'login' ? <LoginPage /> : <Outlet />}
+    </Suspense>
+  );
 }
 
 /** Root route element. The route tree is declared once in main.tsx. */

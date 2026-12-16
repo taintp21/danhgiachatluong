@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import {
   ArrowRightLeft,
   ArrowUpDown,
@@ -213,6 +213,7 @@ export function PersonnelPage() {
   };
 
   const handleExportExcel = async () => {
+    const ExcelJS = (await import('exceljs')).default;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Danh sách quân nhân');
     ws.columns = [
@@ -258,6 +259,7 @@ export function PersonnelPage() {
     e.target.value = '';
     if (!file) return;
     try {
+      const ExcelJS = (await import('exceljs')).default;
       const buffer = await file.arrayBuffer();
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(buffer);

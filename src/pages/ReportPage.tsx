@@ -11,8 +11,6 @@ import {
 import { Layout } from '../components/Layout';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
-import { exportClassificationReportExcel } from '../utils/exportReportExcel';
-import { exportClassificationReportPdf } from '../utils/exportReportPdf';
 
 export function ReportPage() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
@@ -143,6 +141,7 @@ export function ReportPage() {
     if (isExportingExcel) return;
     setIsExportingExcel(true);
     try {
+      const { exportClassificationReportExcel } = await import('../utils/exportReportExcel');
       await exportClassificationReportExcel({
         selectedMonth,
         selectedMonthShort,
@@ -175,6 +174,7 @@ export function ReportPage() {
     if (isExportingPdf) return;
     setIsExportingPdf(true);
     try {
+      const { exportClassificationReportPdf } = await import('../utils/exportReportPdf');
       await exportClassificationReportPdf({
         selectedMonth,
         selectedMonthShort,
