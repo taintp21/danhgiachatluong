@@ -68,7 +68,7 @@ export interface ScoreEntry {
   events: ScoreEvent[];
   reason: string;
   finalScore: number;
-  status: 'Đã lưu' | 'Bản nháp';
+  status: 'Đã lưu';
   updated: string;
   updatedBy: string;
   /** Server-side optimistic concurrency version; 0 means not saved yet. */
