@@ -89,7 +89,6 @@ export function ClassificationPage() {
 
   const stats = useMemo(() => {
     const saved = filtered.filter((r) => r.status === 'Đã lưu');
-    const drafts = filtered.length - saved.length;
     const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
     saved.forEach((r) => {
       const cls = classifyScore(r.score, r.subjectType, r.article14Violation);
@@ -99,7 +98,7 @@ export function ClassificationPage() {
     const pct = (n: number) => (total ? `${((n / total) * 100).toFixed(1)}%` : '0.0%');
     const widthPct = (n: number) => (total ? (n / total) * 100 : 0);
 
-    return { savedCount: total, drafts, counts, pct, widthPct };
+    return { savedCount: total, counts, pct, widthPct };
   }, [filtered, classifyScore]);
 
   const activeThreshold =
@@ -115,7 +114,64 @@ export function ClassificationPage() {
 
   return (
     <Layout title="Xếp loại hoàn thành nhiệm vụ" subtitle={`Tháng ${monthShort}`}>
-      {/* 6 Summary KPI Cards */}
+      {/* Scope Tabs + Filter Bar */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
+          <div
+            className="inline-flex flex-wrap max-w-full rounded-lg bg-surface-container p-1 gap-1"
+            role="tablist"
+          >
+            {[
+              { id: 'all', label: 'Tất cả đối tượng' },
+              { id: 'individual', label: 'Cá nhân' },
+              { id: 'collective', label: 'Tập thể / Đơn vị' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveScope(tab.id as 'all' | 'individual' | 'collective');
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors whitespace-nowrap ${
+                  activeScope === tab.id
+                    ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('report')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap"
+            >
+              <FileBarChart2 className="w-4 h-4 text-on-surface-variant" />
+              <span>Báo cáo xếp loại</span>
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate('settings', {
+                    scrollToId: 'thiet-lap-nguong',
+                    navSection: 'thresholds',
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Thiết lập ngưỡng</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+      {/* Summary KPI Cards */}
       <section className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5 items-stretch">
         <article className="col-span-2 sm:col-span-1 h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
           <span className="font-label text-[12px] font-medium text-on-surface-variant">
@@ -124,9 +180,6 @@ export function ClassificationPage() {
           <p className="font-display text-[30px] leading-9 font-bold text-on-surface tabular-nums">
             {stats.savedCount}
           </p>
-          <span className="font-body text-[12px] text-outline">
-            {stats.drafts ? `${stats.drafts} bản nháp` : 'Đã cập nhật đủ'}
-          </span>
         </article>
 
         <article className="h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
@@ -189,63 +242,6 @@ export function ClassificationPage() {
           </span>
         </article>
       </section>
-
-      {/* Scope Tabs + Filter Bar */}
-      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
-          <div
-            className="inline-flex flex-wrap max-w-full rounded-lg bg-surface-container p-1 gap-1"
-            role="tablist"
-          >
-            {[
-              { id: 'all', label: 'Tất cả đối tượng' },
-              { id: 'individual', label: 'Cá nhân' },
-              { id: 'collective', label: 'Tập thể / Đơn vị' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setActiveScope(tab.id as 'all' | 'individual' | 'collective');
-                  setPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                  activeScope === tab.id
-                    ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('report')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap"
-            >
-              <FileBarChart2 className="w-4 h-4 text-on-surface-variant" />
-              <span>Báo cáo xếp loại</span>
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() =>
-                  navigate('settings', {
-                    scrollToId: 'thiet-lap-nguong',
-                    navSection: 'thresholds',
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>Thiết lập ngưỡng</span>
-              </button>
-            )}
-          </div>
-        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div>

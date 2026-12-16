@@ -990,8 +990,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const isSuperAdmin = Boolean(
     currentUser?.isSuperAdmin || currentUser?.id === SUPER_ADMIN_USER.id,
   );
-  const isAccountAdmin = isSuperAdmin || currentUser?.roleKey === 'reviewer';
-  const isAdmin = role === 'reviewer' && isAccountAdmin;
+  const isAccountAdmin =
+    isSuperAdmin || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
+  const isAdmin = isAccountAdmin;
   const currentUserRoleLabel = isAdmin ? 'Quản lý hệ thống' : 'Người chấm';
   const currentUserInitials = useMemo(() => getInitials(currentUserName), [currentUserName]);
 
