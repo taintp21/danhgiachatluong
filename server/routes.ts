@@ -140,7 +140,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, orgUnits: readOrgUnits() });
   });
 
-  router.post('/auth/login', (req, res) => {
+  router.post('/auth/login', async (req, res) => {
     const { username, password, unit } = (req.body ?? {}) as {
       username?: string;
       password?: string;
@@ -207,7 +207,7 @@ export function createApiRouter(): Router {
       return;
     }
 
-    if (!matched.passwordHash || !verifyPassword(rawPassword, matched.passwordHash)) {
+    if (!matched.passwordHash || !(await verifyPassword(rawPassword, matched.passwordHash))) {
       res.status(401).json({ ok: false, error: 'Mật khẩu không chính xác. Vui lòng thử lại.' });
       return;
     }
@@ -400,7 +400,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, users });
   });
 
-  router.post('/users', requireAuth, (req, res) => {
+  router.post('/users', requireAuth, async (req, res) => {
     const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
     if (!user?.id || !user.username) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin tài khoản.' });
@@ -413,11 +413,11 @@ export function createApiRouter(): Router {
     }
     const normalizedUser: SystemUser = { ...user, username: normalizeUsername(user.username) };
     if (rejectVersionConflict(res, 'users', normalizedUser.id, expectedVersion)) return;
-    const version = upsertUserDb(normalizedUser, systemLog);
+    const version = await upsertUserDb(normalizedUser, systemLog);
     res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
   });
 
-  router.put('/users/:id', requireAuth, (req, res) => {
+  router.put('/users/:id', requireAuth, async (req, res) => {
     const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
     if (!user?.id || user.id !== req.params.id) {
       res.status(400).json({ ok: false, error: 'ID tài khoản không khớp.' });
