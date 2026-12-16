@@ -522,7 +522,6 @@ export function readFullState(): BackendStatePayload {
     article14_violation: number;
     article14_items_json: string | null;
     events_json: string;
-    manual_adjust: number;
     reason: string;
     final_score: number;
     status: ScoreEntry['status'];
