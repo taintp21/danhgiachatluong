@@ -8,7 +8,8 @@ import { createApiRouter } from './routes';
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.API_HOST || (process.env.LOCAL_ONLY === '1' ? '127.0.0.1' : '0.0.0.0');
 
-await initDatabase();
+async function startServer(): Promise<void> {
+  await initDatabase();
 
 const app = express();
 
@@ -55,4 +56,10 @@ if (process.env.NODE_ENV === 'production' && fs.existsSync(distDir)) {
 
 app.listen(PORT, HOST, () => {
   console.log(`[API] Express + SQLite server listening on http://${HOST}:${PORT}`);
+});
+}
+
+void startServer().catch((error: unknown) => {
+  console.error('[API] Failed to initialize server:', error);
+  process.exitCode = 1;
 });
