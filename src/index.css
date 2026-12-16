@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary: #C81E1E;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #FEE2E2;
+  --color-on-primary-container: #7F1D1D;
+  --color-info: #0284C7;
+  --color-on-info: #FFFFFF;
+  --color-info-container: #E0F2FE;
+  --color-on-info-container: #075985;
+  --color-secondary: #475569;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #F1F5F9;
+  --color-on-secondary-container: #1E293B;
+  --color-tertiary: #7C3AED;
+  --color-on-tertiary: #FFFFFF;
+  --color-tertiary-container: #EDE9FE;
+  --color-on-tertiary-container: #4C1D95;
+  --color-success: #16A34A;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+  --color-warning: #D97706;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #78350F;
+  --color-error: #DC2626;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #7F1D1D;
+  --color-background: #F8FAFC;
+  --color-on-background: #0F172A;
+  --color-surface: #F8FAFC;
+  --color-surface-dim: #E2E8F0;
+  --color-surface-bright: #FFFFFF;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F1F5F9;
+  --color-surface-container: #E2E8F0;
+  --color-surface-container-high: #CBD5E1;
+  --color-surface-container-highest: #94A3B8;
+  --color-on-surface: #0F172A;
+  --color-surface-variant: #F1F5F9;
+  --color-on-surface-variant: #475569;
+  --color-outline: #64748B;
+  --color-outline-variant: #E2E8F0;
+  --color-inverse-surface: #0F172A;
+  --color-inverse-on-surface: #F8FAFC;
+  --color-inverse-primary: #FCA5A5;
+  --color-shadow: #0F172A;
+  --color-scrim: #0F172A;
+
+  --font-sans: "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif;
+  --font-display: "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif;
+  --font-headline: "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif;
+  --font-title: "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif;
+  --font-banner: "Noto Serif", "Be Vietnam Pro", Georgia, serif;
+  --font-body: "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif;
+  --font-label: "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-primary: #F87171;
+  --color-on-primary: #450A0A;
+  --color-primary-container: #7F1D1D;
+  --color-on-primary-container: #FECACA;
+  --color-info: #38BDF8;
+  --color-on-info: #082F49;
+  --color-info-container: #0C4A6E;
+  --color-on-info-container: #BAE6FD;
+  --color-secondary: #94A3B8;
+  --color-on-secondary: #0F172A;
+  --color-secondary-container: #1E293B;
+  --color-on-secondary-container: #E2E8F0;
+  --color-tertiary: #A78BFA;
+  --color-on-tertiary: #1E1B4B;
+  --color-tertiary-container: #2E1065;
+  --color-on-tertiary-container: #DDD6FE;
+  --color-success: #4ADE80;
+  --color-on-success: #052E16;
+  --color-success-container: #14532D;
+  --color-on-success-container: #BBF7D0;
+  --color-warning: #FBBF24;
+  --color-on-warning: #451A03;
+  --color-warning-container: #451A03;
+  --color-on-warning-container: #FDE68A;
+  --color-error: #F87171;
+  --color-on-error: #450A0A;
+  --color-error-container: #450A0A;
+  --color-on-error-container: #FECACA;
+  --color-background: #0B0F17;
+  --color-on-background: #F1F5F9;
+  --color-surface: #0B0F17;
+  --color-surface-dim: #070A10;
+  --color-surface-bright: #1E293B;
+  --color-surface-container-lowest: #111827;
+  --color-surface-container-low: #161F30;
+  --color-surface-container: #1E293B;
+  --color-surface-container-high: #283548;
+  --color-surface-container-highest: #334155;
+  --color-on-surface: #F1F5F9;
+  --color-surface-variant: #161F30;
+  --color-on-surface-variant: #94A3B8;
+  --color-outline: #64748B;
+  --color-outline-variant: #1E293B;
+  --color-inverse-surface: #F1F5F9;
+  --color-inverse-on-surface: #0F172A;
+  --color-inverse-primary: #C81E1E;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+    letter-spacing: -0.005em;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+@keyframes loading-bar-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.animate-loading-bar {
+  animation: loading-bar-sweep 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-surface-container) 82%, transparent) 0%,
+    color-mix(in srgb, var(--color-surface-container-lowest) 95%, transparent) 50%,
+    color-mix(in srgb, var(--color-surface-container) 82%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+@media print {
+  :root,
+  :root.dark {
+    color-scheme: light;
+    --color-surface: #FFFFFF;
+    --color-surface-container-lowest: #FFFFFF;
+    --color-surface-container-low: #F1F5F9;
+    --color-on-surface: #0F172A;
+    --color-on-surface-variant: #475569;
+    --color-outline-variant: #E2E8F0;
+  }
+  aside,
+  header button,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0F172A !important;
+  }
+}
+
+
+
+html {
+  min-height: 100%;
+  overflow-y: auto;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: clip;
+}
+
+#root {
+  min-height: 100vh;
+}

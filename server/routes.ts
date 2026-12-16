@@ -1,0 +1,522 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import {
+  addOrgUnitDb,
+  appendSystemLogDb,
+  deleteCriterionDb,
+  deleteOrgUnitDb,
+  getProcessedScoreRequest,
+  getResourceVersion,
+  getScoreVersion,
+  markAllNotificationsReadDb,
+  readFullState,
+  readOrgUnits,
+  readUsers,
+  renameOrgUnitDb,
+  replaceAllCriteriaDb,
+  sanitizeUser,
+  saveFormulaDb,
+  saveThresholdsDb,
+  signToken,
+  upsertCriterionDb,
+  upsertScoreDb,
+  upsertSubjectDb,
+  upsertUserDb,
+  verifyPassword,
+  verifyToken,
+  type TokenClaims,
+} from './db';
+import { writeQueue, WriteQueueFullError } from './writeQueue';
+import type {
+  AuditLogEntry,
+  CriterionItem,
+  ScoreEntry,
+  ScoringFormula,
+  SubjectRecord,
+  SystemLogEntry,
+  SystemUser,
+  ThresholdAuditEntry,
+  ThresholdConfig,
+} from '../src/types/emulation';
+
+interface AuthenticatedRequest extends Request {
+  auth?: TokenClaims;
+}
+
+function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) {
+    res.status(401).json({ ok: false, error: 'Chưa đăng nhập hoặc thiếu token.' });
+    return;
+  }
+  const claims = verifyToken(token);
+  if (!claims) {
+    res.status(401).json({ ok: false, error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' });
+    return;
+  }
+  req.auth = claims;
+  next();
+}
+
+/** Tên đăng nhập luôn được lưu ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
+const normalizeUsername = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+
+function rejectVersionConflict(res: Response, resource: 'subjects' | 'criteria' | 'users', id: string, expected: unknown): boolean {
+  if (!Number.isInteger(expected) || (expected as number) < 0) return false;
+  const currentVersion = getResourceVersion(resource, id);
+  if (currentVersion === expected) return false;
+  res.status(409).json({ ok: false, code: 'RESOURCE_VERSION_CONFLICT', error: 'Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trước khi lưu.', currentVersion });
+  return true;
+}
+
+
+function validateAccountFields(username: unknown, name: unknown): string | null {
+  const cleanUsername = String(username ?? '');
+  if (cleanUsername.length < 6) return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
+  if (!/^[\x21-\x7E]+$/.test(cleanUsername)) {
+    return 'Tên đăng nhập không được chứa dấu hoặc khoảng trắng.';
+  }
+  const cleanName = String(name ?? '').trim();
+  if (!cleanName) return 'Họ và tên không được để trống.';
+  if (Array.from(cleanName).length > 30) return 'Họ và tên không được vượt quá 30 ký tự.';
+  return null;
+}
+
+export function createApiRouter(): Router {
+  const router = Router();
+
+  // Serialize every mutating API request in this Express process. Keep login
+  // outside the queue because it is a read/authentication operation (token
+  // secret initialization is synchronous and occurs on the same event loop).
+  router.use((req, res, next) => {
+    const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+    if (!isWrite || req.path === '/auth/login') {
+      next();
+      return;
+    }
+
+    void writeQueue.enqueue(() => new Promise<void>((resolve, reject) => {
+      // A client may disconnect while this request is waiting in the queue.
+      // Skip it so a closed response cannot hold the queue forever.
+      if (res.destroyed) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      res.once('finish', finish);
+      res.once('close', finish);
+      try {
+        next();
+      } catch (error) {
+        reject(error);
+      }
+    })).catch((error: unknown) => {
+      if (res.headersSent || res.destroyed) return;
+      if (error instanceof WriteQueueFullError) {
+        res.setHeader('Retry-After', '2');
+        res.status(503).json({ ok: false, error: error.message, code: 'WRITE_QUEUE_FULL' });
+        return;
+      }
+      console.error('[WRITE_QUEUE] Request failed:', error);
+      res.status(500).json({ ok: false, error: 'Không thể xử lý yêu cầu ghi dữ liệu.' });
+    });
+  });
+
+  router.get('/health', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'emulation-backend',
+      database: 'sqlite',
+      writeQueue: writeQueue.stats,
+    });
+  });
+
+  router.get('/public/org-units', (_req, res) => {
+    res.json({ ok: true, orgUnits: readOrgUnits() });
+  });
+
+  router.post('/auth/login', (req, res) => {
+    const { username, password, unit } = (req.body ?? {}) as {
+      username?: string;
+      password?: string;
+      unit?: string;
+    };
+
+    const cleanUsername = String(username ?? '').trim().toLowerCase();
+    const rawPassword = String(password ?? '');
+
+    if (!cleanUsername || !rawPassword) {
+      res.status(400).json({ ok: false, error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' });
+      return;
+    }
+
+    const users = readUsers(true);
+    const matched = users.find((u) => u.username.trim().toLowerCase() === cleanUsername);
+
+    if (!matched) {
+      res.status(401).json({ ok: false, error: 'Tên đăng nhập không tồn tại trong hệ thống.' });
+      return;
+    }
+
+    if (!matched.active) {
+      res.status(403).json({
+        ok: false,
+        error: 'Tài khoản này đang bị tạm khóa. Vui lòng liên hệ quản trị viên.',
+      });
+      return;
+    }
+
+    const cleanUnits = String(unit ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+    const cleanUnit = cleanUnits.join(', ');
+    const isAdminAccount = Boolean(
+      matched.isSuperAdmin ||
+        matched.roleKey === 'reviewer' ||
+        matched.role === 'Quản lý hệ thống',
+    );
+
+    if (!isAdminAccount && cleanUnits.length === 0) {
+      res.status(400).json({ ok: false, error: 'Vui lòng chọn đơn vị.' });
+      return;
+    }
+
+    const matchedScopes = matched.scope
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const unauthorizedUnits = cleanUnits.filter((selected) => !matchedScopes.includes(selected.toLowerCase()));
+    if (!isAdminAccount && unauthorizedUnits.length > 0) {
+      res.status(401).json({ ok: false, error: `Tài khoản không được phân quyền tại: ${unauthorizedUnits.join(', ')}.` });
+      return;
+    }
+
+    if (
+      isAdminAccount &&
+      cleanUnit &&
+      cleanUnits.some((selected) => selected !== matched.scope && selected !== 'Toàn đơn vị' && selected !== 'Toàn hệ thống')
+    ) {
+      res.status(401).json({
+        ok: false,
+        error: `Tài khoản quản lý hệ thống thuộc phạm vi "${matched.scope}".`,
+      });
+      return;
+    }
+
+    if (!matched.passwordHash || !verifyPassword(rawPassword, matched.passwordHash)) {
+      res.status(401).json({ ok: false, error: 'Mật khẩu không chính xác. Vui lòng thử lại.' });
+      return;
+    }
+
+    const token = signToken(matched);
+    const { passwordHash: _pw, ...safeUser } = matched;
+
+    res.json({
+      ok: true,
+      token,
+      user: sanitizeUser(safeUser),
+    });
+  });
+
+  router.get('/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
+    const users = readUsers(false);
+    const current = users.find((u) => u.id === req.auth?.userId);
+    if (!current || !current.active) {
+      res.status(401).json({ ok: false, error: 'Tài khoản không còn hiệu lực.' });
+      return;
+    }
+    res.json({ ok: true, user: sanitizeUser(current) });
+  });
+
+  router.get('/bootstrap', requireAuth, (req: AuthenticatedRequest, res) => {
+    const state = readFullState();
+    const authUser = readUsers(false).find((u) => u.id === req.auth?.userId);
+    const admin = Boolean(authUser?.isSuperAdmin || authUser?.roleKey === 'reviewer' || authUser?.role === 'Quản lý hệ thống');
+    if (!admin && authUser) {
+      const scopes = new Set(authUser.scope.split(',').map((v) => v.trim().toLocaleLowerCase('vi')).filter(Boolean));
+      state.subjects = state.subjects.filter((subject) => scopes.has(subject.group.trim().toLocaleLowerCase('vi')));
+      const ids = new Set(state.subjects.map((subject) => subject.id));
+      state.scores = state.scores.filter((score) => ids.has(score.subjectId));
+      state.auditLogs = state.auditLogs.filter((log) => ids.has(log.subjectId));
+    }
+    res.json({
+      ok: true,
+      data: {
+        ...state,
+        users: state.users.map(sanitizeUser),
+      },
+    });
+  });
+
+  // Full-state replacement can overwrite changes made by another client with
+  // an older snapshot. All current UI writes use resource-specific endpoints.
+  router.put('/state', requireAuth, (_req, res) => {
+    res.status(410).json({
+      ok: false,
+      error: 'API đồng bộ toàn bộ trạng thái đã ngừng hỗ trợ để tránh ghi đè dữ liệu giữa các máy. Hãy dùng API theo từng nghiệp vụ.',
+      code: 'FULL_STATE_SYNC_DISABLED',
+    });
+  });
+
+  router.get('/subjects', requireAuth, (req: AuthenticatedRequest, res) => {
+    let { subjects } = readFullState();
+    const user = readUsers(false).find((u) => u.id === req.auth?.userId);
+    const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    if (!admin && user) { const scopes = new Set(user.scope.split(',').map((v) => v.trim().toLocaleLowerCase('vi'))); subjects = subjects.filter((s) => scopes.has(s.group.trim().toLocaleLowerCase('vi'))); }
+    res.json({ ok: true, subjects });
+  });
+
+  router.post('/subjects', requireAuth, (req, res) => {
+    const { subject, systemLog, expectedVersion } = (req.body ?? {}) as {
+      subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
+    };
+    if (!subject?.id || !subject.name) {
+      res.status(400).json({ ok: false, error: 'Thiếu thông tin đối tượng.' });
+      return;
+    }
+    if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;
+    const version = upsertSubjectDb(subject, systemLog);
+    res.json({ ok: true, subject: { ...subject, version }, version });
+  });
+
+  router.put('/subjects/:id', requireAuth, (req, res) => {
+    const { subject, systemLog, expectedVersion } = (req.body ?? {}) as {
+      subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
+    };
+    if (!subject?.id || subject.id !== req.params.id) {
+      res.status(400).json({ ok: false, error: 'ID đối tượng không khớp.' });
+      return;
+    }
+    if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;
+    const version = upsertSubjectDb(subject, systemLog);
+    res.json({ ok: true, subject: { ...subject, version }, version });
+  });
+
+  router.get('/scores', requireAuth, (req: AuthenticatedRequest, res) => {
+    const period = typeof req.query.period === 'string' ? req.query.period : '';
+    const state = readFullState();
+    let scores = state.scores;
+    const user = readUsers(false).find((u) => u.id === req.auth?.userId);
+    const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    if (!admin && user) { const scopes = new Set(user.scope.split(',').map((v) => v.trim().toLocaleLowerCase('vi'))); const ids = new Set(state.subjects.filter((s) => scopes.has(s.group.trim().toLocaleLowerCase('vi'))).map((s) => s.id)); scores = scores.filter((s) => ids.has(s.subjectId)); }
+    res.json({
+      ok: true,
+      scores: period ? scores.filter((s) => s.period === period) : scores,
+    });
+  });
+
+  router.put('/scores', requireAuth, (req, res) => {
+    const { score, auditLog, systemLog, expectedVersion, requestId } = (req.body ?? {}) as {
+      score?: ScoreEntry;
+      auditLog?: AuditLogEntry;
+      systemLog?: SystemLogEntry;
+      expectedVersion?: number;
+      requestId?: string;
+    };
+    if (!score?.subjectId || !score.period) {
+      res.status(400).json({ ok: false, error: 'Thiếu thông tin bảng điểm.' });
+      return;
+    }
+    if (typeof requestId !== 'string' || requestId.trim().length < 8 || requestId.length > 128) {
+      res.status(400).json({ ok: false, error: 'Thiếu mã requestId hợp lệ để chống ghi trùng.', code: 'REQUEST_ID_REQUIRED' });
+      return;
+    }
+    const processedVersion = getProcessedScoreRequest(requestId.trim());
+    if (processedVersion !== null) {
+      res.json({ ok: true, score: { ...score, version: processedVersion }, version: processedVersion, replayed: true });
+      return;
+    }
+    if (!Number.isInteger(expectedVersion) || (expectedVersion as number) < 0) {
+      res.status(400).json({ ok: false, error: 'Thiếu phiên bản dữ liệu để kiểm tra xung đột.', code: 'EXPECTED_VERSION_REQUIRED' });
+      return;
+    }
+    const currentVersion = getScoreVersion(score.subjectId, score.period);
+    if (currentVersion !== expectedVersion) {
+      res.status(409).json({
+        ok: false,
+        code: 'SCORE_VERSION_CONFLICT',
+        error: 'Bảng điểm đã được người khác cập nhật. Vui lòng tải lại dữ liệu trước khi lưu.',
+        currentVersion,
+      });
+      return;
+    }
+    const version = upsertScoreDb(score, auditLog, systemLog, requestId.trim());
+    res.json({ ok: true, score: { ...score, version }, version });
+  });
+
+  router.get('/criteria', requireAuth, (_req, res) => {
+    const { criteria } = readFullState();
+    res.json({ ok: true, criteria });
+  });
+
+  router.post('/criteria', requireAuth, (req, res) => {
+    const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as { criterion?: CriterionItem; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    if (!criterion?.id || !criterion.name) {
+      res.status(400).json({ ok: false, error: 'Thiếu thông tin tiêu chí.' });
+      return;
+    }
+    if (rejectVersionConflict(res, 'criteria', criterion.id, expectedVersion)) return;
+    const version = upsertCriterionDb(criterion, systemLog);
+    res.json({ ok: true, criterion: { ...criterion, version }, version });
+  });
+
+  router.put('/criteria/:id', requireAuth, (req, res) => {
+    const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as { criterion?: CriterionItem; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    if (!criterion?.id || criterion.id !== req.params.id) {
+      res.status(400).json({ ok: false, error: 'ID tiêu chí không khớp.' });
+      return;
+    }
+    if (rejectVersionConflict(res, 'criteria', criterion.id, expectedVersion)) return;
+    const version = upsertCriterionDb(criterion, systemLog);
+    res.json({ ok: true, criterion: { ...criterion, version }, version });
+  });
+
+  router.delete('/criteria/:id', requireAuth, (req, res) => {
+    const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    deleteCriterionDb(id, systemLog);
+    res.json({ ok: true });
+  });
+
+  router.post('/criteria/reset', requireAuth, (req, res) => {
+    const { criteria, systemLog } = (req.body ?? {}) as {
+      criteria?: CriterionItem[];
+      systemLog?: SystemLogEntry;
+    };
+    if (!Array.isArray(criteria)) {
+      res.status(400).json({ ok: false, error: 'Danh sách tiêu chí không hợp lệ.' });
+      return;
+    }
+    replaceAllCriteriaDb(criteria, systemLog);
+    res.json({ ok: true });
+  });
+
+  router.get('/users', requireAuth, (_req, res) => {
+    const users = readUsers(false).map(sanitizeUser);
+    res.json({ ok: true, users });
+  });
+
+  router.post('/users', requireAuth, (req, res) => {
+    const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    if (!user?.id || !user.username) {
+      res.status(400).json({ ok: false, error: 'Thiếu thông tin tài khoản.' });
+      return;
+    }
+    const validationError = validateAccountFields(user.username, user.name);
+    if (validationError) {
+      res.status(400).json({ ok: false, error: validationError });
+      return;
+    }
+    const normalizedUser: SystemUser = { ...user, username: normalizeUsername(user.username) };
+    if (rejectVersionConflict(res, 'users', normalizedUser.id, expectedVersion)) return;
+    const version = upsertUserDb(normalizedUser, systemLog);
+    res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
+  });
+
+  router.put('/users/:id', requireAuth, (req, res) => {
+    const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    if (!user?.id || user.id !== req.params.id) {
+      res.status(400).json({ ok: false, error: 'ID tài khoản không khớp.' });
+      return;
+    }
+    const validationError = validateAccountFields(user.username, user.name);
+    if (validationError) {
+      res.status(400).json({ ok: false, error: validationError });
+      return;
+    }
+    const normalizedUser: SystemUser = {
+      ...user,
+      username: user.username ? normalizeUsername(user.username) : user.username,
+    };
+    if (rejectVersionConflict(res, 'users', normalizedUser.id, expectedVersion)) return;
+    const version = upsertUserDb(normalizedUser, systemLog);
+    res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
+  });
+
+  router.post('/org-units', requireAuth, (req, res) => {
+    const { name, systemLog } = (req.body ?? {}) as {
+      name?: string;
+      systemLog?: SystemLogEntry;
+    };
+    if (!name?.trim()) {
+      res.status(400).json({ ok: false, error: 'Thiếu tên đơn vị.' });
+      return;
+    }
+    addOrgUnitDb(name.trim(), systemLog);
+    res.json({ ok: true });
+  });
+
+  router.put('/org-units', requireAuth, (req, res) => {
+    const { prevName, nextName, systemLog } = (req.body ?? {}) as {
+      prevName?: string;
+      nextName?: string;
+      systemLog?: SystemLogEntry;
+    };
+    if (!prevName?.trim() || !nextName?.trim()) {
+      res.status(400).json({ ok: false, error: 'Thiếu tên đơn vị.' });
+      return;
+    }
+    renameOrgUnitDb(prevName.trim(), nextName.trim(), systemLog);
+    res.json({ ok: true });
+  });
+
+  router.delete('/org-units/:name', requireAuth, (req, res) => {
+    const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
+    const rawName = Array.isArray(req.params.name) ? req.params.name[0] : req.params.name;
+    deleteOrgUnitDb(decodeURIComponent(rawName), systemLog);
+    res.json({ ok: true });
+  });
+
+  router.put('/thresholds', requireAuth, (req, res) => {
+    const { thresholds, audit, systemLog } = (req.body ?? {}) as {
+      thresholds?: ThresholdConfig;
+      audit?: ThresholdAuditEntry;
+      systemLog?: SystemLogEntry;
+    };
+    if (!thresholds) {
+      res.status(400).json({ ok: false, error: 'Thiếu cấu hình ngưỡng.' });
+      return;
+    }
+    saveThresholdsDb(thresholds, audit, systemLog);
+    res.json({ ok: true });
+  });
+
+  router.put('/formula', requireAuth, (req, res) => {
+    const { formula, systemLog } = (req.body ?? {}) as {
+      formula?: ScoringFormula;
+      systemLog?: SystemLogEntry;
+    };
+    if (!formula) {
+      res.status(400).json({ ok: false, error: 'Thiếu công thức tính điểm.' });
+      return;
+    }
+    saveFormulaDb(formula, systemLog);
+    res.json({ ok: true });
+  });
+
+  router.post('/notifications/read-all', requireAuth, (_req, res) => {
+    markAllNotificationsReadDb();
+    res.json({ ok: true });
+  });
+
+  router.get('/system-logs', requireAuth, (_req, res) => {
+    const { systemLogs } = readFullState();
+    res.json({ ok: true, systemLogs });
+  });
+
+  router.post('/system-logs', requireAuth, (req, res) => {
+    const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
+    if (!systemLog?.id) {
+      res.status(400).json({ ok: false, error: 'Thiếu nhật ký hệ thống.' });
+      return;
+    }
+    appendSystemLogDb(systemLog);
+    res.json({ ok: true });
+  });
+
+  return router;
+}

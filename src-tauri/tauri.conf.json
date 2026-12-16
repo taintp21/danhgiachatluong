@@ -1,0 +1,62 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "DanhGiaChatLuong",
+  "version": "0.1.0",
+  "identifier": "com.demoo.toolkit",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:3000",
+    "beforeDevCommand": "npm run build:server && npm run dev",
+    "beforeBuildCommand": "npm run build && npm run build:server && npm run prepare:tauri:runtime"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Phần mềm đánh giá chất lượng cán bộ, đảng viên",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false,
+        "visible": false
+      },
+      {
+        "label": "splashscreen",
+        "title": "Đang khởi động",
+        "url": "splashscreen.html",
+        "width": 440,
+        "height": 410,
+        "decorations": false,
+        "center": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "android": {
+      "debugApplicationIdSuffix": ".debug"
+    },
+    "resources": {
+      "../dist-server/server.cjs": "server/server.cjs",
+      "binaries/node.exe": "node/node.exe",
+      "../data/seed-app.db": "data/app.db"
+    }
+  }
+}

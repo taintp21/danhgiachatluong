@@ -1,0 +1,1121 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ExcelJS from 'exceljs';
+import {
+  ArrowRightLeft,
+  ArrowUpDown,
+  Award,
+  BadgeCheck,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Filter,
+  FileEdit,
+  Search,
+  Upload,
+  User,
+  UserPlus,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Layout } from '../components/Layout';
+import { Modal } from '../components/Modal';
+import { useAppData } from '../context/AppDataContext';
+import { INDIVIDUAL_SUBJECT_CODES, MILITARY_RANKS } from '../data/initialData';
+import type { SubjectRecord, SubjectStatus, SubjectType } from '../types/emulation';
+
+function formatDateVN(iso: string): string {
+  if (!iso || !iso.includes('-')) return iso || '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function getMainSubjectCode(p: SubjectRecord): string {
+  if (p.subjectCode) return p.subjectCode;
+  if (p.type === 'Tập thể' || p.id.startsWith('TT-')) return 'TT';
+  if (p.id.startsWith('HSQ-BS')) return 'HSQ-BS';
+  if (p.id.startsWith('QNCN')) return 'QNCN';
+  return 'SQ';
+}
+
+function getDisplayMilitaryCode(p: SubjectRecord): string {
+  return p.militaryCode !== undefined ? p.militaryCode : p.id;
+}
+
+export function PersonnelPage() {
+  const {
+    subjects,
+    orgUnits,
+    currentUser,
+    isAdmin,
+    addSubject,
+    transferSubject,
+    archiveSubject,
+    navigate,
+    showToast,
+  } = useAppData();
+
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [codeFilter, setCodeFilter] = useState('all');
+  const [groupFilter, setGroupFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortField, setSortField] = useState<'id' | 'name'>('id');
+  const [sortAsc, setSortAsc] = useState(true);
+  const [collapsedUnits, setCollapsedUnits] = useState<Record<string, boolean>>({});
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [draftTypeFilter, setDraftTypeFilter] = useState('all');
+  const [draftCodeFilter, setDraftCodeFilter] = useState('all');
+  const [draftGroupFilter, setDraftGroupFilter] = useState('all');
+  const [draftStatusFilter, setDraftStatusFilter] = useState('all');
+  const [importHelpOpen, setImportHelpOpen] = useState(false);
+  const [pendingImport, setPendingImport] = useState<SubjectRecord[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!filterDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFilterDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [filterDrawerOpen]);
+
+  const activeFilterCount = [typeFilter, codeFilter, groupFilter, statusFilter].filter(
+    (v) => v !== 'all',
+  ).length;
+
+  const openFilterDrawer = () => {
+    setDraftTypeFilter(typeFilter);
+    setDraftCodeFilter(codeFilter);
+    setDraftGroupFilter(groupFilter);
+    setDraftStatusFilter(statusFilter);
+    setFilterDrawerOpen(true);
+  };
+
+  const handleApplyFilters = () => {
+    setTypeFilter(draftTypeFilter);
+    setCodeFilter(draftCodeFilter);
+    setGroupFilter(draftGroupFilter);
+    setStatusFilter(draftStatusFilter);
+    setFilterDrawerOpen(false);
+  };
+
+  const handleResetDraftFilters = () => {
+    setDraftTypeFilter('all');
+    setDraftCodeFilter('all');
+    setDraftGroupFilter('all');
+    setDraftStatusFilter('all');
+  };
+
+  // Transfer Modal state
+  const [transferTarget, setTransferTarget] = useState<SubjectRecord | null>(null);
+  const [trDate, setTrDate] = useState('2026-11-30');
+  const [trDest, setTrDest] = useState('');
+  const [trReason, setTrReason] = useState('');
+
+  // Archive Modal state
+  const [archiveTarget, setArchiveTarget] = useState<SubjectRecord | null>(null);
+
+  const scopedSubjects = useMemo(() => {
+    if (isAdmin) return subjects;
+    const allowed = new Set((currentUser?.scope ?? '').split(',').map((v) => v.trim().toLocaleLowerCase('vi')).filter(Boolean));
+    return subjects.filter((subject) => allowed.has((subject.group ?? '').trim().toLocaleLowerCase('vi')));
+  }, [subjects, currentUser?.scope, isAdmin]);
+
+  const kpis = useMemo(() => {
+    const indivSubjects = scopedSubjects.filter((s) => s.type === 'Cá nhân');
+    const isSubjectActive = (s: SubjectRecord) =>
+      s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
+    const sqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'SQ');
+    const qncnList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'QNCN');
+    const hsqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'HSQ-BS');
+
+    return {
+      sqCount: sqList.length,
+      sqActive: sqList.filter(isSubjectActive).length,
+      qncnCount: qncnList.length,
+      qncnActive: qncnList.filter(isSubjectActive).length,
+      hsqCount: hsqList.length,
+      hsqActive: hsqList.filter(isSubjectActive).length,
+    };
+  }, [scopedSubjects]);
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    return scopedSubjects
+      .filter((p) => {
+        const mainCode = getMainSubjectCode(p);
+        const displayCode = getDisplayMilitaryCode(p);
+        const matchQ =
+          !q ||
+          displayCode.toLowerCase().includes(q) ||
+          mainCode.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q) ||
+          (p.position || '').toLowerCase().includes(q);
+        const matchT = typeFilter === 'all' || p.type === typeFilter;
+        const matchC = codeFilter === 'all' || mainCode === codeFilter;
+        const matchG = groupFilter === 'all' || p.group === groupFilter;
+        const matchS = statusFilter === 'all' || p.status === statusFilter;
+        return matchQ && matchT && matchC && matchG && matchS;
+      })
+      .sort((a, b) => {
+        const valA =
+          sortField === 'id'
+            ? getDisplayMilitaryCode(a) || getMainSubjectCode(a)
+            : a[sortField] || '';
+        const valB =
+          sortField === 'id'
+            ? getDisplayMilitaryCode(b) || getMainSubjectCode(b)
+            : b[sortField] || '';
+        return sortAsc ? valA.localeCompare(valB, 'vi') : valB.localeCompare(valA, 'vi');
+      });
+  }, [scopedSubjects, search, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
+
+  const groupedUnits = useMemo(() => {
+    const map = new Map<string, SubjectRecord[]>();
+    filtered.forEach((item) => {
+      const unitName = (item.group || '').trim() || 'Chưa phân đơn vị';
+      const bucket = map.get(unitName);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        map.set(unitName, [item]);
+      }
+    });
+
+    const orderedNames: string[] = [];
+    orgUnits.forEach((unit) => {
+      if (map.has(unit)) orderedNames.push(unit);
+    });
+    Array.from(map.keys())
+      .filter((name) => !orgUnits.includes(name))
+      .sort((a, b) => a.localeCompare(b, 'vi'))
+      .forEach((name) => orderedNames.push(name));
+
+    return orderedNames.map((unitName) => ({
+      unitName,
+      items: map.get(unitName) ?? [],
+    }));
+  }, [filtered, orgUnits]);
+
+  const toggleUnitCollapse = (unitName: string) => {
+    setCollapsedUnits((prev) => ({
+      ...prev,
+      [unitName]: !prev[unitName],
+    }));
+  };
+
+  const openAdd = () => {
+    navigate('personnel-form');
+  };
+
+  const handleExportExcel = async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Danh sách quân nhân');
+    ws.columns = [
+      { header: 'Loại đối tượng', key: 'type', width: 16 },
+      { header: 'Đối tượng', key: 'subjectCode', width: 14 },
+      { header: 'Họ và tên', key: 'name', width: 28 },
+      { header: 'Cấp bậc', key: 'level', width: 22 },
+      { header: 'Chức vụ', key: 'position', width: 24 },
+      { header: 'Đơn vị', key: 'group', width: 24 },
+      { header: 'Ngày tiếp nhận', key: 'joined', width: 16 },
+      { header: 'Trạng thái', key: 'status', width: 20 },
+      { header: 'Ghi chú', key: 'note', width: 30 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    filtered.forEach((p) => {
+      ws.addRow({
+        type: p.type,
+        subjectCode: getMainSubjectCode(p),
+        name: p.name,
+        level: p.type === 'Tập thể' ? '' : p.rank,
+        position: p.type === 'Tập thể' ? p.collectiveLead || '' : p.position,
+        group: p.group,
+        joined: p.joined,
+        status: p.status,
+        note: p.note || '',
+      });
+    });
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'danh-sach-quan-nhan.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất ${filtered.length} đối tượng. Tệp: danh-sach-quan-nhan.xlsx. Đường dẫn: thư mục Tải xuống (Downloads) của trình duyệt.`);
+  };
+
+  const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(buffer);
+      const ws = wb.worksheets[0];
+      if (!ws) {
+        showToast('File Excel không có dữ liệu.', 'error');
+        return;
+      }
+      const preview: SubjectRecord[] = [];
+      const errors: string[] = [];
+      const allowedTypes = ['Cá nhân', 'Tập thể'];
+      const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
+      const codeMap: Record<string, string> = {
+        'SQ': 'SQ', 'SĨ QUAN (SQ)': 'SQ', 'SĨ QUAN': 'SQ',
+        'QNCN': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP (QNCN)': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP': 'QNCN',
+        'HSQ-BS': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ (HSQ-BS)': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ': 'HSQ-BS',
+        'TT': 'TT', 'TẬP THỂ': 'TT',
+      };
+      const parseExcelDate = (cell: ExcelJS.Cell): string => {
+        const value = cell.value;
+        if (value instanceof Date && !Number.isNaN(value.getTime())) {
+          return `${String(value.getDate()).padStart(2, '0')}/${String(value.getMonth()+1).padStart(2, '0')}/${value.getFullYear()}`;
+        }
+        const raw = String(cell.text || '').trim();
+        if (!raw) return '';
+        const m = raw.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/);
+        if (m) return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
+        const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (iso) return `${iso[3].padStart(2,'0')}/${iso[2].padStart(2,'0')}/${iso[1]}`;
+        return '';
+      };
+      ws.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const cellStr = (idx: number) => String(row.getCell(idx).text || '').trim();
+        const typeRaw = cellStr(1);
+        const type = allowedTypes.includes(typeRaw) ? typeRaw as SubjectType : null;
+        const codeRaw = cellStr(2).toLocaleUpperCase('vi-VN');
+        const subjectCode = codeMap[codeRaw] || '';
+        const name = cellStr(3);
+        const level = cellStr(4);
+        const posOrLead = cellStr(5);
+        const group = cellStr(6);
+        const joined = parseExcelDate(row.getCell(7));
+        const statusRaw = cellStr(8);
+        const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
+        const rowErrors: string[] = [];
+        if (!type) rowErrors.push('Loại đối tượng phải là Cá nhân hoặc Tập thể');
+        if (!name) rowErrors.push('Thiếu Họ và tên');
+        if (!subjectCode || (type === 'Cá nhân' && !['SQ','QNCN','HSQ-BS'].includes(subjectCode)) || (type === 'Tập thể' && subjectCode !== 'TT')) rowErrors.push('Đối tượng không đúng danh mục');
+        if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
+        if (!orgUnits.includes(group)) rowErrors.push('Đơn vị trực thuộc không tồn tại trong hệ thống');
+        if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
+        if (cellStr(7) && !joined) rowErrors.push('Ngày tiếp nhận phải theo định dạng ngày/tháng/năm');
+        if (rowErrors.length) { errors.push(`Dòng ${rowNumber}: ${rowErrors.join('; ')}`); return; }
+        preview.push({
+          id: `${subjectCode}-IMP-${Date.now()}-${rowNumber}`,
+          subjectCode, militaryCode: '', type: type!, name,
+          rank: type === 'Cá nhân' ? level : '', orgLevel: '',
+          position: type === 'Cá nhân' ? posOrLead || '—' : '—',
+          collectiveLead: type === 'Tập thể' ? posOrLead : '',
+          group, joined, status, note: cellStr(9),
+          changes: [],
+        });
+      });
+      if (errors.length) showToast(`Có ${errors.length} dòng không đúng danh mục; các dòng lỗi đã bị bỏ qua. ${errors.slice(0,2).join(' | ')}`, 'error');
+      if (preview.length === 0) {
+        showToast('Không có dòng hợp lệ. Kiểm tra lại các trường giới hạn dữ liệu trong hướng dẫn Excel.', 'error');
+        return;
+      }
+      setPendingImport(preview);
+    } catch {
+      showToast('Không thể đọc file Excel. Vui lòng kiểm tra đúng định dạng .xlsx.', 'error');
+    }
+  };
+
+  const confirmImportExcel = () => {
+    let imported = 0;
+    pendingImport.forEach((subject) => {
+      const res = addSubject(subject);
+      if (res.ok) imported += 1;
+    });
+    showToast(imported ? `Đã nhập ${imported} đối tượng từ file Excel.` : 'Không có dòng hợp lệ nào được nhập từ file Excel.', imported ? 'success' : 'error');
+    setPendingImport([]);
+    setImportHelpOpen(false);
+  };
+
+  const openEdit = (p: SubjectRecord) => {
+    navigate('personnel-form', { subjectId: p.id });
+  };
+
+  const openTransfer = (p: SubjectRecord) => {
+    setTransferTarget(p);
+    const otherOrgs = orgUnits.filter((o) => o !== p.group);
+    setTrDest(otherOrgs[0] || '__EXTERNAL__');
+    setTrDate('2026-11-30');
+    setTrReason('');
+  };
+
+  const handleConfirmTransfer = () => {
+    if (!transferTarget) return;
+    if (!trReason.trim()) {
+      showToast('Vui lòng nhập lý do chuyển.', 'error');
+      return;
+    }
+    transferSubject(transferTarget.id, formatDateVN(trDate), trDest, trReason.trim());
+    if (trDest === '__EXTERNAL__') {
+      showToast(
+        `Đã chuyển công tác ${transferTarget.name}. Lịch sử điểm vẫn được giữ nguyên.`,
+      );
+    } else {
+      showToast(
+        `Đã điều chuyển ${transferTarget.name} sang ${trDest}. Lịch sử cũ được bảo toàn.`,
+      );
+    }
+    setTransferTarget(null);
+  };
+
+  const handleConfirmArchive = () => {
+    if (!archiveTarget) return;
+    archiveSubject(archiveTarget.id);
+    showToast(`Đã chuyển ${archiveTarget.name} sang trạng thái Ngừng quản lý.`);
+    setArchiveTarget(null);
+  };
+
+  const statusTextCls = (st: SubjectStatus) => {
+    if (st === 'Đang hoạt động') return 'text-success';
+    if (st === 'Mới tiếp nhận') return 'text-primary';
+    if (st === 'Đã chuyển công tác') return 'text-warning';
+    return 'text-on-surface-variant';
+  };
+
+  const renderStatusIcon = (st: SubjectStatus) => {
+    if (st === 'Đang hoạt động') return <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />;
+    if (st === 'Mới tiếp nhận') return <UserPlus className="w-3.5 h-3.5 shrink-0" />;
+    if (st === 'Đã chuyển công tác') return <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />;
+    return <XCircle className="w-3.5 h-3.5 shrink-0" />;
+  };
+
+  return (
+    <Layout title="Danh sách quân nhân">
+      {/* Troop Breakdown by Rank Group */}
+      <section
+        aria-label="Quân số theo đối tượng"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setCodeFilter((prev) => (prev === 'SQ' ? 'all' : 'SQ'));
+            setTypeFilter('all');
+          }}
+          className={`h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-colors ${
+            codeFilter === 'SQ'
+              ? 'border-primary ring-1 ring-primary/20'
+              : 'border-outline-variant hover:border-primary/40'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-[12px] font-medium text-on-surface-variant">
+              Sĩ quan (SQ)
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Award className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
+            {kpis.sqCount}
+          </p>
+          <p className="font-body text-[12px] text-on-surface-variant">
+            {kpis.sqActive} đang hoạt động
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCodeFilter((prev) => (prev === 'QNCN' ? 'all' : 'QNCN'));
+            setTypeFilter('all');
+          }}
+          className={`h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-colors ${
+            codeFilter === 'QNCN'
+              ? 'border-primary ring-1 ring-primary/20'
+              : 'border-outline-variant hover:border-primary/40'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-[12px] font-medium text-on-surface-variant">
+              Quân nhân chuyên nghiệp (QNCN)
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0">
+              <BadgeCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
+            {kpis.qncnCount}
+          </p>
+          <p className="font-body text-[12px] text-on-surface-variant">
+            {kpis.qncnActive} đang hoạt động
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCodeFilter((prev) => (prev === 'HSQ-BS' ? 'all' : 'HSQ-BS'));
+            setTypeFilter('all');
+          }}
+          className={`h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-colors ${
+            codeFilter === 'HSQ-BS'
+              ? 'border-primary ring-1 ring-primary/20'
+              : 'border-outline-variant hover:border-primary/40'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-[12px] font-medium text-on-surface-variant">
+              Hạ sĩ quan - Binh sĩ (HSQ-BS)
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
+              <User className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
+            {kpis.hsqCount}
+          </p>
+          <p className="font-body text-[12px] text-on-surface-variant">
+            {kpis.hsqActive} đang hoạt động
+          </p>
+        </button>
+      </section>
+
+      {/* Search & Filter Toolbar */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4 shadow-xs">
+        <div className="flex-1 min-w-[220px] max-w-md w-full">
+          <label
+            htmlFor="person-search"
+            className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
+          >
+            Tìm kiếm đối tượng
+          </label>
+          <div className="relative">
+            <Search className="w-4 h-4 text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              id="person-search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+              }}
+              placeholder="Mã số, họ và tên, chức vụ..."
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13px] text-on-surface focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto shrink-0 pt-2 border-t border-outline-variant/60 sm:pt-0 sm:border-t-0">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx"
+            onChange={handleImportExcel}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => { setPendingImport([]); setImportHelpOpen(true); }}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap"
+          >
+            <Upload className="w-4 h-4 shrink-0" />
+            <span>Nhập Excel</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap"
+          >
+            <Download className="w-4 h-4 shrink-0" />
+            <span>Xuất Excel</span>
+          </button>
+          <button
+            type="button"
+            onClick={openFilterDrawer}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border font-label text-[13px] font-medium transition-colors whitespace-nowrap ${
+              activeFilterCount > 0
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-outline-variant bg-surface-container-low/60 text-on-surface hover:bg-surface-container-low'
+            }`}
+          >
+            <Filter className="w-4 h-4 shrink-0" />
+            <span>Lọc</span>
+            {activeFilterCount > 0 && (
+              <span className="font-mono text-[12px] font-semibold tabular-nums">
+                ({activeFilterCount})
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Thêm mới</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Personnel Table */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-surface-container-low/70 border-b border-outline-variant">
+              <tr>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (sortField === 'id') setSortAsc((p) => !p);
+                      else {
+                        setSortField('id');
+                        setSortAsc(true);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 hover:text-on-surface"
+                  >
+                    <span>Đối tượng</span>
+                    <ArrowUpDown className="w-3.5 h-3.5" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (sortField === 'name') setSortAsc((p) => !p);
+                      else {
+                        setSortField('name');
+                        setSortAsc(true);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 hover:text-on-surface"
+                  >
+                    <span>Họ và tên</span>
+                    <ArrowUpDown className="w-3.5 h-3.5" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  Loại đối tượng
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  Cấp bậc
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  Chức vụ
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  Đơn vị
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  Ngày tiếp nhận
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                  Trạng thái
+                </th>
+                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">
+                  Thao tác
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/70">
+              {groupedUnits.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
+                  >
+                    Không có đối tượng nào khớp với điều kiện tìm kiếm.
+                  </td>
+                </tr>
+              ) : (
+                groupedUnits.map(({ unitName, items }) => {
+                  const isCollapsed = Boolean(collapsedUnits[unitName]);
+                  return (
+                    <React.Fragment key={unitName}>
+                      <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
+                        <td colSpan={9} className="px-4 py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleUnitCollapse(unitName)}
+                            aria-expanded={!isCollapsed}
+                            className="w-full flex items-center justify-between gap-3 text-left group"
+                          >
+                            <div className="inline-flex items-center gap-2 min-w-0">
+                              {isCollapsed ? (
+                                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-on-surface-variant shrink-0" />
+                              )}
+                              <Building2 className="w-4 h-4 text-primary shrink-0" />
+                              <span className="font-title text-[13.5px] font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
+                                {unitName}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums shrink-0">
+                              {items.length} đối tượng
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+                      {!isCollapsed &&
+                        items.map((p) => {
+                          const isArchived =
+                            p.status === 'Đã chuyển công tác' || p.status === 'Ngừng quản lý';
+                          const levelDisplay = p.type === 'Tập thể' ? '' : p.rank;
+                          const detailRoute =
+                            p.type === 'Tập thể' ? 'subject-detail' : 'personnel-detail';
+                          return (
+                            <tr
+                              key={p.id}
+                              className="hover:bg-surface-container-low/60 transition-colors duration-100"
+                            >
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <span className="font-mono text-[11px] font-semibold text-primary">
+                                    {getMainSubjectCode(p)}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5 font-body text-[14px] text-on-surface font-medium whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(detailRoute, { subjectId: p.id })}
+                                  className="hover:text-primary text-left transition-colors"
+                                >
+                                  {p.name}
+                                </button>
+                              </td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                <span
+                                  className={`font-body text-[13px] ${
+                                    p.type === 'Tập thể'
+                                      ? 'font-medium text-on-surface'
+                                      : 'text-on-surface-variant'
+                                  }`}
+                                >
+                                  {p.type}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
+                                {levelDisplay}
+                              </td>
+                              <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
+                                {p.position || '—'}
+                              </td>
+                              <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
+                                {p.group}
+                              </td>
+                              <td className="px-4 py-3.5 font-mono text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
+                                {p.joined}
+                              </td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 font-label text-[12px] font-medium ${statusTextCls(
+                                    p.status,
+                                  )}`}
+                                >
+                                  {renderStatusIcon(p.status)}
+                                  <span>{p.status}</span>
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate('scoring', { subjectId: p.id })}
+                                    disabled={isArchived}
+                                    className="inline-flex items-center gap-1 font-label text-[12px] font-medium text-primary hover:underline disabled:opacity-40 disabled:pointer-events-none"
+                                    title="Chấm điểm thi đua cho đối tượng này"
+                                  >
+                                    <FileEdit className="w-3.5 h-3.5" />
+                                    Chấm điểm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEdit(p)}
+                                    className="font-label text-[12px] font-medium text-on-surface hover:text-primary"
+                                  >
+                                    Sửa
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {filtered.length > 0 && (
+          <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-low/40 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-body text-on-surface-variant">
+            <span>
+              Đã gom theo{' '}
+              <span className="font-mono font-semibold text-on-surface">
+                {groupedUnits.length}
+              </span>{' '}
+              đơn vị
+            </span>
+            <span>
+              Tổng cộng{' '}
+              <span className="font-mono font-semibold text-on-surface">
+                {filtered.length}
+              </span>{' '}
+              đối tượng
+            </span>
+          </div>
+        )}
+      </section>
+
+      {/* Transfer Modal */}
+      <Modal
+        open={transferTarget !== null}
+        onClose={() => setTransferTarget(null)}
+        title="Điều chuyển đơn vị / Chuyển công tác"
+        subtitle="Chuyển cá nhân sang đơn vị đang hoạt động khác hoặc chuyển ra ngoài hệ thống. Toàn bộ lịch sử điểm thi đua vẫn được giữ nguyên."
+        maxWidthClass="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setTransferTarget(null)}
+              className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmTransfer}
+              className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
+            >
+              Xác nhận chuyển công tác
+            </button>
+          </>
+        }
+      >
+        {transferTarget && (
+          <div className="flex flex-col gap-4">
+            <div className="bg-surface-container-low border border-outline-variant/60 rounded-lg p-3">
+              <p className="font-label text-[12px] text-on-surface-variant">
+                Cá nhân thực hiện
+              </p>
+              <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
+                {transferTarget.name} ({transferTarget.id}) — Hiện tại: {transferTarget.group}
+              </p>
+            </div>
+            <div>
+              <label
+                htmlFor="tr-date"
+                className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
+              >
+                Ngày chuyển <span className="text-error">*</span>
+              </label>
+              <input
+                type="date"
+                id="tr-date"
+                value={trDate}
+                onChange={(e) => setTrDate(e.target.value)}
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="tr-dest"
+                className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
+              >
+                Đơn vị tiếp nhận <span className="text-error">*</span>
+              </label>
+              <select
+                id="tr-dest"
+                value={trDest}
+                onChange={(e) => setTrDest(e.target.value)}
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+              >
+                {orgUnits.filter((o) => o !== transferTarget.group).map((o) => (
+                  <option key={o} value={o}>
+                    Điều chuyển nội bộ sang: {o}
+                  </option>
+                ))}
+                <option value="__EXTERNAL__">Chuyển công tác ra ngoài hệ thống</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="tr-reason"
+                className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
+              >
+                Lý do chuyển công tác <span className="text-error">*</span>
+              </label>
+              <textarea
+                id="tr-reason"
+                rows={2}
+                value={trReason}
+                onChange={(e) => setTrReason(e.target.value)}
+                placeholder="Nhập lý do điều chuyển..."
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] p-2.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Archive ("Ngừng quản lý") Modal */}
+      <Modal
+        open={archiveTarget !== null}
+        onClose={() => setArchiveTarget(null)}
+        title="Xác nhận ngừng quản lý?"
+        maxWidthClass="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setArchiveTarget(null)}
+              className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmArchive}
+              className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
+            >
+              Xác nhận ngừng quản lý
+            </button>
+          </>
+        }
+      >
+        {archiveTarget && (
+          <p className="font-body text-[14px] leading-relaxed text-on-surface-variant">
+            Hồ sơ của {archiveTarget.name} ({archiveTarget.id}) sẽ chuyển sang trạng thái
+            &quot;Ngừng quản lý&quot; và không hiển thị trong danh sách chấm điểm kỳ tới. Dữ
+            liệu lịch sử vẫn được giữ nguyên.
+          </p>
+        )}
+      </Modal>
+
+      {/* Right Slide-Over Filter Drawer */}
+      <Modal
+        open={importHelpOpen}
+        onClose={() => { setImportHelpOpen(false); setPendingImport([]); }}
+        title="Hướng dẫn và xem trước file Excel"
+        subtitle="File .xlsx cần có đúng thứ tự cột như mẫu dưới đây. Dòng đầu tiên là tiêu đề."
+        maxWidthClass="max-w-4xl"
+        footer={
+          <>
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-[13px] font-medium hover:bg-surface-container-low">
+              Chọn file Excel
+            </button>
+            {pendingImport.length > 0 && <button type="button" onClick={confirmImportExcel} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-[13px] font-semibold">Xác nhận nhập {pendingImport.length} dòng</button>}
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="overflow-x-auto rounded-lg border border-outline-variant">
+            <table className="w-full text-left text-[12px] min-w-[760px]">
+              <thead className="bg-surface-container text-on-surface-variant"><tr>{['Cột','Tên trường','Giới hạn dữ liệu'].map((v) => <th key={v} className="px-3 py-2 font-semibold">{v}</th>)}</tr></thead>
+              <tbody className="divide-y divide-outline-variant">
+                {[
+                  ['A','Loại đối tượng','Cá nhân; Tập thể'],
+                  ['B','Đối tượng','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN); Hạ sĩ quan - Binh sĩ (HSQ-BS); Tập thể (TT)'],
+                  ['C','Họ và tên','Nhập họ tên đầy đủ'],
+                  ['D','Cấp bậc',`Cấp bậc cá nhân: ${MILITARY_RANKS.join(', ')}`],
+                  ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
+                  ['F','Đơn vị',orgUnits.join('; ')],
+                  ['G','Ngày tiếp nhận','Ngày/tháng/năm (ví dụ: 01/12/2026)'],
+                  ['H','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
+                  ['I','Ghi chú','Nội dung tự do, có thể để trống'],
+                ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}</td>)}</tr>)}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Đơn vị trực thuộc phải trùng tên một đơn vị đang có trong hệ thống. Ngày tiếp nhận nhập theo ngày/tháng/năm. Các dòng không hợp lệ sẽ được bỏ qua khi xem trước.</p>
+          <div className="space-y-2">
+            <h3 className="text-[13px] font-semibold">Ví dụ một dòng dữ liệu trong Excel</h3>
+            <div className="overflow-x-auto rounded-lg border border-outline-variant"><table className="w-full min-w-[900px] text-[11px] text-left"><thead className="bg-surface-container"><tr>{['Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Ngày tiếp nhận','Trạng thái','Ghi chú'].map((v)=><th key={v} className="px-2 py-2 whitespace-nowrap">{v}</th>)}</tr></thead><tbody><tr>{['Cá nhân','Sĩ quan (SQ)','Nguyễn Văn A','Đại úy','Trung đội trưởng',orgUnits[0] || '','01/12/2026','Đang hoạt động',''].map((v,i)=><td key={i} className="px-2 py-2 border-t border-outline-variant">{v || '—'}</td>)}</tr></tbody></table></div>
+          </div>
+          {pendingImport.length > 0 && <div className="space-y-2">
+            <div className="flex items-center justify-between"><h3 className="text-[13px] font-semibold">Xem trước dữ liệu đọc được</h3><span className="text-[12px] text-primary font-semibold">{pendingImport.length} dòng hợp lệ</span></div>
+            <div className="overflow-x-auto rounded-lg border border-outline-variant"><table className="w-full min-w-[620px] text-[12px] text-left"><thead className="bg-surface-container"><tr>{['Loại','Tên','Cấp bậc','Chức vụ','Đơn vị'].map((v)=><th key={v} className="px-3 py-2">{v}</th>)}</tr></thead><tbody className="divide-y divide-outline-variant">{pendingImport.slice(0,8).map((item)=><tr key={item.id}><td className="px-3 py-2">{item.type}</td><td className="px-3 py-2">{item.name}</td><td className="px-3 py-2">{item.rank || '—'}</td><td className="px-3 py-2">{item.position}</td><td className="px-3 py-2">{item.group}</td></tr>)}</tbody></table></div>
+            {pendingImport.length > 8 && <p className="text-[11px] text-on-surface-variant">Đang hiển thị 8/{pendingImport.length} dòng đầu tiên.</p>}
+          </div>}
+        </div>
+      </Modal>
+
+      <AnimatePresence>
+        {filterDrawerOpen && (
+          <motion.div
+            key="personnel-filter-drawer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="fixed inset-0 z-50 flex justify-end"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFilterDrawerOpen(false);
+            }}
+          >
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="filter-drawer-title"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-sm h-full bg-surface-container-lowest border-l border-outline-variant shadow-2xl flex flex-col"
+            >
+              <header className="px-5 py-4 border-b border-outline-variant flex items-start justify-between gap-3 shrink-0">
+                <div>
+                  <h2 id="filter-drawer-title" className="font-title text-[16px] font-semibold text-on-surface">
+                    Bộ lọc đối tượng
+                  </h2>
+                  <p className="font-body text-[12.5px] text-on-surface-variant mt-0.5">
+                    Chọn điều kiện lọc rồi nhấn Lưu để áp dụng
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilterDrawerOpen(false)}
+                  aria-label="Đóng bộ lọc"
+                  className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </header>
+
+              <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+                <div>
+                  <label
+                    htmlFor="person-type-filter"
+                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+                  >
+                    Loại đối tượng
+                  </label>
+                  <select
+                    id="person-type-filter"
+                    value={draftTypeFilter}
+                    onChange={(e) => setDraftTypeFilter(e.target.value)}
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+                  >
+                    <option value="all">Tất cả loại</option>
+                    <option value="Cá nhân">Cá nhân</option>
+                    <option value="Tập thể">Tập thể</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="person-code-filter"
+                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+                  >
+                    Đối tượng
+                  </label>
+                  <select
+                    id="person-code-filter"
+                    value={draftCodeFilter}
+                    onChange={(e) => setDraftCodeFilter(e.target.value)}
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+                  >
+                    <option value="all">Tất cả đối tượng</option>
+                    {INDIVIDUAL_SUBJECT_CODES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                    <option value="TT">TT – Tập thể / Đơn vị</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="person-group-filter"
+                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+                  >
+                    Đơn vị
+                  </label>
+                  <select
+                    id="person-group-filter"
+                    value={draftGroupFilter}
+                    onChange={(e) => setDraftGroupFilter(e.target.value)}
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+                  >
+                    <option value="all">Tất cả đơn vị</option>
+                    {orgUnits.map((unit) => (
+                      <option key={unit} value={unit}>
+                        {unit}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="person-status-filter"
+                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+                  >
+                    Trạng thái
+                  </label>
+                  <select
+                    id="person-status-filter"
+                    value={draftStatusFilter}
+                    onChange={(e) => setDraftStatusFilter(e.target.value)}
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+                  >
+                    <option value="all">Tất cả (bao gồm lưu trữ)</option>
+                    <option value="Đang hoạt động">Đang hoạt động</option>
+                    <option value="Mới tiếp nhận">Mới tiếp nhận</option>
+                    <option value="Đã chuyển công tác">Đã chuyển công tác</option>
+                    <option value="Ngừng quản lý">Ngừng quản lý</option>
+                  </select>
+                </div>
+              </div>
+
+              <footer className="px-5 py-4 border-t border-outline-variant bg-surface-container-low/40 flex items-center justify-between gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleResetDraftFilters}
+                  disabled={
+                    draftTypeFilter === 'all' &&
+                    draftCodeFilter === 'all' &&
+                    draftGroupFilter === 'all' &&
+                    draftStatusFilter === 'all'
+                  }
+                  className="px-3 py-2 rounded-lg font-label text-[13px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Đặt lại mặc định
+                </button>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setFilterDrawerOpen(false)}
+                    className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleApplyFilters}
+                    className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
+                  >
+                    Lưu
+                  </button>
+                </div>
+              </footer>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Layout>
+  );
+}

@@ -1,0 +1,337 @@
+import React, { useState } from 'react';
+import {
+  Building2,
+  Check,
+  ChevronDown,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Layout } from '../components/Layout';
+import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
+import { useAppData } from '../context/AppDataContext';
+import { userHasScope } from '../utils/scopeUtils';
+
+export function SettingsPage() {
+  const {
+    isAdmin,
+    activeNavSection,
+    orgUnits,
+    users,
+    subjects,
+    addOrgUnit,
+    updateOrgUnit,
+    deleteOrgUnit,
+    navigate,
+    showToast,
+  } = useAppData();
+
+  const [isUnitsExpanded, setIsUnitsExpanded] = useState(false);
+  const [newUnitName, setNewUnitName] = useState('');
+  const [editingUnit, setEditingUnit] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState('');
+  const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
+
+  if (!isAdmin) {
+    return (
+      <Layout
+        title="Cài đặt"
+        subtitle="Thiết lập hệ thống"
+        backAction={{
+          label: 'Quay lại Tổng quan',
+          onClick: () => navigate('dashboard'),
+        }}
+      >
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 max-w-xl mx-auto text-center flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-error-container text-on-error-container flex items-center justify-center">
+            <ShieldAlert className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="font-title text-[18px] font-semibold text-on-surface">
+              Không có quyền truy cập
+            </h2>
+            <p className="font-body text-[14px] text-on-surface-variant">
+              Trang Cài đặt chỉ dành riêng cho tài khoản Quản lý hệ thống (Admin).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('dashboard')}
+            className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-medium hover:opacity-90 transition-opacity"
+          >
+            Quay lại Tổng quan
+          </button>
+        </section>
+      </Layout>
+    );
+  }
+
+  const handleAddUnit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = addOrgUnit(newUnitName);
+    if (!res.ok) {
+      showToast(res.error || 'Không thể thêm đơn vị mới.', 'error');
+      return;
+    }
+    showToast(`Đã thêm "${newUnitName.trim()}" vào danh mục đơn vị.`);
+    setNewUnitName('');
+    setIsUnitsExpanded(true);
+  };
+
+  const startEdit = (unit: string) => {
+    setEditingUnit(unit);
+    setEditingDraft(unit);
+    setConfirmDeleteUnit(null);
+  };
+
+  const handleSaveEdit = (prevUnit: string) => {
+    const res = updateOrgUnit(prevUnit, editingDraft);
+    if (!res.ok) {
+      showToast(res.error || 'Không thể cập nhật tên đơn vị.', 'error');
+      return;
+    }
+    showToast(`Đã cập nhật "${prevUnit}" thành "${editingDraft.trim()}".`);
+    setEditingUnit(null);
+    setEditingDraft('');
+  };
+
+  const handleDelete = (unit: string) => {
+    const res = deleteOrgUnit(unit);
+    if (!res.ok) {
+      showToast(res.error || 'Không thể xóa đơn vị này.', 'error');
+      setConfirmDeleteUnit(null);
+      return;
+    }
+    showToast(`Đã xóa đơn vị "${unit}".`);
+    setConfirmDeleteUnit(null);
+  };
+
+  return (
+    <Layout
+      title="Cài đặt"
+      subtitle={`${orgUnits.length} đơn vị · Thiết lập ngưỡng xếp loại`}
+      maxWidthClass="max-w-5xl"
+    >
+      {/* Thêm đơn vị / phạm vi phụ trách (Collapsible) */}
+      <section
+        id="cai-dat"
+        className="scroll-mt-24 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden"
+      >
+        <button
+          type="button"
+          onClick={() => setIsUnitsExpanded((prev) => !prev)}
+          aria-expanded={isUnitsExpanded}
+          className={`w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left transition-colors hover:bg-surface-container-low/60 ${
+            isUnitsExpanded ? 'bg-surface-container-low/50 border-b border-outline-variant' : ''
+          }`}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+              <Building2 className="w-[18px] h-[18px]" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-title text-[16px] leading-6 font-semibold text-on-surface">
+                  Thêm đơn vị / phạm vi phụ trách
+                </h2>
+                <span className="inline-flex items-baseline gap-1.5 px-2.5 py-0.5 rounded-md bg-primary/10 border border-primary/25 text-primary">
+                  <span className="font-mono text-[14px] font-bold tabular-nums">
+                    {orgUnits.length}
+                  </span>
+                  <span className="font-label text-[12px] font-semibold">
+                    đơn vị đang áp dụng
+                  </span>
+                </span>
+              </div>
+              <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                {isUnitsExpanded
+                  ? 'Danh sách này đồng bộ trực tiếp với mục Đơn vị / Phạm vi phụ trách khi tạo tài khoản mới và các bộ lọc.'
+                  : 'Nhấn để mở rộng quản lý danh sách đơn vị'}
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 font-label text-[12.5px] font-medium text-on-surface-variant shrink-0">
+            <span className="hidden sm:inline">{isUnitsExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+            <ChevronDown
+              className={`w-4 h-4 transition-transform duration-200 ${
+                isUnitsExpanded ? 'rotate-180 text-primary' : ''
+              }`}
+            />
+          </span>
+        </button>
+
+        <AnimatePresence initial={false}>
+          {isUnitsExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <form
+                onSubmit={handleAddUnit}
+                className="p-5 sm:px-6 border-b border-outline-variant bg-surface-container-lowest flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
+              >
+                <div className="flex-1 min-w-0">
+                  <label
+                    htmlFor="settings-new-unit"
+                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+                  >
+                    Tên đơn vị / phạm vi phụ trách mới
+                  </label>
+                  <input
+                    id="settings-new-unit"
+                    type="text"
+                    value={newUnitName}
+                    onChange={(e) => setNewUnitName(e.target.value)}
+                    placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>Thêm đơn vị</span>
+                </button>
+              </form>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[540px] text-left border-collapse">
+                  <thead className="bg-surface-container-low/40 border-b border-outline-variant">
+                    <tr>
+                      <th className="px-5 py-3 w-14 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant whitespace-nowrap">
+                        TT
+                      </th>
+                      <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                        Đơn vị / Phạm vi phụ trách
+                      </th>
+                      <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant whitespace-nowrap">
+                        Đang áp dụng
+                      </th>
+                      <th className="px-5 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant text-right whitespace-nowrap">
+                        Thao tác
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant">
+                    {orgUnits.map((unit, idx) => {
+                      const subjectCount = subjects.filter((s) => s.group === unit).length;
+                      const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
+                      const isEditing = editingUnit === unit;
+                      const isDeleting = confirmDeleteUnit === unit;
+
+                      return (
+                        <tr key={unit} className="hover:bg-surface-container-low/40 transition-colors">
+                          <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={editingDraft}
+                                onChange={(e) => setEditingDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSaveEdit(unit);
+                                  } else if (e.key === 'Escape') {
+                                    setEditingUnit(null);
+                                  }
+                                }}
+                                autoFocus
+                                aria-label="Tên đơn vị mới"
+                                className="w-full max-w-sm rounded-lg border border-primary bg-surface-container-lowest font-body text-[13.5px] text-on-surface py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              />
+                            ) : (
+                              <span className="font-body text-[13.5px] font-medium text-on-surface">
+                                {unit}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
+                            {subjectCount} đối tượng · {userCount} tài khoản
+                          </td>
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            {isEditing ? (
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveEdit(unit)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary font-label text-[12px] font-semibold hover:opacity-90 transition-opacity"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Lưu</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingUnit(null)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-[12px] font-medium hover:text-on-surface"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>Hủy</span>
+                                </button>
+                              </div>
+                            ) : isDeleting ? (
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(unit)}
+                                  className="px-2.5 py-1 rounded-md bg-error text-on-error font-label text-[12px] font-semibold hover:opacity-90 transition-opacity"
+                                >
+                                  Xác nhận xóa
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteUnit(null)}
+                                  className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-[12px] font-medium hover:text-on-surface"
+                                >
+                                  Hủy
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="inline-flex items-center justify-end gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => startEdit(unit)}
+                                  className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-primary hover:underline whitespace-nowrap"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                  <span>Sửa</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingUnit(null);
+                                    setConfirmDeleteUnit(unit);
+                                  }}
+                                  className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Xóa</span>
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
+    </Layout>
+  );
+}

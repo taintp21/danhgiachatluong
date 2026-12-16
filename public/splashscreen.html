@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đang khởi động</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #172033;
+      background: linear-gradient(145deg, #ffffff 0%, #f5f7fb 100%);
+      user-select: none;
+    }
+    .panel { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
+    .logo { width: 72px; height: 72px; object-fit: contain; margin-bottom: 13px; }
+    .title { margin: 0; font-size: 15px; line-height: 1.45; font-weight: 750; text-align: center; letter-spacing: .01em; }
+    .subtitle { margin: 5px 0 22px; color: #718096; font-size: 11px; text-align: center; }
+    .status-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+    .status { min-height: 18px; color: #46556b; font-size: 12px; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .percent { flex: 0 0 auto; color: #a51d2d; font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .track { width: 100%; height: 8px; overflow: hidden; border-radius: 99px; background: #e7ebf2; box-shadow: inset 0 1px 2px #0f172a0d; }
+    .fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9f1728, #d13a45); transition: width 240ms ease; }
+    .foot { margin-top: 14px; color: #94a0b1; font-size: 10px; text-align: center; }
+    .error { display: none; width: 100%; margin-top: 14px; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 8px; color: #991b1b; background: #fff1f2; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .error.visible { display: block; }
+    @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <img class="logo" src="./assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png" alt="Biểu trưng" />
+    <h1 class="title">PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG<br/>CÁN BỘ, ĐẢNG VIÊN</h1>
+    <p class="subtitle">Đang chuẩn bị môi trường làm việc</p>
+
+    <div class="status-row">
+      <div id="status" class="status" aria-live="polite">Đang khởi tạo ứng dụng Tauri...</div>
+      <div id="percent" class="percent">0%</div>
+    </div>
+    <div class="track" role="progressbar" aria-label="Tiến trình khởi động" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+      <div id="fill" class="fill"></div>
+    </div>
+    <div id="error" class="error"></div>
+    <div class="foot">Vui lòng chờ trong giây lát...</div>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const percentEl = document.getElementById('percent');
+    const fillEl = document.getElementById('fill');
+    const trackEl = document.getElementById('progress-track');
+    const errorEl = document.getElementById('error');
+    let closing = false;
+    let lastProgress = 0;
+
+    async function pollStartup() {
+      try {
+        const status = await window.__TAURI__.core.invoke('get_startup_status');
+        const progress = Math.max(lastProgress, Math.min(100, Number(status.progress) || 0));
+        lastProgress = progress;
+        statusEl.textContent = status.message || 'Đang khởi tạo ứng dụng...';
+        percentEl.textContent = `${progress}%`;
+        fillEl.style.width = `${progress}%`;
+        trackEl.setAttribute('aria-valuenow', String(progress));
+        if (status.error) {
+          errorEl.textContent = `Chi tiết: ${status.error}. Vui lòng kiểm tra file data/backend-error.log hoặc liên hệ quản trị viên.`;
+          errorEl.classList.add('visible');
+          statusEl.textContent = status.message || 'Không thể khởi động dịch vụ dữ liệu';
+          return;
+        }
+
+        if (progress >= 100 && !closing) {
+          closing = true;
+          statusEl.textContent = 'Hoàn tất. Đang mở màn hình đăng nhập...';
+          window.setTimeout(() => {
+            window.__TAURI__.core.invoke('close_splashscreen').catch((error) => {
+              closing = false;
+              errorEl.textContent = `Không thể mở cửa sổ chính: ${String(error)}`;
+              errorEl.classList.add('visible');
+            });
+          }, 550);
+        }
+      } catch (error) {
+        // Tauri bridge may not be ready on the very first poll; retry next tick.
+      }
+    }
+
+    pollStartup();
+    window.setInterval(pollStartup, 160);
+  </script>
+</body>
+</html>

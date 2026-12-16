@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+data/
+coverage/
+/ghi-chu/
+.DS_Store
+*.log
+.env*
+!.env.example
+/dist/
+/src-tauri/target/
+/target/
+# Tauri bundled Node runtime and generated local API bundle
+dist-server/
+src-tauri/binaries/node.exe

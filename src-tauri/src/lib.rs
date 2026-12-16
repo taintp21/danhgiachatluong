@@ -1,0 +1,337 @@
+use std::{
+    fs::{self, OpenOptions},
+    io,
+    net::{SocketAddr, TcpStream},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use tauri::Manager;
+
+struct LocalApiProcess {
+    child: Mutex<Option<Child>>,
+    shutting_down: AtomicBool,
+}
+
+#[derive(Clone, serde::Serialize)]
+struct StartupStatus {
+    progress: u8,
+    message: String,
+    error: Option<String>,
+    backend_ready: bool,
+    frontend_ready: bool,
+}
+
+struct StartupProgress(Mutex<StartupStatus>);
+
+fn update_startup_status(
+    app: &tauri::AppHandle,
+    progress: u8,
+    message: impl Into<String>,
+) {
+    if let Some(state) = app.try_state::<StartupProgress>() {
+        if let Ok(mut status) = state.0.lock() {
+            // Keep startup errors visible; otherwise progress is monotonic.
+            if status.error.is_none() {
+                status.progress = status.progress.max(progress.min(99));
+                status.message = message.into();
+            }
+        }
+    }
+}
+
+fn set_startup_error(app: &tauri::AppHandle, error: impl ToString) {
+    if let Some(state) = app.try_state::<StartupProgress>() {
+        if let Ok(mut status) = state.0.lock() {
+            status.message = "Không thể khởi động dịch vụ dữ liệu".to_string();
+            status.error = Some(error.to_string());
+        }
+    }
+}
+
+fn mark_backend_ready(app: &tauri::AppHandle) {
+    if let Some(state) = app.try_state::<StartupProgress>() {
+        if let Ok(mut status) = state.0.lock() {
+            status.backend_ready = true;
+            if status.frontend_ready && status.error.is_none() {
+                status.progress = 100;
+                status.message = "Hoàn tất. Đang mở màn hình đăng nhập...".to_string();
+            }
+        }
+    }
+}
+
+fn is_writable_directory(path: &Path) -> bool {
+    if fs::create_dir_all(path).is_err() {
+        return false;
+    }
+
+    let probe = path.join(format!(".write-check-{}.tmp", std::process::id()));
+    match OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(file) => {
+            drop(file);
+            let _ = fs::remove_file(probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+fn wait_for_local_api(child: &mut Child) -> io::Result<()> {
+    let address: SocketAddr = "127.0.0.1:3001".parse().expect("valid loopback address");
+    let deadline = Instant::now() + Duration::from_secs(15);
+
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Err(io::Error::other(format!(
+                "Dịch vụ SQLite cục bộ đã dừng khi khởi động (mã thoát: {status})."
+            )));
+        }
+
+        if TcpStream::connect_timeout(&address, Duration::from_millis(250)).is_ok() {
+            return Ok(());
+        }
+
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "Không thể khởi động dịch vụ SQLite cục bộ tại 127.0.0.1:3001 trong 15 giây.",
+            ));
+        }
+
+        thread::sleep(Duration::from_millis(150));
+    }
+}
+
+fn start_local_api(app: &tauri::AppHandle) -> Result<Child, Box<dyn std::error::Error>> {
+    update_startup_status(app, 8, "Đang xác định thư mục dữ liệu...");
+    let resource_dir = app.path().resource_dir()?;
+    let executable_dir = std::env::current_exe()?
+        .parent()
+        .ok_or_else(|| io::Error::other("Không xác định được thư mục ứng dụng."))?
+        .to_path_buf();
+
+    let (working_dir, server_script, node_executable, data_dir) = if cfg!(debug_assertions) {
+        let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let project_root = project_root.canonicalize()?;
+        (
+            project_root.clone(),
+            project_root.join("dist-server").join("server.cjs"),
+            PathBuf::from(if cfg!(windows) { "node.exe" } else { "node" }),
+            project_root.join("data"),
+        )
+    } else {
+        let preferred_data_dir = executable_dir.join("data");
+        let data_dir = if is_writable_directory(&preferred_data_dir) {
+            preferred_data_dir
+        } else {
+            let fallback = app.path().app_local_data_dir()?.join("data");
+            fs::create_dir_all(&fallback)?;
+            fallback
+        };
+
+        (
+            executable_dir.clone(),
+            resource_dir.join("server").join("server.cjs"),
+            resource_dir.join("node").join(if cfg!(windows) { "node.exe" } else { "node" }),
+            data_dir,
+        )
+    };
+
+    update_startup_status(app, 20, "Đang kiểm tra thư mục lưu trữ...");
+
+    if !server_script.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("Không tìm thấy backend: {}", server_script.display()),
+        )
+        .into());
+    }
+
+    fs::create_dir_all(&data_dir)?;
+    update_startup_status(app, 32, "Đang kiểm tra cơ sở dữ liệu SQLite...");
+    let database_path = data_dir.join("app.db");
+
+    // On a fresh installation, copy the clean SQLite snapshot bundled with the app.
+    // Existing local data is never overwritten.
+    if !database_path.exists() {
+        let bundled_database = resource_dir.join("data").join("app.db");
+        if bundled_database.is_file() {
+            fs::copy(&bundled_database, &database_path)?;
+        }
+    }
+
+    update_startup_status(app, 45, "Đang chuẩn bị dịch vụ dữ liệu cục bộ...");
+
+    let log_file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(data_dir.join("backend-error.log"))?;
+
+    let mut command = Command::new(&node_executable);
+    command
+        // Keep startup quiet and avoid loading development diagnostics in the packaged app.
+        .arg("--no-warnings")
+        .arg("--no-deprecation")
+        .arg(&server_script)
+        .current_dir(&working_dir)
+        .env("NODE_ENV", "production")
+        .env("LOCAL_ONLY", "1")
+        .env("API_HOST", "127.0.0.1")
+        .env("PORT", "3001")
+        .env("SQLITE_DB_PATH", &database_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(log_file));
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+
+    update_startup_status(app, 58, "Đang khởi chạy Node.js và API nội bộ...");
+    let mut child = command.spawn()?;
+    update_startup_status(app, 68, "Đang chờ API kết nối với SQLite...");
+    if let Err(error) = wait_for_local_api(&mut child) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error.into());
+    }
+
+    update_startup_status(app, 78, "Dịch vụ dữ liệu đã sẵn sàng. Đang tải giao diện...");
+    Ok(child)
+}
+
+#[tauri::command]
+fn get_startup_status(state: tauri::State<'_, StartupProgress>) -> StartupStatus {
+    state.0.lock().map(|status| status.clone()).unwrap_or(StartupStatus {
+        progress: 0,
+        message: "Đang khởi tạo ứng dụng...".to_string(),
+        error: Some("Không đọc được trạng thái khởi động.".to_string()),
+        backend_ready: false,
+        frontend_ready: false,
+    })
+}
+
+#[tauri::command]
+fn report_startup_progress(
+    app: tauri::AppHandle,
+    progress: u8,
+    message: String,
+) {
+    update_startup_status(&app, progress, message);
+}
+
+#[tauri::command]
+fn complete_startup(app: tauri::AppHandle) -> bool {
+    if let Some(state) = app.try_state::<StartupProgress>() {
+        if let Ok(mut status) = state.0.lock() {
+            status.frontend_ready = true;
+            if status.error.is_some() || !status.backend_ready {
+                return false;
+            }
+            status.progress = 100;
+            status.message = "Hoàn tất. Đang mở màn hình đăng nhập...".to_string();
+            return true;
+        }
+    }
+    false
+}
+
+#[tauri::command]
+fn close_splashscreen(app: tauri::AppHandle) {
+    // The main WebView has already mounted and completed its initial data bootstrap.
+    // Show it before closing the native splash to avoid a blank-window flash.
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+    if let Some(splash) = app.get_webview_window("splashscreen") {
+        let _ = splash.close();
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let app = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            get_startup_status,
+            report_startup_progress,
+            complete_startup,
+            close_splashscreen
+        ])
+        .setup(|app| {
+            app.manage(StartupProgress(Mutex::new(StartupStatus {
+                progress: 0,
+                message: "Đang khởi tạo ứng dụng Tauri...".to_string(),
+                error: None,
+                backend_ready: false,
+                frontend_ready: false,
+            })));
+
+            // Register process state first, then start the local API on a background
+            // thread. This lets the Tauri window/WebView appear without waiting for
+            // Node.js, Express and SQLite initialization to finish.
+            app.manage(LocalApiProcess {
+                child: Mutex::new(None),
+                shutting_down: AtomicBool::new(false),
+            });
+
+            let app_handle = app.handle().clone();
+            thread::Builder::new()
+                .name("local-api-startup".into())
+                .spawn(move || {
+                    match start_local_api(&app_handle) {
+                        Ok(mut child) => {
+                            let state = app_handle.state::<LocalApiProcess>();
+                            if state.shutting_down.load(Ordering::SeqCst) {
+                                let _ = child.kill();
+                                let _ = child.wait();
+                                return;
+                            }
+                            match state.child.lock() {
+                                Ok(mut slot) => {
+                                    *slot = Some(child);
+                                    drop(slot);
+                                    mark_backend_ready(&app_handle);
+                                }
+                                Err(_) => {
+                                    let _ = child.kill();
+                                    let _ = child.wait();
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!("Không thể khởi động backend cục bộ: {error}");
+                            set_startup_error(&app_handle, error);
+                        }
+                    }
+                })?;
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            if let Some(state) = app_handle.try_state::<LocalApiProcess>() {
+                state.shutting_down.store(true, Ordering::SeqCst);
+                if let Ok(mut slot) = state.child.lock() {
+                    if let Some(mut child) = slot.take() {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                    }
+                }
+            }
+        }
+    });
+}
