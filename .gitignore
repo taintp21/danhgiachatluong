@@ -1,8 +1,6 @@
 node_modules/
 build/
 dist/
-data/
-coverage/
 /ghi-chu/
 .DS_Store
 *.log
