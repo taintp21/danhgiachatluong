@@ -1,26 +1,29 @@
+import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AdminOnlyRoute } from './components/AdminOnlyRoute';
-import { ClassificationPage } from './pages/ClassificationPage';
-import { CriterionFormPage } from './pages/CriterionFormPage';
-import { CriteriaPage } from './pages/CriteriaPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { HistoryPage } from './pages/HistoryPage';
-import { PersonnelDetailPage } from './pages/PersonnelDetailPage';
-import { PersonnelFormPage } from './pages/PersonnelFormPage';
-import { PersonnelPage } from './pages/PersonnelPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { ReportPage } from './pages/ReportPage';
-import { ScoringPage } from './pages/ScoringPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { SubjectDetailPage } from './pages/SubjectDetailPage';
-import { SubjectsPage } from './pages/SubjectsPage';
-import { SystemLogPage } from './pages/SystemLogPage';
-import { UserFormPage } from './pages/UserFormPage';
-import { UsersPage } from './pages/UsersPage';
 import './index.css';
+
+// Tải từng trang khi route đó được truy cập; React Router vẫn điều hướng SPA.
+const ClassificationPage = lazy(() => import('./pages/ClassificationPage').then((m) => ({ default: m.ClassificationPage })));
+const CriterionFormPage = lazy(() => import('./pages/CriterionFormPage').then((m) => ({ default: m.CriterionFormPage })));
+const CriteriaPage = lazy(() => import('./pages/CriteriaPage').then((m) => ({ default: m.CriteriaPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
+const PersonnelDetailPage = lazy(() => import('./pages/PersonnelDetailPage').then((m) => ({ default: m.PersonnelDetailPage })));
+const PersonnelFormPage = lazy(() => import('./pages/PersonnelFormPage').then((m) => ({ default: m.PersonnelFormPage })));
+const PersonnelPage = lazy(() => import('./pages/PersonnelPage').then((m) => ({ default: m.PersonnelPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
+const ScoringPage = lazy(() => import('./pages/ScoringPage').then((m) => ({ default: m.ScoringPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const SubjectDetailPage = lazy(() => import('./pages/SubjectDetailPage').then((m) => ({ default: m.SubjectDetailPage })));
+const SubjectsPage = lazy(() => import('./pages/SubjectsPage').then((m) => ({ default: m.SubjectsPage })));
+const SystemLogPage = lazy(() => import('./pages/SystemLogPage').then((m) => ({ default: m.SystemLogPage })));
+const UserFormPage = lazy(() => import('./pages/UserFormPage').then((m) => ({ default: m.UserFormPage })));
+const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 
 // React Router là nguồn định tuyến duy nhất. Các route động được khai báo
 // tường minh để deep-link/F5 tại trang tạo mới, chỉnh sửa vẫn render đúng page.
@@ -82,7 +85,14 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <RouterProvider router={router} />
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-surface text-on-surface" role="status" aria-live="polite">
+          <span className="font-label text-sm font-medium">Đang tải trang...</span>
+        </div>
+      }
+    >
+      <RouterProvider router={router} />
+    </Suspense>
   </ErrorBoundary>,
 );
-
