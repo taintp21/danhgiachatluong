@@ -72,7 +72,7 @@ function rejectVersionConflict(res: Response, resource: 'subjects' | 'criteria' 
 
 function validateAccountFields(username: unknown, name: unknown): string | null {
   const cleanUsername = String(username ?? '');
-  if (cleanUsername.length < 6) return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
+  if (cleanUsername.length < 6 && cleanUsername.toLowerCase() !== 'admin') return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
   if (!/^[\x21-\x7E]+$/.test(cleanUsername)) {
     return 'Tên đăng nhập không được chứa dấu hoặc khoảng trắng.';
   }
