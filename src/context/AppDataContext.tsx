@@ -1463,7 +1463,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       article14Violation?: boolean;
       article14Items?: string[];
       events: ScoreEvent[];
-      manualAdjust: number;
       reason: string;
       finalScore: number;
       status: 'Đã lưu' | 'Bản nháp';
