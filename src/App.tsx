@@ -24,9 +24,12 @@ function AppLoadingScreen() {
         className="h-32 w-32 object-contain"
       />
       <div className="flex items-center gap-2.5">
-        <span className="h-6 w-6 rounded-full border-[3px] border-primary/20 border-t-primary animate-[spin_0.85s_linear_infinite]" aria-hidden="true" />
+        <span className="startup-spinner h-8 w-8 shrink-0" aria-hidden="true" />
         <span className="font-label text-base font-semibold">Đang tải...</span>
       </div>
+      <p className="absolute bottom-5 px-4 text-center text-[11px] font-medium tracking-wide text-on-surface-variant/65">
+        © 2026 · Hệ thống Thi đua Tháng
+      </p>
     </div>
   );
 }
