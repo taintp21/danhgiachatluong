@@ -230,7 +230,21 @@ fn save_excel_report(
 
     let downloads_dir = app.path().download_dir().map_err(|error| error.to_string())?;
     fs::create_dir_all(&downloads_dir).map_err(|error| error.to_string())?;
-    let file_path = downloads_dir.join(file_name);
+    let requested_path = Path::new(&file_name);
+    let stem = requested_path
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy();
+    let extension = requested_path
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy();
+    let mut file_path = downloads_dir.join(&file_name);
+    let mut suffix = 1_u32;
+    while file_path.exists() {
+        file_path = downloads_dir.join(format!("{stem} ({suffix}).{extension}"));
+        suffix += 1;
+    }
     fs::write(&file_path, bytes).map_err(|error| error.to_string())?;
     Ok(file_path.to_string_lossy().into_owned())
 }
