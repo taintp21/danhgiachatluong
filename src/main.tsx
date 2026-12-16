@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import App from './App.tsx';
@@ -85,14 +85,6 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-surface text-on-surface" role="status" aria-live="polite">
-          <span className="font-label text-sm font-medium">Đang tải trang...</span>
-        </div>
-      }
-    >
-      <RouterProvider router={router} />
-    </Suspense>
+    <RouterProvider router={router} />
   </ErrorBoundary>,
 );
