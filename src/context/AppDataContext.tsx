@@ -372,7 +372,6 @@ interface AppDataContextValue {
     events: ScoreEvent[];
     reason: string;
     finalScore: number;
-    status: 'Đã lưu' | 'Bản nháp';
   }) => { ok: boolean; error?: string };
 
   addSubject: (record: Omit<SubjectRecord, 'changes'>) => { ok: boolean; error?: string };
@@ -599,7 +598,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
   const [scores, setScores] = useState<ScoreEntry[]>(() => {
     if (!persisted.scores) return INITIAL_SCORES;
-    if (persisted.defaultEventsCleared) return persisted.scores;
+    const normalizedScores = persisted.scores.map((sc) => ({ ...sc, status: 'Đã lưu' as const }));
+    if (persisted.defaultEventsCleared) return normalizedScores;
     const seedEventIds = new Set([
       'ev-101',
       'ev-102',
@@ -610,7 +610,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       'ev-107',
       'ev-201',
     ]);
-    return persisted.scores.map((sc) => {
+    return normalizedScores.map((sc) => {
       const hadSeed = sc.events.some((ev) => seedEventIds.has(ev.id));
       if (!hadSeed) return sc;
       const nextEvents = sc.events.filter((ev) => !seedEventIds.has(ev.id));
@@ -1465,15 +1465,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       events: ScoreEvent[];
       reason: string;
       finalScore: number;
-      status: 'Đã lưu' | 'Bản nháp';
-    }) => {
+      }) => {
       const existing = scores.find(
         (s) => s.subjectId === payload.subjectId && s.period === payload.period,
       );
       if (
-        payload.status === 'Đã lưu' &&
         existing &&
-        existing.status === 'Đã lưu' &&
         !payload.reason.trim()
       ) {
         return {
@@ -1509,7 +1506,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         events: formattedEvents,
         reason: formattedReason,
         finalScore: payload.finalScore,
-        status: payload.status,
+        status: 'Đã lưu',
         updated: todayVN,
         updatedBy: currentUserName,
         version: existing?.version ?? 0,
@@ -1529,7 +1526,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       });
 
       let savedAuditLog: AuditLogEntry | undefined;
-      if (payload.status === 'Đã lưu' && subject) {
+      if (subject) {
         const prevScore = existing ? existing.finalScore : 0;
         const logStatus: 'Đã lưu' | 'Đã cập nhật' =
           existing && existing.status === 'Đã lưu' ? 'Đã cập nhật' : 'Đã lưu';
@@ -1567,16 +1564,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         sysLog = appendSystemLog({
           category: 'Chấm điểm',
           action:
-            payload.status === 'Bản nháp'
-              ? 'Lưu bản nháp chấm điểm'
-              : existing && existing.status === 'Đã lưu'
-                ? 'Cập nhật kết quả chấm điểm'
-                : 'Lưu kết quả chấm điểm',
+            existing
+              ? 'Cập nhật kết quả chấm điểm'
+              : 'Lưu kết quả chấm điểm',
           target: `${subject.name} (${monthMeta.short})`,
           detail:
             prevScore !== null && existing?.status === 'Đã lưu'
               ? `Điểm ${prevScore.toFixed(1)} → ${payload.finalScore.toFixed(1)}${formattedReason ? ` · ${formattedReason}` : ''}`
-              : `Tổng điểm: ${payload.finalScore.toFixed(1)} (${payload.status})${formattedReason ? ` · ${formattedReason}` : ''}`,
+              : `Tổng điểm: ${payload.finalScore.toFixed(1)}${formattedReason ? ` · ${formattedReason}` : ''}`,
         });
       }
 
