@@ -297,6 +297,8 @@ export async function initDatabase(): Promise<void> {
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
   ensureColumn('app_settings', 'version');
+  // The scoring formula is fixed in code; discard obsolete per-database formula selections.
+  db.prepare("DELETE FROM app_settings WHERE key = 'formula'").run();
 
   // Additive migration for existing databases created before score versioning.
   const scoreColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
