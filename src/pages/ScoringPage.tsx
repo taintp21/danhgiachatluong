@@ -308,6 +308,10 @@ export function ScoringPage() {
   const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
   const showSaveButton = Boolean(scoringContextKey) && savePromptFor === scoringContextKey;
 
+  useEffect(() => {
+    setSavePromptFor('');
+  }, [currentSubject?.id, selectedMonth]);
+
   const currentSnapshot = useMemo(
     () =>
       JSON.stringify({
