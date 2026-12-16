@@ -4,7 +4,6 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronRight,
-  Clock,
   History,
   MinusCircle,
   Pencil,
@@ -183,7 +182,7 @@ export function ScoringPage() {
   );
 
   const scoreStatusMap = useMemo(() => {
-    const map = new Map<string, 'Đã lưu' | 'Bản nháp'>();
+    const map = new Map<string, 'Đã lưu'>();
     scores.forEach((sc) => {
       if (sc.period === selectedMonth) {
         map.set(sc.subjectId, sc.status);
@@ -295,7 +294,7 @@ export function ScoringPage() {
   const [events, setEvents] = useState<ScoreEvent[]>([]);
   const [reason, setReason] = useState<string>('');
   const [recordStatus, setRecordStatus] = useState<
-    'Chưa chọn đối tượng' | 'Đang chấm điểm' | 'Đã lưu' | 'Bản nháp'
+    'Chưa chọn đối tượng' | 'Đang chấm điểm' | 'Đã lưu'
   >('Chưa chọn đối tượng');
   const [criteriaSectionExpanded, setCriteriaSectionExpanded] = useState(false);
   const [bonusPenaltyExpanded, setBonusPenaltyExpanded] = useState(false);
@@ -735,7 +734,7 @@ export function ScoringPage() {
     ? 0
     : computeFinalScore(criteriaSum, appliedBonus, penaltyTotal);
 
-  const handleSave = (status: 'Đã lưu' | 'Bản nháp') => {
+  const handleSave = () => {
     if (!currentSubject) {
       showToast('Vui lòng chọn đối tượng cần chấm điểm trước khi lưu.', 'error');
       document.getElementById('score-subject-search')?.focus();
@@ -752,28 +751,19 @@ export function ScoringPage() {
       events,
       reason,
       finalScore,
-      status,
     });
     if (!res.ok) {
       showToast(res.error || 'Vui lòng kiểm tra lại thông tin.', 'error');
       document.getElementById('adjust-reason')?.focus();
       return;
     }
-    setRecordStatus(status);
+    setRecordStatus('Đã lưu');
     setSavedSnapshot(currentSnapshot);
-    showToast(
-      status === 'Đã lưu'
-        ? 'Đã lưu kết quả chấm điểm thành công.'
-        : 'Đã lưu bản nháp hồ sơ chấm điểm.',
-    );
+    showToast('Đã lưu kết quả chấm điểm thành công.');
   };
 
   const statusTextCls =
-    recordStatus === 'Đã lưu'
-      ? 'text-success'
-      : recordStatus === 'Bản nháp'
-        ? 'text-warning'
-        : 'text-on-surface-variant';
+    recordStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
 
   return (
     <Layout title="Chấm điểm thi đua">
@@ -926,11 +916,7 @@ export function ScoringPage() {
                     const isSelected = s.id === subjectId;
                     const profileStatus = scoreStatusMap.get(s.id) ?? 'Chưa chấm';
                     const profileStatusCls =
-                      profileStatus === 'Đã lưu'
-                        ? 'text-success'
-                        : profileStatus === 'Bản nháp'
-                          ? 'text-warning'
-                          : 'text-on-surface-variant';
+                      profileStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
                     return (
                       <li key={s.id}>
                         <button
@@ -974,10 +960,8 @@ export function ScoringPage() {
                             <span
                               className={`inline-flex items-center gap-1 font-label text-[11px] font-medium shrink-0 ${profileStatusCls}`}
                             >
-                              {profileStatus === 'Đã lưu' ? (
-                                <CheckCircle2 className="w-3 h-3 shrink-0" />
-                              ) : (
-                                <Clock className="w-3 h-3 shrink-0" />
+                              {profileStatus === 'Đã lưu' && (
+                                <CheckCheck className="w-3 h-3 shrink-0" />
                               )}
                               <span>{profileStatus}</span>
                             </span>
@@ -1001,10 +985,8 @@ export function ScoringPage() {
             <span
               className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold whitespace-nowrap ${statusTextCls}`}
             >
-              {recordStatus === 'Đã lưu' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              ) : (
-                <Clock className="w-4 h-4 shrink-0" />
+              {recordStatus === 'Đã lưu' && (
+                <CheckCheck className="w-4 h-4 shrink-0" />
               )}
               <span>{recordStatus}</span>
             </span>
@@ -2009,7 +1991,7 @@ export function ScoringPage() {
               <button
                 type="button"
                 disabled={!hasChanges}
-                onClick={() => handleSave('Đã lưu')}
+                onClick={handleSave}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none"
               >
                 <Save className="w-4 h-4 shrink-0" />
