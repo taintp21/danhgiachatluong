@@ -1476,10 +1476,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const existing = scores.find(
         (s) => s.subjectId === payload.subjectId && s.period === payload.period,
       );
-      if (
-        existing &&
-        !payload.reason.trim()
-      ) {
+      if (existing && !isAccountAdmin) {
+        return {
+          ok: false,
+          error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.',
+        };
+      }
+      if (existing && !payload.reason.trim()) {
         return {
           ok: false,
           error: 'Vui lòng nhập lý do khi chỉnh sửa kết quả đã lưu.',
