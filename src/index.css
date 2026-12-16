@@ -202,6 +202,8 @@
 html {
   min-height: 100%;
   overflow-y: auto;
+  /* Giữ cố định không gian scrollbar để nội dung không bị lệch khi trang dài ra. */
+  scrollbar-gutter: stable;
 }
 
 body {
