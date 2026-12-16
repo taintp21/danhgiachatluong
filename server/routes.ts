@@ -433,7 +433,7 @@ export function createApiRouter(): Router {
       username: user.username ? normalizeUsername(user.username) : user.username,
     };
     if (rejectVersionConflict(res, 'users', normalizedUser.id, expectedVersion)) return;
-    const version = upsertUserDb(normalizedUser, systemLog);
+    const version = await upsertUserDb(normalizedUser, systemLog);
     res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
   });
 
