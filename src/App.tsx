@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { LoaderCircle } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
-import { LoginPage } from './pages/LoginPage';
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
 
