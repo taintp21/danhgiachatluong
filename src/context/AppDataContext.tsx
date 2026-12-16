@@ -370,7 +370,6 @@ interface AppDataContextValue {
     article14Violation?: boolean;
     article14Items?: string[];
     events: ScoreEvent[];
-    manualAdjust: number;
     reason: string;
     finalScore: number;
     status: 'Đã lưu' | 'Bản nháp';
@@ -414,7 +413,6 @@ interface AppDataContextValue {
     criteriaSum: number,
     bonus: number,
     penalty: number,
-    manual: number,
   ) => number;
 }
 
@@ -626,7 +624,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         .reduce((acc, e) => acc + Math.abs(e.points), 0);
       const nextFinal = Math.max(
         0,
-        Math.round((criteriaSum + bonus - penalty + sc.manualAdjust) * 10) / 10,
+        Math.round((criteriaSum + bonus - penalty) * 10) / 10,
       );
       return {
         ...sc,
@@ -1421,9 +1419,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   }, [canSyncApi]);
 
   const computeFinalScore = useCallback(
-    (criteriaSum: number, bonus: number, penalty: number, manual: number): number => {
+    (criteriaSum: number, bonus: number, penalty: number): number => {
       const cappedBonus = Math.min(5, Math.max(0, bonus));
-      const raw = Math.max(0, criteriaSum + cappedBonus - penalty + manual);
+      const raw = Math.max(0, criteriaSum + cappedBonus - penalty);
       return Math.round(raw * 10) / 10;
     },
     [],
@@ -1510,7 +1508,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         article14Violation: payload.article14Violation,
         article14Items: payload.article14Items,
         events: formattedEvents,
-        manualAdjust: payload.manualAdjust,
         reason: formattedReason,
         finalScore: payload.finalScore,
         status: payload.status,
