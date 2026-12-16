@@ -711,13 +711,13 @@ export const INITIAL_USERS: SystemUser[] = [
     scope: MAIN_ADMIN_SCOPE,
     active: true,
     isSuperAdmin: true,
-    // Không đặt mật khẩu ở đây: máy chủ tự lấy từ INITIAL_ADMIN_PASSWORD (hoặc sinh ngẫu nhiên) khi tạo DB mới.
+    password: 'admin',
   },
 ];
 
 export const INITIAL_THRESHOLDS: ThresholdConfig = {
-  individual: buildRuleFromTiers(buildDefaultTiers(60, 80, 90)),
-  collective: buildRuleFromTiers(buildDefaultTiers(60, 80, 90)),
+  individual: buildRuleFromTiers(buildDefaultTiers(60, 80, 90, 70)),
+  collective: buildRuleFromTiers(buildDefaultTiers(60, 80, 90, 70)),
 };
 
 export const INITIAL_THRESHOLD_AUDITS: ThresholdAuditEntry[] = [];

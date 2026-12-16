@@ -14,7 +14,6 @@ import {
   renameOrgUnitDb,
   replaceAllCriteriaDb,
   sanitizeUser,
-  saveFormulaDb,
   saveThresholdsDb,
   signToken,
   upsertCriterionDb,
@@ -30,7 +29,6 @@ import type {
   AuditLogEntry,
   CriterionItem,
   ScoreEntry,
-  ScoringFormula,
   SubjectRecord,
   SystemLogEntry,
   SystemUser,
@@ -72,7 +70,7 @@ function rejectVersionConflict(res: Response, resource: 'subjects' | 'criteria' 
 
 function validateAccountFields(username: unknown, name: unknown): string | null {
   const cleanUsername = String(username ?? '');
-  if (cleanUsername.length < 6) return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
+  if (cleanUsername.length < 6 && cleanUsername.toLowerCase() !== 'admin') return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
   if (!/^[\x21-\x7E]+$/.test(cleanUsername)) {
     return 'Tên đăng nhập không được chứa dấu hoặc khoảng trắng.';
   }
@@ -140,7 +138,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, orgUnits: readOrgUnits() });
   });
 
-  router.post('/auth/login', (req, res) => {
+  router.post('/auth/login', async (req, res) => {
     const { username, password, unit } = (req.body ?? {}) as {
       username?: string;
       password?: string;
@@ -207,7 +205,7 @@ export function createApiRouter(): Router {
       return;
     }
 
-    if (!matched.passwordHash || !verifyPassword(rawPassword, matched.passwordHash)) {
+    if (!matched.passwordHash || !(await verifyPassword(rawPassword, matched.passwordHash))) {
       res.status(401).json({ ok: false, error: 'Mật khẩu không chính xác. Vui lòng thử lại.' });
       return;
     }
@@ -400,7 +398,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, users });
   });
 
-  router.post('/users', requireAuth, (req, res) => {
+  router.post('/users', requireAuth, async (req, res) => {
     const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
     if (!user?.id || !user.username) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin tài khoản.' });
@@ -413,11 +411,11 @@ export function createApiRouter(): Router {
     }
     const normalizedUser: SystemUser = { ...user, username: normalizeUsername(user.username) };
     if (rejectVersionConflict(res, 'users', normalizedUser.id, expectedVersion)) return;
-    const version = upsertUserDb(normalizedUser, systemLog);
+    const version = await upsertUserDb(normalizedUser, systemLog);
     res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
   });
 
-  router.put('/users/:id', requireAuth, (req, res) => {
+  router.put('/users/:id', requireAuth, async (req, res) => {
     const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
     if (!user?.id || user.id !== req.params.id) {
       res.status(400).json({ ok: false, error: 'ID tài khoản không khớp.' });
@@ -433,7 +431,7 @@ export function createApiRouter(): Router {
       username: user.username ? normalizeUsername(user.username) : user.username,
     };
     if (rejectVersionConflict(res, 'users', normalizedUser.id, expectedVersion)) return;
-    const version = upsertUserDb(normalizedUser, systemLog);
+    const version = await upsertUserDb(normalizedUser, systemLog);
     res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
   });
 
@@ -482,19 +480,6 @@ export function createApiRouter(): Router {
       return;
     }
     saveThresholdsDb(thresholds, audit, systemLog);
-    res.json({ ok: true });
-  });
-
-  router.put('/formula', requireAuth, (req, res) => {
-    const { formula, systemLog } = (req.body ?? {}) as {
-      formula?: ScoringFormula;
-      systemLog?: SystemLogEntry;
-    };
-    if (!formula) {
-      res.status(400).json({ ok: false, error: 'Thiếu công thức tính điểm.' });
-      return;
-    }
-    saveFormulaDb(formula, systemLog);
     res.json({ ok: true });
   });
 

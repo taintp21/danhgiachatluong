@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
+import { argon2id, argon2Verify } from 'hash-wasm';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -19,7 +20,6 @@ import type {
   CriterionItem,
   NotificationItem,
   ScoreEntry,
-  ScoringFormula,
   SubjectRecord,
   SystemLogEntry,
   SystemUser,
@@ -36,7 +36,6 @@ export interface BackendStatePayload {
   orgUnits: string[];
   thresholds: ThresholdConfig;
   thresholdAudits: ThresholdAuditEntry[];
-  formula: ScoringFormula;
   notifications: NotificationItem[];
   systemLogs: SystemLogEntry[];
 }
@@ -64,25 +63,30 @@ db.exec('PRAGMA busy_timeout = 5000;');
  * Băm của một chuỗi ngẫu nhiên không ai biết: dùng khi tài khoản chưa có mật khẩu.
  * Tài khoản đó không đăng nhập được cho đến khi quản trị viên đặt mật khẩu mới.
  */
-export function unusablePasswordHash(): string {
+export async function unusablePasswordHash(): Promise<string> {
   return hashPassword(crypto.randomBytes(32).toString('hex'));
 }
 
-export function hashPassword(plain: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(plain, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
+/** Hash passwords with Argon2id (v=19), a unique random salt and explicit cost parameters. */
+export async function hashPassword(plain: string): Promise<string> {
+  return argon2id({
+    password: plain,
+    salt: crypto.randomBytes(16),
+    parallelism: 1,
+    iterations: 3,
+    memorySize: 65536,
+    hashLength: 32,
+    outputType: 'encoded',
+  });
 }
 
-export function verifyPassword(plain: string, storedHash: string): boolean {
-  const parts = storedHash.split(':');
-  if (parts.length !== 2) return false;
-  const [salt, expectedHex] = parts;
-  if (!salt || !expectedHex) return false;
-  const actual = crypto.scryptSync(plain, salt, 64);
-  const expected = Buffer.from(expectedHex, 'hex');
-  if (actual.length !== expected.length) return false;
-  return crypto.timingSafeEqual(actual, expected);
+export async function verifyPassword(plain: string, storedHash: string): Promise<boolean> {
+  if (!storedHash.startsWith('$argon2id$')) return false;
+  try {
+    return await argon2Verify({ password: plain, hash: storedHash });
+  } catch {
+    return false;
+  }
 }
 
 function getAuthSecret(): string {
@@ -152,7 +156,7 @@ export function verifyToken(token: string): TokenClaims | null {
   }
 }
 
-export function initDatabase(): void {
+export async function initDatabase(): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS org_units (
       name TEXT PRIMARY KEY,
@@ -293,6 +297,8 @@ export function initDatabase(): void {
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
   ensureColumn('app_settings', 'version');
+  // The scoring formula is fixed in code; discard obsolete per-database formula selections.
+  db.prepare("DELETE FROM app_settings WHERE key = 'formula'").run();
 
   // Additive migration for existing databases created before score versioning.
   const scoreColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
@@ -302,13 +308,15 @@ export function initDatabase(): void {
 
   const userCount = (db.prepare('SELECT COUNT(*) as cnt FROM users').get() as { cnt: number }).cnt;
   if (userCount === 0) {
-    seedInitialData();
+    await seedInitialData();
   }
+
+  await ensureInitialAdminAccount();
 
   // Không phụ thuộc việc đã có tài khoản admin hay chưa:
   // DB triển khai mới/DB nâng cấp bị thiếu tiêu chí đều được bổ sung bộ tiêu chí chuẩn.
   seedMissingDefaultCriteria();
-  warnIfDefaultAdminPassword();
+  await warnIfDefaultAdminPassword();
 }
 
 /** Bổ sung tiêu chí chuẩn còn thiếu mà không ghi đè các tiêu chí đã được quản trị viên tùy chỉnh. */
@@ -334,64 +342,59 @@ function seedMissingDefaultCriteria(): void {
   }
 }
 
-const MIN_INITIAL_ADMIN_PASSWORD_LENGTH = 6;
+/** Ensure the initial admin exists and its stored password uses Argon2id. */
+async function ensureInitialAdminAccount(): Promise<void> {
+  const row = db
+    .prepare("SELECT id, password_hash FROM users WHERE lower(username) = 'admin'")
+    .get() as { id: string; password_hash: string } | undefined;
 
-/**
- * Mật khẩu ban đầu của tài khoản quản trị khi tạo DB mới:
- * lấy từ biến môi trường INITIAL_ADMIN_PASSWORD, nếu không có thì sinh ngẫu nhiên.
- */
-function resolveInitialAdminPassword(): { password: string; generated: boolean } {
-  const fromEnv = (process.env.INITIAL_ADMIN_PASSWORD ?? '').trim();
-  if (fromEnv) {
-    if (fromEnv.length < MIN_INITIAL_ADMIN_PASSWORD_LENGTH) {
-      throw new Error(
-        `INITIAL_ADMIN_PASSWORD phải có ít nhất ${MIN_INITIAL_ADMIN_PASSWORD_LENGTH} ký tự.`,
-      );
+  if (!row) {
+    const initialAdmin = INITIAL_USERS.find((user) => user.username === 'admin');
+    if (initialAdmin) {
+      await upsertUserDb({ ...initialAdmin, password: initialAdmin.password ?? 'admin' });
     }
-    return { password: fromEnv, generated: false };
+    return;
   }
-  return { password: crypto.randomBytes(9).toString('base64url'), generated: true };
+
+  // Existing seed snapshots may contain pre-Argon2 hashes. Do not keep the
+  // legacy verifier: reset only this bootstrap account to the documented
+  // initial password and invalidate any session attached to it.
+  if (!row.password_hash.startsWith('$argon2id$')) {
+    const initialAdmin = INITIAL_USERS.find((user) => user.username === 'admin');
+    const passwordHash = await hashPassword(initialAdmin?.password ?? 'admin');
+    db.prepare('UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?')
+      .run(passwordHash, row.id);
+    db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(row.id);
+    console.warn("[CẢNH BÁO] Đã đặt lại mật khẩu tài khoản admin về 'admin' khi chuyển sang Argon2id.");
+  }
 }
 
 /** DB tạo từ bản cũ có thể còn tài khoản admin/admin: nhắc đổi mật khẩu. */
-function warnIfDefaultAdminPassword(): void {
+async function warnIfDefaultAdminPassword(): Promise<void> {
   const row = db
     .prepare("SELECT password_hash FROM users WHERE lower(username) = 'admin'")
     .get() as { password_hash: string } | undefined;
-  if (row && verifyPassword('admin', row.password_hash)) {
+  if (row && await verifyPassword('admin', row.password_hash)) {
     console.warn(
       "[CẢNH BÁO] Tài khoản 'admin' đang dùng mật khẩu mặc định 'admin'. Hãy đăng nhập và đổi mật khẩu ngay.",
     );
   }
 }
 
-export function seedInitialData(): void {
-  const { password: adminPassword, generated } = resolveInitialAdminPassword();
-  const seedUsers = INITIAL_USERS.map((u) =>
-    u.id === 'usr-admin' || u.isSuperAdmin ? { ...u, password: adminPassword } : u,
-  );
-  saveFullState({
+export async function seedInitialData(): Promise<void> {
+  await saveFullState({
     orgUnits: [...ORG_UNITS],
-    users: seedUsers,
+    users: INITIAL_USERS,
     subjects: INITIAL_SUBJECTS,
     criteria: INITIAL_CRITERIA,
     scores: INITIAL_SCORES,
     auditLogs: INITIAL_AUDIT_LOGS,
     thresholdAudits: INITIAL_THRESHOLD_AUDITS,
     thresholds: INITIAL_THRESHOLDS,
-    formula: 'standard',
     notifications: INITIAL_NOTIFICATIONS,
     systemLogs: INITIAL_SYSTEM_LOGS,
   });
-  if (generated) {
-    console.log('============================================================');
-    console.log("[KHỞI TẠO] Đã tạo tài khoản quản trị: admin");
-    console.log(`[KHỞI TẠO] Mật khẩu ban đầu (chỉ hiển thị một lần): ${adminPassword}`);
-    console.log('[KHỞI TẠO] Hãy đăng nhập và đổi mật khẩu ngay.');
-    console.log('============================================================');
-  } else {
-    console.log("[KHỞI TẠO] Đã tạo tài khoản quản trị 'admin' với mật khẩu từ INITIAL_ADMIN_PASSWORD.");
-  }
+  console.warn("[CẢNH BÁO] Tài khoản ban đầu là admin/admin. Hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên.");
 }
 
 export function sanitizeUser(user: SystemUser): SystemUser {
@@ -519,7 +522,6 @@ export function readFullState(): BackendStatePayload {
     article14_violation: number;
     article14_items_json: string | null;
     events_json: string;
-    manual_adjust: number;
     reason: string;
     final_score: number;
     status: ScoreEntry['status'];
@@ -543,7 +545,6 @@ export function readFullState(): BackendStatePayload {
       ? { article14Items: JSON.parse(r.article14_items_json) as string[] }
       : {}),
     events: JSON.parse(r.events_json) as ScoreEntry['events'],
-    manualAdjust: r.manual_adjust,
     reason: r.reason,
     finalScore: r.final_score,
     status: r.status,
@@ -637,10 +638,6 @@ export function readFullState(): BackendStatePayload {
   const thresholdsRow = db
     .prepare('SELECT value_json FROM app_settings WHERE key = ?')
     .get('thresholds') as { value_json: string } | undefined;
-  const formulaRow = db
-    .prepare('SELECT value_json FROM app_settings WHERE key = ?')
-    .get('formula') as { value_json: string } | undefined;
-
   return {
     orgUnits,
     users,
@@ -652,16 +649,21 @@ export function readFullState(): BackendStatePayload {
     thresholds: thresholdsRow
       ? (JSON.parse(thresholdsRow.value_json) as ThresholdConfig)
       : INITIAL_THRESHOLDS,
-    formula: formulaRow ? (JSON.parse(formulaRow.value_json) as ScoringFormula) : 'standard',
     notifications,
     systemLogs,
   };
 }
 
-export function saveFullState(state: BackendStatePayload): void {
-  const existingUsers = new Map(
-    readUsers(true).map((u) => [u.id, u.passwordHash || unusablePasswordHash()]),
-  );
+export async function saveFullState(state: BackendStatePayload): Promise<void> {
+  const existingUsers = new Map(readUsers(true).map((u) => [u.id, u.passwordHash || '']));
+  const passwordHashes = new Map<string, string>();
+  for (const user of state.users) {
+    const existingHash = existingUsers.get(user.id);
+    const passwordHash = user.password?.trim()
+      ? await hashPassword(user.password)
+      : existingHash || await unusablePasswordHash();
+    passwordHashes.set(user.id, passwordHash);
+  }
 
   db.exec('BEGIN');
   try {
@@ -675,10 +677,7 @@ export function saveFullState(state: BackendStatePayload): void {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const u of state.users) {
-      const pwHash =
-        u.password && u.password.trim()
-          ? hashPassword(u.password)
-          : existingUsers.get(u.id) || unusablePasswordHash();
+      const pwHash = passwordHashes.get(u.id)!;
       insertUser.run(
         u.id,
         u.username,
@@ -753,7 +752,7 @@ export function saveFullState(state: BackendStatePayload): void {
         sc.article14Violation ? 1 : 0,
         sc.article14Items ? JSON.stringify(sc.article14Items) : null,
         JSON.stringify(sc.events ?? []),
-        sc.manualAdjust ?? 0,
+        0,
         sc.reason ?? '',
         sc.finalScore ?? 0,
         sc.status,
@@ -819,10 +818,6 @@ export function saveFullState(state: BackendStatePayload): void {
     db.prepare('INSERT OR REPLACE INTO app_settings (key, value_json) VALUES (?, ?)').run(
       'thresholds',
       JSON.stringify(state.thresholds),
-    );
-    db.prepare('INSERT OR REPLACE INTO app_settings (key, value_json) VALUES (?, ?)').run(
-      'formula',
-      JSON.stringify(state.formula),
     );
     db.exec('COMMIT');
   } catch (err) {
@@ -899,7 +894,7 @@ export function upsertScoreDb(
       sc.article14Violation ? 1 : 0,
       sc.article14Items ? JSON.stringify(sc.article14Items) : null,
       JSON.stringify(sc.events ?? []),
-      sc.manualAdjust ?? 0,
+      0,
       sc.reason ?? '',
       sc.finalScore ?? 0,
       sc.status,
@@ -1032,16 +1027,16 @@ export function replaceAllCriteriaDb(
   });
 }
 
-export function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): number {
+export async function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): Promise<number> {
+  const existing = db
+    .prepare('SELECT password_hash FROM users WHERE id = ?')
+    .get(u.id) as { password_hash: string } | undefined;
+  const pwHash = u.password?.trim()
+    ? await hashPassword(u.password)
+    : existing?.password_hash || await unusablePasswordHash();
+
   return runInTx(() => {
     const version = getResourceVersion('users', u.id) + 1;
-    const existing = db
-      .prepare('SELECT password_hash FROM users WHERE id = ?')
-      .get(u.id) as { password_hash: string } | undefined;
-    const pwHash =
-      u.password && u.password.trim()
-        ? hashPassword(u.password)
-        : existing?.password_hash || unusablePasswordHash();
 
     db.prepare(
       `INSERT OR REPLACE INTO users (
@@ -1137,12 +1132,6 @@ export function saveThresholdsDb(
   });
 }
 
-export function saveFormulaDb(formula: ScoringFormula, systemLog?: SystemLogEntry): void {
-  runInTx(() => {
-    db.prepare(`INSERT INTO app_settings (key, value_json, version) VALUES ('formula', ?, 1) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`).run(JSON.stringify(formula));
-    appendSystemLogDb(systemLog);
-  });
-}
 
 export function markAllNotificationsReadDb(): void {
   db.prepare('UPDATE notifications SET read = 1').run();

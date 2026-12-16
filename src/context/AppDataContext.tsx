@@ -41,7 +41,6 @@ import {
   apiRenameOrgUnit,
   apiResetCriteria,
   apiUpdateCriterion,
-  apiUpdateFormula,
   apiUpdateSubject,
   apiUpdateThresholds,
   apiUpdateUser,
@@ -75,7 +74,6 @@ import type {
   RouteId,
   ScoreEntry,
   ScoreEvent,
-  ScoringFormula,
   SubjectRecord,
   SystemLogCategory,
   SystemLogEntry,
@@ -337,7 +335,6 @@ interface AppDataContextValue {
   orgUnits: string[];
   thresholds: ThresholdConfig;
   thresholdAudits: ThresholdAuditEntry[];
-  formula: ScoringFormula;
   notifications: NotificationItem[];
   systemLogs: SystemLogEntry[];
   toast: ToastState | null;
@@ -373,7 +370,6 @@ interface AppDataContextValue {
     article14Violation?: boolean;
     article14Items?: string[];
     events: ScoreEvent[];
-    manualAdjust: number;
     reason: string;
     finalScore: number;
     status: 'Đã lưu' | 'Bản nháp';
@@ -389,7 +385,6 @@ interface AppDataContextValue {
   deleteCriterion: (id: string) => void;
   toggleCriterion: (id: string) => void;
   resetDefaultCriteria: () => void;
-  setFormula: (formula: ScoringFormula) => void;
 
   addUser: (user: Omit<SystemUser, 'id' | 'roleKey'>) => { ok: boolean; error?: string };
   updateUser: (
@@ -418,7 +413,6 @@ interface AppDataContextValue {
     criteriaSum: number,
     bonus: number,
     penalty: number,
-    manual: number,
   ) => number;
 }
 
@@ -468,7 +462,6 @@ interface PersistedState {
   orgUnits?: string[];
   thresholds?: ThresholdConfig;
   thresholdAudits?: ThresholdAuditEntry[];
-  formula?: ScoringFormula;
   notifications?: NotificationItem[];
   systemLogs?: SystemLogEntry[];
   usersSampleSeeded?: boolean;
@@ -499,7 +492,6 @@ function loadPersistedRaw(): PersistedState {
         criteria: legacy.criteria,
         thresholds: legacy.thresholds,
         thresholdAudits: legacy.thresholdAudits,
-        formula: legacy.formula,
         users: legacy.users,
       };
     }
@@ -632,7 +624,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         .reduce((acc, e) => acc + Math.abs(e.points), 0);
       const nextFinal = Math.max(
         0,
-        Math.round((criteriaSum + bonus - penalty + sc.manualAdjust) * 10) / 10,
+        Math.round((criteriaSum + bonus - penalty) * 10) / 10,
       );
       return {
         ...sc,
@@ -754,7 +746,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (persisted.thresholdSamplesCleared) return base;
     return base.filter((item) => item.id !== 'th-1');
   });
-  const [formula, setFormulaState] = useState<ScoringFormula>(persisted.formula ?? 'standard');
   const [notifications, setNotifications] = useState<NotificationItem[]>(
     persisted.notifications ?? INITIAL_NOTIFICATIONS,
   );
@@ -831,7 +822,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     setOrgUnits(data.orgUnits);
     setThresholds(data.thresholds);
     setThresholdAudits(data.thresholdAudits);
-    setFormulaState(data.formula);
     setNotifications(data.notifications);
     setSystemLogs(data.systemLogs);
   }, []);
@@ -924,7 +914,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         orgUnits,
         thresholds,
         thresholdAudits,
-        formula,
         notifications,
         systemLogs,
         usersSampleSeeded: true,
@@ -949,7 +938,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     orgUnits,
     thresholds,
     thresholdAudits,
-    formula,
     notifications,
     systemLogs,
   ]);
@@ -1431,9 +1419,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   }, [canSyncApi]);
 
   const computeFinalScore = useCallback(
-    (criteriaSum: number, bonus: number, penalty: number, manual: number): number => {
+    (criteriaSum: number, bonus: number, penalty: number): number => {
       const cappedBonus = Math.min(5, Math.max(0, bonus));
-      const raw = Math.max(0, criteriaSum + cappedBonus - penalty + manual);
+      const raw = Math.max(0, criteriaSum + cappedBonus - penalty);
       return Math.round(raw * 10) / 10;
     },
     [],
@@ -1475,7 +1463,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       article14Violation?: boolean;
       article14Items?: string[];
       events: ScoreEvent[];
-      manualAdjust: number;
       reason: string;
       finalScore: number;
       status: 'Đã lưu' | 'Bản nháp';
@@ -1520,7 +1507,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         article14Violation: payload.article14Violation,
         article14Items: payload.article14Items,
         events: formattedEvents,
-        manualAdjust: payload.manualAdjust,
         reason: formattedReason,
         finalScore: payload.finalScore,
         status: payload.status,
@@ -1972,29 +1958,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       apiResetCriteria(INITIAL_CRITERIA, sysLog).catch(() => {});
     }
   }, [role, appendSystemLog, canSyncApi]);
-
-  const setFormula = useCallback(
-    (next: ScoringFormula) => {
-      if (role !== 'reviewer') return;
-      const labels: Record<ScoringFormula, string> = {
-        standard: 'Chuẩn',
-        capped: 'Giới hạn trần 100',
-        weighted: 'Nhân hệ số phạt 1.5',
-      };
-      triggerCrudLoading('Đang cập nhật công thức...');
-      setFormulaState(next);
-      const sysLog = appendSystemLog({
-        category: 'Ngưỡng & Công thức',
-        action: 'Đổi công thức tính điểm',
-        target: 'Công thức tổng hợp',
-        detail: `${labels[formula]} → ${labels[next]}`,
-      });
-      if (canSyncApi()) {
-        apiUpdateFormula(next, sysLog).catch(() => {});
-      }
-    },
-    [role, formula, appendSystemLog, canSyncApi],
-  );
 
   const addUser = useCallback(
     (user: Omit<SystemUser, 'id' | 'roleKey'>) => {
@@ -2462,7 +2425,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     orgUnits,
     thresholds,
     thresholdAudits,
-    formula,
     notifications,
     systemLogs,
     toast,
@@ -2492,7 +2454,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     deleteCriterion,
     toggleCriterion,
     resetDefaultCriteria,
-    setFormula,
     addUser,
     updateUser,
     toggleUserActive,

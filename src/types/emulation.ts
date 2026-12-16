@@ -66,7 +66,6 @@ export interface ScoreEntry {
   article14Violation?: boolean;
   article14Items?: string[];
   events: ScoreEvent[];
-  manualAdjust: number;
   reason: string;
   finalScore: number;
   status: 'Đã lưu' | 'Bản nháp';
@@ -158,8 +157,6 @@ export interface NotificationItem {
   time: string;
   read: boolean;
 }
-
-export type ScoringFormula = 'standard' | 'capped' | 'weighted';
 
 export interface ClassificationResult {
   key: 'xs' | 'tot' | 'kha' | 'ht' | 'kht';

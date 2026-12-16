@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Award,
   CheckCheck,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -15,9 +13,7 @@ import {
   Save,
   Search,
   Trash2,
-  TrendingUp,
   X,
-  XCircle,
 } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { Layout } from '../components/Layout';
@@ -25,7 +21,6 @@ import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS, CURRENT_MONTH_STATUS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
-import { getToneTextClasses } from '../utils/thresholdUtils';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -132,7 +127,6 @@ export function ScoringPage() {
     updateCriterion,
     deleteCriterion,
     computeFinalScore,
-    classifyScore,
     saveScoreRecord,
     navigate,
     showToast,
@@ -299,7 +293,6 @@ export function ScoringPage() {
   const [selfValues, setSelfValues] = useState<CriteriaScoreBreakdown>(defaultSelfBreakdown);
   const [criterionNotes, setCriterionNotes] = useState<Record<string, string>>({});
   const [events, setEvents] = useState<ScoreEvent[]>([]);
-  const [manualAdjust, setManualAdjust] = useState<number>(0);
   const [reason, setReason] = useState<string>('');
   const [recordStatus, setRecordStatus] = useState<
     'Chưa chọn đối tượng' | 'Đang chấm điểm' | 'Đã lưu' | 'Bản nháp'
@@ -319,7 +312,6 @@ export function ScoringPage() {
         events,
         article14Checked,
         article14Items,
-        manualAdjust,
         // Theo dõi cả cấu hình thang điểm và các mục điểm cộng/điểm trừ.
         // Khi cấu hình thay đổi, nút Lưu kết quả phải được mở khóa.
         criteriaConfig: criteria.map((item) => ({
@@ -339,7 +331,6 @@ export function ScoringPage() {
       events,
       article14Checked,
       article14Items,
-      manualAdjust,
       criteria,
     ],
   );
@@ -380,7 +371,6 @@ export function ScoringPage() {
       setSelfValues(mergedSelf);
       setCriterionNotes(existingRecord.criterionNotes ?? {});
       setEvents(existingRecord.events);
-      setManualAdjust(existingRecord.manualAdjust);
       setReason(existingRecord.reason);
       setRecordStatus(existingRecord.status);
     } else {
@@ -388,7 +378,6 @@ export function ScoringPage() {
       setSelfValues(defaultSelfBreakdown);
       setCriterionNotes({});
       setEvents([]);
-      setManualAdjust(0);
       setReason('');
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn đối tượng');
     }
@@ -744,13 +733,7 @@ export function ScoringPage() {
 
   const finalScore = isArticle14Violated
     ? 0
-    : computeFinalScore(criteriaSum, appliedBonus, penaltyTotal, manualAdjust);
-
-  const classification = classifyScore(
-    finalScore,
-    currentSubject?.type === 'Tập thể' ? 'Tập thể' : 'Cá nhân',
-    isArticle14Violated,
-  );
+    : computeFinalScore(criteriaSum, appliedBonus, penaltyTotal);
 
   const handleSave = (status: 'Đã lưu' | 'Bản nháp') => {
     if (!currentSubject) {
@@ -767,7 +750,6 @@ export function ScoringPage() {
       article14Violation: isArticle14Violated,
       article14Items: article14Items.map(String),
       events,
-      manualAdjust,
       reason,
       finalScore,
       status,
@@ -1270,7 +1252,7 @@ export function ScoringPage() {
                     Điểm cộng (tối đa 05 điểm) &amp; Điểm trừ vi phạm
                   </h2>
                   <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
-                    Tích chọn trực tiếp các nội dung điểm cộng, điểm trừ và điều chỉnh mức điểm tương ứng nếu cần
+                    Tích chọn trực tiếp các nội dung điểm cộng và điểm trừ tương ứng
                   </p>
                 </div>
               </button>
@@ -1965,7 +1947,7 @@ export function ScoringPage() {
           <article className="@container bg-surface-container-lowest border border-outline-variant rounded-xl p-5 xl:p-6 shadow-xs flex flex-col gap-5">
             <header className="border-b border-outline-variant pb-3.5 flex items-center justify-between gap-2">
               <h2 className="font-title text-[16px] leading-6 font-semibold text-on-surface">
-                Tổng hợp điểm tháng {selectedMonthShort.split('/')[0]}
+                Chi tiết điểm tháng {selectedMonthShort.split('/')[0]}
               </h2>
               {isArticle14Violated && (
                 <span
@@ -1980,7 +1962,7 @@ export function ScoringPage() {
             <dl className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <dt className="font-body text-[13px] text-on-surface-variant">
-                  Tổng điểm chung
+                  Thang điểm chung
                 </dt>
                 <dd className="font-mono text-[14px] text-on-surface font-medium tabular-nums">
                   {criteriaSum.toFixed(1)} / {maxCriteriaTotal}
@@ -1995,44 +1977,12 @@ export function ScoringPage() {
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="font-body text-[13px] text-on-surface-variant">Tổng điểm trừ</dt>
+                <dt className="font-body text-[13px] text-on-surface-variant">Điểm trừ</dt>
                 <dd className="font-mono text-[14px] text-error font-medium tabular-nums">
                   -{penaltyTotal.toFixed(1)}
                 </dd>
               </div>
 
-              <div className="pt-3.5 border-t border-outline-variant flex items-baseline justify-between">
-                <dt className="font-title text-[14px] font-semibold text-on-surface">
-                  Tổng điểm cá nhân
-                </dt>
-                <dd className="font-display text-[32px] leading-[38px] font-bold text-primary tabular-nums tracking-tight">
-                  {finalScore.toFixed(1)}
-                </dd>
-              </div>
-
-              <div className="flex flex-col @[320px]:flex-row @[320px]:items-center @[320px]:justify-between pt-1 gap-1.5 @[320px]:gap-2">
-                <dt className="font-body text-[13px] text-on-surface-variant shrink-0">
-                  Dự kiến xếp loại
-                </dt>
-                <dd className="flex @[320px]:justify-end min-w-0">
-                  <span
-                    className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold ${getToneTextClasses(classification.tone)}`}
-                  >
-                    {classification.tone === 'success' ? (
-                      <Award className="w-4 h-4 shrink-0" />
-                    ) : classification.tone === 'primary' ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    ) : classification.tone === 'info' ? (
-                      <TrendingUp className="w-4 h-4 shrink-0" />
-                    ) : classification.tone === 'warning' ? (
-                      <MinusCircle className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <XCircle className="w-4 h-4 shrink-0" />
-                    )}
-                    <span>{classification.label}</span>
-                  </span>
-                </dd>
-              </div>
             </dl>
 
             <footer className="flex flex-wrap items-center justify-end gap-2.5 pt-3.5 border-t border-outline-variant">
@@ -2047,7 +1997,6 @@ export function ScoringPage() {
                     setEvents(parsed.events ?? []);
                     setArticle14Checked(Boolean(parsed.article14Checked));
                     setArticle14Items(Array.isArray(parsed.article14Items) ? parsed.article14Items : []);
-                    setManualAdjust(Number(parsed.manualAdjust ?? 0));
                     showToast('Đã hủy các thay đổi chưa lưu.');
                   } catch {
                     // ignore

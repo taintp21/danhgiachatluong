@@ -86,7 +86,9 @@ export function UserFormPage() {
       showToast('Chỉ tài khoản Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.', 'error');
       return;
     }
-    const usernameError = validateUsername(username);
+    const usernameError = isEditingMainAdmin && normalizeUsername(username) === 'admin'
+      ? null
+      : validateUsername(username);
     if (usernameError) {
       showToast(usernameError, 'error');
       return;
