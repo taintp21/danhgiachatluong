@@ -340,6 +340,7 @@ export function ScoringPage() {
     ],
   );
   const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && currentSnapshot !== savedSnapshot;
+  const requiresAdjustmentReason = Boolean(existingRecord && hasChanges && isAdmin);
 
   // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của đối tượng hoàn tất.
   // Tránh lấy state của đối tượng trước đó làm baseline khi vừa đổi đối tượng.
@@ -373,7 +374,8 @@ export function ScoringPage() {
       setSelfValues(mergedSelf);
       setCriterionNotes(existingRecord.criterionNotes ?? {});
       setEvents(existingRecord.events);
-      setReason(existingRecord.reason);
+      // Lý do của lần lưu trước thuộc lịch sử; mỗi lần chỉnh sửa phải nhập lý do mới.
+      setReason('');
       setRecordStatus(existingRecord.status);
     } else {
       setCriteriaValues(defaultBreakdown);
@@ -744,6 +746,15 @@ export function ScoringPage() {
       document.getElementById('score-subject-search')?.focus();
       return;
     }
+    if (existingRecord && !isAdmin) {
+      showToast('Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.', 'error');
+      return;
+    }
+    if (existingRecord && !reason.trim()) {
+      showToast('Vui lòng nhập lý do chỉnh sửa trước khi lưu.', 'error');
+      document.getElementById('adjust-reason')?.focus();
+      return;
+    }
     const res = saveScoreRecord({
       subjectId: currentSubject.id,
       period: selectedMonth,
@@ -763,6 +774,7 @@ export function ScoringPage() {
     }
     setRecordStatus('Đã lưu');
     setSavedSnapshot(currentSnapshot);
+    setReason('');
     showToast('Đã lưu kết quả chấm điểm thành công.');
   };
 
@@ -1037,6 +1049,12 @@ export function ScoringPage() {
         </section>
       ) : (
         <>
+        {existingRecord && !isAdmin && (
+          <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 text-[13px] leading-5 text-on-surface-variant">
+            Kết quả này đã được lưu. Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới có quyền chỉnh sửa.
+          </div>
+        )}
+        <fieldset disabled={Boolean(existingRecord) && !isAdmin} className="contents">
         <div className="flex flex-col gap-6">
           {/* 1. Criteria Scoring */}
           {(() => {
@@ -1971,6 +1989,29 @@ export function ScoringPage() {
 
             </dl>
 
+            {requiresAdjustmentReason && (
+              <div className="w-full">
+                <label
+                  htmlFor="adjust-reason"
+                  className="mb-1.5 block font-label text-[13px] font-semibold text-on-surface"
+                >
+                  Lý do chỉnh sửa <span className="text-error">*</span>
+                </label>
+                <textarea
+                  id="adjust-reason"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  required
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Nêu rõ lý do cần điều chỉnh kết quả đã lưu..."
+                  className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 font-body text-[13px] text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+                <p className="mt-1 text-[11px] text-on-surface-variant">
+                  Bắt buộc nhập lý do mỗi lần điều chỉnh kết quả đã lưu.
+                </p>
+              </div>
+            )}
             <footer className="flex flex-wrap items-center justify-end gap-2.5 pt-3.5 border-t border-outline-variant">
               <button
                 type="button"
@@ -2005,6 +2046,7 @@ export function ScoringPage() {
           </article>
         </aside>
         </div>
+        </fieldset>
         </>
       )}
 

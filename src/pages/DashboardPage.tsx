@@ -193,11 +193,11 @@ export function DashboardPage() {
                 key={card.id}
                 type="button"
                 onClick={() => navigate(card.id, { clearHistory: true })}
-                className="group bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3.5 hover:border-primary/50 hover:bg-surface-container-low/40 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="group bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3.5 transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-all duration-200 group-hover:bg-primary/15 group-hover:scale-110">
                       <Icon className="w-[18px] h-[18px]" />
                     </div>
                     <ArrowRight className="w-4 h-4 text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all duration-150 shrink-0" />
