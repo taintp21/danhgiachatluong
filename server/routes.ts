@@ -307,7 +307,7 @@ export function createApiRouter(): Router {
     });
   });
 
-  router.put('/scores', requireAuth, (req, res) => {
+  router.put('/scores', requireAuth, (req: AuthenticatedRequest, res) => {
     const { score, auditLog, systemLog, expectedVersion, requestId } = (req.body ?? {}) as {
       score?: ScoreEntry;
       auditLog?: AuditLogEntry;
@@ -333,6 +333,30 @@ export function createApiRouter(): Router {
       return;
     }
     const currentVersion = getScoreVersion(score.subjectId, score.period);
+    if (currentVersion > 0) {
+      const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+      const canReviseSavedScore = Boolean(
+        actor?.isSuperAdmin ||
+          actor?.roleKey === 'reviewer' ||
+          actor?.role === 'Quản lý hệ thống',
+      );
+      if (!canReviseSavedScore) {
+        res.status(403).json({
+          ok: false,
+          error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.',
+          code: 'SCORE_REVISION_FORBIDDEN',
+        });
+        return;
+      }
+      if (typeof score.reason !== 'string' || !score.reason.trim()) {
+        res.status(400).json({
+          ok: false,
+          error: 'Vui lòng nhập lý do chỉnh sửa kết quả đã lưu.',
+          code: 'SCORE_REVISION_REASON_REQUIRED',
+        });
+        return;
+      }
+    }
     if (currentVersion !== expectedVersion) {
       res.status(409).json({
         ok: false,

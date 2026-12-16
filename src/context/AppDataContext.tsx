@@ -1603,7 +1603,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true };
     },
-    [scores, subjects, currentUserName, appendSystemLog, canSyncApi, showToast],
+    [scores, subjects, currentUserName, isAccountAdmin, appendSystemLog, canSyncApi, showToast],
   );
 
   const addSubject = useCallback(
