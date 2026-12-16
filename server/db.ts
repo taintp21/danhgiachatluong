@@ -311,6 +311,8 @@ export async function initDatabase(): Promise<void> {
     await seedInitialData();
   }
 
+  await ensureInitialAdminAccount();
+
   // Không phụ thuộc việc đã có tài khoản admin hay chưa:
   // DB triển khai mới/DB nâng cấp bị thiếu tiêu chí đều được bổ sung bộ tiêu chí chuẩn.
   seedMissingDefaultCriteria();
@@ -337,6 +339,32 @@ function seedMissingDefaultCriteria(): void {
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
+  }
+}
+
+/** Ensure the initial admin exists and its stored password uses Argon2id. */
+async function ensureInitialAdminAccount(): Promise<void> {
+  const row = db
+    .prepare("SELECT id, password_hash FROM users WHERE lower(username) = 'admin'")
+    .get() as { id: string; password_hash: string } | undefined;
+
+  if (!row) {
+    const initialAdmin = INITIAL_USERS.find((user) => user.username === 'admin');
+    if (initialAdmin) {
+      await upsertUserDb({ ...initialAdmin, password: 'admin' });
+    }
+    return;
+  }
+
+  // Existing seed snapshots may contain pre-Argon2 hashes. Do not keep the
+  // legacy verifier: reset only this bootstrap account to the documented
+  // initial password and invalidate any session attached to it.
+  if (!row.password_hash.startsWith('$argon2id$')) {
+    const passwordHash = await hashPassword('admin');
+    db.prepare('UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?')
+      .run(passwordHash, row.id);
+    db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(row.id);
+    console.warn("[CẢNH BÁO] Đã đặt lại mật khẩu tài khoản admin về 'admin' khi chuyển sang Argon2id.");
   }
 }
 
