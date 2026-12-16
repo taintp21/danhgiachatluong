@@ -14,10 +14,10 @@
       {
         "label": "main",
         "title": "Phần mềm đánh giá chất lượng cán bộ, đảng viên",
-        "width": 1280,
-        "height": 760,
+        "width": 1200,
+        "height": 720,
         "minWidth": 1024,
-        "minHeight": 680,
+        "minHeight": 640,
         "resizable": true,
         "fullscreen": false,
         "visible": false
