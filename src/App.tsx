@@ -4,6 +4,7 @@
  */
 
 import { lazy, Suspense, useEffect } from 'react';
+import { Copyright } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { Outlet } from 'react-router-dom';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
@@ -24,9 +25,15 @@ function AppLoadingScreen() {
         className="h-32 w-32 object-contain"
       />
       <div className="flex items-center gap-2.5">
-        <span className="h-6 w-6 rounded-full border-[3px] border-primary/20 border-t-primary animate-[spin_0.85s_linear_infinite]" aria-hidden="true" />
+        <span className="startup-spinner h-8 w-8 shrink-0" aria-hidden="true" />
         <span className="font-label text-base font-semibold">Đang tải...</span>
       </div>
+      <footer className="absolute bottom-5 px-6 text-center">
+        <p className="inline-flex items-center justify-center gap-1.5 font-body text-[12.5px] font-medium text-on-surface/90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)] dark:text-white/90 dark:drop-shadow-sm">
+          <Copyright className="h-3.5 w-3.5 shrink-0" />
+          <span>Bản quyền thuộc về Trung đoàn 278, Sư đoàn 367</span>
+        </p>
+      </footer>
     </div>
   );
 }
