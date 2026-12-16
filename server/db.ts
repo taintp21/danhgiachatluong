@@ -351,7 +351,7 @@ async function ensureInitialAdminAccount(): Promise<void> {
   if (!row) {
     const initialAdmin = INITIAL_USERS.find((user) => user.username === 'admin');
     if (initialAdmin) {
-      await upsertUserDb({ ...initialAdmin, password: 'admin' });
+      await upsertUserDb({ ...initialAdmin, password: initialAdmin.password ?? 'admin' });
     }
     return;
   }
@@ -360,17 +360,13 @@ async function ensureInitialAdminAccount(): Promise<void> {
   // legacy verifier: reset only this bootstrap account to the documented
   // initial password and invalidate any session attached to it.
   if (!row.password_hash.startsWith('$argon2id$')) {
-    const passwordHash = await hashPassword('admin');
+    const initialAdmin = INITIAL_USERS.find((user) => user.username === 'admin');
+    const passwordHash = await hashPassword(initialAdmin?.password ?? 'admin');
     db.prepare('UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?')
       .run(passwordHash, row.id);
     db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(row.id);
     console.warn("[CẢNH BÁO] Đã đặt lại mật khẩu tài khoản admin về 'admin' khi chuyển sang Argon2id.");
   }
-}
-
-/** Tài khoản quản trị mặc định theo yêu cầu triển khai ban đầu. */
-function resolveInitialAdminPassword(): { password: string; generated: boolean } {
-  return { password: 'admin', generated: false };
 }
 
 /** DB tạo từ bản cũ có thể còn tài khoản admin/admin: nhắc đổi mật khẩu. */
@@ -386,13 +382,9 @@ async function warnIfDefaultAdminPassword(): Promise<void> {
 }
 
 export async function seedInitialData(): Promise<void> {
-  const { password: adminPassword } = resolveInitialAdminPassword();
-  const seedUsers = INITIAL_USERS.map((u) =>
-    u.id === 'usr-admin' || u.isSuperAdmin ? { ...u, password: adminPassword } : u,
-  );
   await saveFullState({
     orgUnits: [...ORG_UNITS],
-    users: seedUsers,
+    users: INITIAL_USERS,
     subjects: INITIAL_SUBJECTS,
     criteria: INITIAL_CRITERIA,
     scores: INITIAL_SCORES,
