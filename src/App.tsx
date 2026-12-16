@@ -5,7 +5,6 @@
 
 import { lazy, Suspense, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { LoaderCircle } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
@@ -22,10 +21,10 @@ function AppLoadingScreen() {
       <img
         src="/assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
         alt="Biểu trưng Quyết thắng"
-        className="h-20 w-20 object-contain"
+        className="h-32 w-32 object-contain"
       />
       <div className="flex items-center gap-2.5">
-        <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+        <span className="h-6 w-6 rounded-full border-[3px] border-primary/20 border-t-primary animate-[spin_0.85s_linear_infinite]" aria-hidden="true" />
         <span className="font-label text-base font-semibold">Đang tải...</span>
       </div>
     </div>
