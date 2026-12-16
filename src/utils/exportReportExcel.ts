@@ -1,4 +1,6 @@
 import ExcelJS from 'exceljs';
+import { invoke } from '@tauri-apps/api/core';
+import { IS_TAURI } from './apiClient';
 
 export interface ExportSavedRecordRow {
   militaryCode: string;
@@ -74,7 +76,7 @@ export async function exportClassificationReportExcel({
   records,
   unitComparison,
   summaryRows,
-}: ExportReportExcelParams): Promise<void> {
+}: ExportReportExcelParams): Promise<string | null> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Hệ thống Quản lý Thi đua Tháng';
   workbook.created = new Date();
@@ -327,15 +329,23 @@ export async function exportClassificationReportExcel({
   });
 
   const buffer = await workbook.xlsx.writeBuffer();
+  const fileName = `bao-cao-xep-loai-${selectedMonth}.xlsx`;
+
+  if (IS_TAURI) {
+    const bytes = Array.from(new Uint8Array(buffer));
+    return invoke<string>('save_excel_report', { fileName, bytes });
+  }
+
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `bao-cao-xep-loai-${selectedMonth}.xlsx`;
+  link.download = fileName;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return null;
 }
