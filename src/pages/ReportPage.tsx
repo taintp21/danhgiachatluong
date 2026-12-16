@@ -183,8 +183,6 @@ export function ReportPage() {
     }
   };
 
-
-
   const backTarget = previousRoute ?? 'classification';
 
   return (
