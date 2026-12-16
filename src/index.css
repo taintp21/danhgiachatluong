@@ -221,6 +221,11 @@
 
 
 
+html:has(.login-page) {
+  /* Trang đăng nhập không cần giữ chỗ scrollbar khi không cuộn. */
+  scrollbar-gutter: auto;
+}
+
 html {
   min-height: 100%;
   overflow-y: auto;

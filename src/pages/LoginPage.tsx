@@ -69,7 +69,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
+    <div className="login-page min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
       <div className="relative z-20 w-full min-h-[100px] md:h-[100px] shrink-0 overflow-hidden px-3 sm:px-6 py-2 md:py-0 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4 shadow-sm">
         <img
           src="./assets/aistudio/image_aa599e40.png"
