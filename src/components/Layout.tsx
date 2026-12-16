@@ -70,7 +70,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     matchRoutes: ['classification', 'report'],
   },
   { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria'] },
-  { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users'] },
+  { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users'], adminOnly: true },
 ];
 
 const SYSTEM_NAV_ITEMS: NavItem[] = [
