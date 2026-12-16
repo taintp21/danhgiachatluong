@@ -7,9 +7,10 @@ import { lazy, Suspense, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { LoaderCircle } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
-const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
+
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 function AppRouterView() {
   const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
