@@ -303,6 +303,8 @@ export function ScoringPage() {
   const [article14Expanded, setArticle14Expanded] = useState(false);
   const isArticle14Violated = article14Checked || article14Items.length > 0;
   const [savedSnapshot, setSavedSnapshot] = useState('');
+  const [baselineReadyFor, setBaselineReadyFor] = useState('');
+  const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
   const currentSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -334,17 +336,13 @@ export function ScoringPage() {
   );
   const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && currentSnapshot !== savedSnapshot;
 
-  const pendingBaselineRef = React.useRef(true);
+  // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của đối tượng hoàn tất.
+  // Tránh lấy state của đối tượng trước đó làm baseline khi vừa đổi đối tượng.
   useEffect(() => {
-    pendingBaselineRef.current = true;
-  }, [currentSubject?.id, selectedMonth]);
-
-  useEffect(() => {
-    if (pendingBaselineRef.current) {
-      pendingBaselineRef.current = false;
+    if (scoringContextKey && baselineReadyFor === scoringContextKey) {
       setSavedSnapshot(currentSnapshot);
     }
-  }, [currentSnapshot]);
+  }, [baselineReadyFor, scoringContextKey, currentSnapshot]);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -379,7 +377,8 @@ export function ScoringPage() {
       setReason('');
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn đối tượng');
     }
-  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, defaultSelfBreakdown, allScorableItems]);
+    setBaselineReadyFor(scoringContextKey);
+  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, defaultSelfBreakdown, allScorableItems, scoringContextKey]);
 
   const eventPresetsByMode = useMemo(() => {
     const mapItem = (c: CriterionItem): EventPresetOption => {
