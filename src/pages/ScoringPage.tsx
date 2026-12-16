@@ -303,15 +303,6 @@ export function ScoringPage() {
   const [article14Expanded, setArticle14Expanded] = useState(false);
   const isArticle14Violated = article14Checked || article14Items.length > 0;
   const [savedSnapshot, setSavedSnapshot] = useState('');
-  const [savePromptFor, setSavePromptFor] = useState('');
-
-  const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
-  const showSaveButton = Boolean(scoringContextKey) && savePromptFor === scoringContextKey;
-
-  useEffect(() => {
-    setSavePromptFor('');
-  }, [currentSubject?.id, selectedMonth]);
-
   const currentSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -446,7 +437,6 @@ export function ScoringPage() {
   );
 
   const togglePresetEvent = (mode: 'bonus' | 'penalty', preset: EventPresetOption) => {
-    setSavePromptFor(scoringContextKey);
     setEvents((prev) => {
       const exists = prev.some(
         (ev) => ev.type === mode && normalizeText(ev.title) === normalizeText(preset.title),
@@ -661,7 +651,6 @@ export function ScoringPage() {
     allScorableItems.every((item) => (criteriaValues[item.code] ?? 0) > 0);
 
   const fillMaxSection = (sec: CriteriaSection) => {
-    setSavePromptFor(scoringContextKey);
     const secAllChecked =
       sec.items.length > 0 &&
       sec.items.every((item) => (criteriaValues[item.code] ?? 0) > 0);
@@ -680,7 +669,6 @@ export function ScoringPage() {
   };
 
   const fillAllMax = () => {
-    setSavePromptFor(scoringContextKey);
     const next: CriteriaScoreBreakdown = {};
     allScorableItems.forEach((item) => {
       next[item.code] = allChecked ? 0 : item.max;
@@ -770,7 +758,6 @@ export function ScoringPage() {
     }
     setRecordStatus('Đã lưu');
     setSavedSnapshot(currentSnapshot);
-    setSavePromptFor('');
     showToast('Đã lưu kết quả chấm điểm thành công.');
   };
 
@@ -1193,7 +1180,6 @@ export function ScoringPage() {
                                         aria-label={`Cộng điểm mục ${item.code}`}
                                         checked={isChecked}
                                         onChange={(e) => {
-                                          setSavePromptFor(scoringContextKey);
                                           updateCriterionValue(
                                             'command',
                                             item.code,
@@ -1867,7 +1853,6 @@ export function ScoringPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setSavePromptFor(scoringContextKey);
                       if (allArticle14Checked) {
                         setArticle14Items([]);
                         setArticle14Checked(false);
@@ -1910,7 +1895,6 @@ export function ScoringPage() {
                         type="checkbox"
                         checked={checked}
                         onChange={(e) => {
-                          setSavePromptFor(scoringContextKey);
                           if (e.target.checked) {
                             setArticle14Items((prev) => [...prev, num]);
                             setArticle14Checked(true);
@@ -2003,7 +1987,7 @@ export function ScoringPage() {
               >
                 <span>Hủy</span>
               </button>
-              {showSaveButton && (
+              {hasChanges && (
                 <button
                   type="button"
                   onClick={handleSave}
