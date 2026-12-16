@@ -8,7 +8,7 @@ import { createApiRouter } from './routes';
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.API_HOST || (process.env.LOCAL_ONLY === '1' ? '127.0.0.1' : '0.0.0.0');
 
-initDatabase();
+await initDatabase();
 
 const app = express();
 
