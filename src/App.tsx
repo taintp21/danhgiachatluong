@@ -12,6 +12,19 @@ import { IS_TAURI } from './utils/apiClient';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
+function AppLoadingScreen() {
+  return (
+    <div
+      className="fixed inset-0 z-[9999] flex min-h-screen items-center justify-center gap-3 bg-surface text-on-surface"
+      role="status"
+      aria-live="polite"
+    >
+      <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+      <span className="font-label text-sm font-medium">Đang tải...</span>
+    </div>
+  );
+}
+
 function AppRouterView() {
   const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
 
@@ -25,30 +38,15 @@ function AppRouterView() {
     });
   }, [isAppBooting]);
 
-  if (isAppBooting) {
-    return (
-      <div
-        className="fixed inset-0 z-[9999] flex min-h-screen items-center justify-center bg-surface text-on-surface"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-4 shadow-lg">
-          <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
-          <span className="font-label text-sm font-medium">Đang tải...</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-surface text-on-surface" role="status" aria-live="polite">
-          <span className="font-label text-sm font-medium">Đang tải trang...</span>
-        </div>
-      }
-    >
-      {!isAuthenticated || currentRoute === 'login' ? <LoginPage /> : <Outlet />}
+    <Suspense fallback={<AppLoadingScreen />}>
+      {isAppBooting ? (
+        <AppLoadingScreen />
+      ) : !isAuthenticated || currentRoute === 'login' ? (
+        <LoginPage />
+      ) : (
+        <Outlet />
+      )}
     </Suspense>
   );
 }
