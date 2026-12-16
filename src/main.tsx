@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AdminOnlyRoute } from './components/AdminOnlyRoute';
 import { ClassificationPage } from './pages/ClassificationPage';
 import { CriterionFormPage } from './pages/CriterionFormPage';
 import { CriteriaPage } from './pages/CriteriaPage';
@@ -56,24 +57,24 @@ const router = createBrowserRouter([
 
       { path: 'xep-loai-nhiem-vu', element: <ClassificationPage /> },
       { path: 'xep-loai', element: <ClassificationPage /> },
-      { path: 'thiet-lap-nguong', element: <SettingsPage /> },
+      { path: 'thiet-lap-nguong', element: <AdminOnlyRoute><SettingsPage /></AdminOnlyRoute> },
       { path: 'bao-cao-xep-loai', element: <ReportPage /> },
       { path: 'xep-loai/bao-cao', element: <ReportPage /> },
 
       { path: 'quan-ly-tieu-chi', element: <CriteriaPage /> },
       { path: 'tieu-chi', element: <CriteriaPage /> },
-      { path: 'quan-ly-tieu-chi/tao-moi', element: <CriterionFormPage /> },
-      { path: 'quan-ly-tieu-chi/chinh-sua/:subjectId', element: <CriterionFormPage /> },
+      { path: 'quan-ly-tieu-chi/tao-moi', element: <AdminOnlyRoute><CriterionFormPage /></AdminOnlyRoute> },
+      { path: 'quan-ly-tieu-chi/chinh-sua/:subjectId', element: <AdminOnlyRoute><CriterionFormPage /></AdminOnlyRoute> },
 
-      { path: 'quan-ly-tai-khoan', element: <UsersPage /> },
-      { path: 'tai-khoan', element: <UsersPage /> },
-      { path: 'quan-ly-tai-khoan/tao-moi', element: <UserFormPage /> },
-      { path: 'quan-ly-tai-khoan/chinh-sua/:subjectId', element: <UserFormPage /> },
+      { path: 'quan-ly-tai-khoan', element: <AdminOnlyRoute><UsersPage /></AdminOnlyRoute> },
+      { path: 'tai-khoan', element: <AdminOnlyRoute><UsersPage /></AdminOnlyRoute> },
+      { path: 'quan-ly-tai-khoan/tao-moi', element: <AdminOnlyRoute><UserFormPage /></AdminOnlyRoute> },
+      { path: 'quan-ly-tai-khoan/chinh-sua/:subjectId', element: <AdminOnlyRoute><UserFormPage /></AdminOnlyRoute> },
 
       { path: 'ho-so-ca-nhan', element: <ProfilePage /> },
       { path: 'ho-so', element: <ProfilePage /> },
-      { path: 'cai-dat', element: <SettingsPage /> },
-      { path: 'nhat-ky-he-thong', element: <SystemLogPage /> },
+      { path: 'cai-dat', element: <AdminOnlyRoute><SettingsPage /></AdminOnlyRoute> },
+      { path: 'nhat-ky-he-thong', element: <AdminOnlyRoute><SystemLogPage /></AdminOnlyRoute> },
       { path: '*', element: <Navigate to="/tong-quan" replace /> },
     ],
   },
