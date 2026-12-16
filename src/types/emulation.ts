@@ -66,7 +66,6 @@ export interface ScoreEntry {
   article14Violation?: boolean;
   article14Items?: string[];
   events: ScoreEvent[];
-  manualAdjust: number;
   reason: string;
   finalScore: number;
   status: 'Đã lưu' | 'Bản nháp';
