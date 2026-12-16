@@ -303,7 +303,13 @@ export function ScoringPage() {
   const [article14Expanded, setArticle14Expanded] = useState(false);
   const isArticle14Violated = article14Checked || article14Items.length > 0;
   const [savedSnapshot, setSavedSnapshot] = useState('');
-
+  const [baselineReadyFor, setBaselineReadyFor] = useState('');
+  const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
+  const baselineContextRef = React.useRef(scoringContextKey);
+  if (baselineContextRef.current !== scoringContextKey) {
+    baselineContextRef.current = scoringContextKey;
+    setBaselineReadyFor('');
+  }
   const currentSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -335,17 +341,14 @@ export function ScoringPage() {
   );
   const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && currentSnapshot !== savedSnapshot;
 
-  const pendingBaselineRef = React.useRef(true);
+  // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của đối tượng hoàn tất.
+  // Tránh lấy state của đối tượng trước đó làm baseline khi vừa đổi đối tượng.
   useEffect(() => {
-    pendingBaselineRef.current = true;
-  }, [currentSubject?.id, selectedMonth]);
-
-  useEffect(() => {
-    if (pendingBaselineRef.current) {
-      pendingBaselineRef.current = false;
+    if (scoringContextKey && baselineReadyFor === scoringContextKey) {
       setSavedSnapshot(currentSnapshot);
+      setBaselineReadyFor('');
     }
-  }, [currentSnapshot]);
+  }, [baselineReadyFor, scoringContextKey, currentSnapshot]);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -380,7 +383,8 @@ export function ScoringPage() {
       setReason('');
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn đối tượng');
     }
-  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, defaultSelfBreakdown, allScorableItems]);
+    setBaselineReadyFor(scoringContextKey);
+  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, defaultSelfBreakdown, allScorableItems, scoringContextKey]);
 
   const eventPresetsByMode = useMemo(() => {
     const mapItem = (c: CriterionItem): EventPresetOption => {
@@ -1180,14 +1184,14 @@ export function ScoringPage() {
                                         type="checkbox"
                                         aria-label={`Cộng điểm mục ${item.code}`}
                                         checked={isChecked}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
                                           updateCriterionValue(
                                             'command',
                                             item.code,
                                             e.target.checked ? String(item.max) : '0',
                                             item.max,
-                                          )
-                                        }
+                                          );
+                                        }}
                                         className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 cursor-pointer accent-primary"
                                       />
                                     </td>
@@ -1988,15 +1992,16 @@ export function ScoringPage() {
               >
                 <span>Hủy</span>
               </button>
-              <button
-                type="button"
-                disabled={!hasChanges}
-                onClick={handleSave}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none"
-              >
-                <Save className="w-4 h-4 shrink-0" />
-                <span>Lưu kết quả</span>
-              </button>
+              {hasChanges && (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap"
+                >
+                  <Save className="w-4 h-4 shrink-0" />
+                  <span>Lưu kết quả</span>
+                </button>
+              )}
             </footer>
           </article>
         </aside>
