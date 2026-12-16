@@ -20,7 +20,6 @@ import type {
   CriterionItem,
   NotificationItem,
   ScoreEntry,
-  ScoringFormula,
   SubjectRecord,
   SystemLogEntry,
   SystemUser,
@@ -37,7 +36,6 @@ export interface BackendStatePayload {
   orgUnits: string[];
   thresholds: ThresholdConfig;
   thresholdAudits: ThresholdAuditEntry[];
-  formula: ScoringFormula;
   notifications: NotificationItem[];
   systemLogs: SystemLogEntry[];
 }
@@ -391,7 +389,6 @@ export async function seedInitialData(): Promise<void> {
     auditLogs: INITIAL_AUDIT_LOGS,
     thresholdAudits: INITIAL_THRESHOLD_AUDITS,
     thresholds: INITIAL_THRESHOLDS,
-    formula: 'standard',
     notifications: INITIAL_NOTIFICATIONS,
     systemLogs: INITIAL_SYSTEM_LOGS,
   });
@@ -641,10 +638,6 @@ export function readFullState(): BackendStatePayload {
   const thresholdsRow = db
     .prepare('SELECT value_json FROM app_settings WHERE key = ?')
     .get('thresholds') as { value_json: string } | undefined;
-  const formulaRow = db
-    .prepare('SELECT value_json FROM app_settings WHERE key = ?')
-    .get('formula') as { value_json: string } | undefined;
-
   return {
     orgUnits,
     users,
@@ -656,7 +649,6 @@ export function readFullState(): BackendStatePayload {
     thresholds: thresholdsRow
       ? (JSON.parse(thresholdsRow.value_json) as ThresholdConfig)
       : INITIAL_THRESHOLDS,
-    formula: formulaRow ? (JSON.parse(formulaRow.value_json) as ScoringFormula) : 'standard',
     notifications,
     systemLogs,
   };
@@ -826,10 +818,6 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
     db.prepare('INSERT OR REPLACE INTO app_settings (key, value_json) VALUES (?, ?)').run(
       'thresholds',
       JSON.stringify(state.thresholds),
-    );
-    db.prepare('INSERT OR REPLACE INTO app_settings (key, value_json) VALUES (?, ?)').run(
-      'formula',
-      JSON.stringify(state.formula),
     );
     db.exec('COMMIT');
   } catch (err) {
@@ -1144,12 +1132,6 @@ export function saveThresholdsDb(
   });
 }
 
-export function saveFormulaDb(formula: ScoringFormula, systemLog?: SystemLogEntry): void {
-  runInTx(() => {
-    db.prepare(`INSERT INTO app_settings (key, value_json, version) VALUES ('formula', ?, 1) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`).run(JSON.stringify(formula));
-    appendSystemLogDb(systemLog);
-  });
-}
 
 export function markAllNotificationsReadDb(): void {
   db.prepare('UPDATE notifications SET read = 1').run();

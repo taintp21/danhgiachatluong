@@ -3,7 +3,6 @@ import type {
   CriterionItem,
   NotificationItem,
   ScoreEntry,
-  ScoringFormula,
   SubjectRecord,
   SystemLogEntry,
   SystemUser,
@@ -21,7 +20,6 @@ export interface BackendStatePayload {
   orgUnits: string[];
   thresholds: ThresholdConfig;
   thresholdAudits: ThresholdAuditEntry[];
-  formula: ScoringFormula;
   notifications: NotificationItem[];
   systemLogs: SystemLogEntry[];
 }
@@ -390,15 +388,6 @@ export async function apiUpdateThresholds(
   });
 }
 
-export async function apiUpdateFormula(
-  formula: ScoringFormula,
-  systemLog?: SystemLogEntry,
-): Promise<void> {
-  await apiFetch<{ ok: boolean }>('/api/formula', {
-    method: 'PUT',
-    body: JSON.stringify({ formula, systemLog }),
-  });
-}
 
 export async function apiMarkNotificationsRead(): Promise<void> {
   await apiFetch<{ ok: boolean }>('/api/notifications/read-all', {

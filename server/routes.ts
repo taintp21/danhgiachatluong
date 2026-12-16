@@ -14,7 +14,6 @@ import {
   renameOrgUnitDb,
   replaceAllCriteriaDb,
   sanitizeUser,
-  saveFormulaDb,
   saveThresholdsDb,
   signToken,
   upsertCriterionDb,
@@ -30,7 +29,6 @@ import type {
   AuditLogEntry,
   CriterionItem,
   ScoreEntry,
-  ScoringFormula,
   SubjectRecord,
   SystemLogEntry,
   SystemUser,
@@ -482,19 +480,6 @@ export function createApiRouter(): Router {
       return;
     }
     saveThresholdsDb(thresholds, audit, systemLog);
-    res.json({ ok: true });
-  });
-
-  router.put('/formula', requireAuth, (req, res) => {
-    const { formula, systemLog } = (req.body ?? {}) as {
-      formula?: ScoringFormula;
-      systemLog?: SystemLogEntry;
-    };
-    if (!formula) {
-      res.status(400).json({ ok: false, error: 'Thiếu công thức tính điểm.' });
-      return;
-    }
-    saveFormulaDb(formula, systemLog);
     res.json({ ok: true });
   });
 

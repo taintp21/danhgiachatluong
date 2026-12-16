@@ -159,8 +159,6 @@ export interface NotificationItem {
   read: boolean;
 }
 
-export type ScoringFormula = 'standard' | 'capped' | 'weighted';
-
 export interface ClassificationResult {
   key: 'xs' | 'tot' | 'kha' | 'ht' | 'kht';
   label: string;
