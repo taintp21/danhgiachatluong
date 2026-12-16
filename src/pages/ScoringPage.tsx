@@ -1992,16 +1992,15 @@ export function ScoringPage() {
               >
                 <span>Hủy</span>
               </button>
-              {hasChanges && (
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap"
-                >
-                  <Save className="w-4 h-4 shrink-0" />
-                  <span>Lưu kết quả</span>
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={!hasChanges}
+                onClick={handleSave}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed"
+              >
+                <Save className="w-4 h-4 shrink-0" />
+                <span>Lưu kết quả</span>
+              </button>
             </footer>
           </article>
         </aside>
