@@ -17,7 +17,10 @@ const LAST_LOGIN_UNIT_KEY = 'td_last_login_unit';
 
 export function LoginPage() {
   const { login, orgUnits, theme, toggleTheme } = useAppData();
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(() => {
+    try { return localStorage.getItem('td_last_login_username') || ''; }
+    catch { return ''; }
+  });
   const [units, setUnits] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(LAST_LOGIN_UNIT_KEY) || '';
@@ -29,6 +32,10 @@ export function LoginPage() {
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => {
+    try { return localStorage.getItem('td_remember_login') === '1'; }
+    catch { return false; }
+  });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -50,7 +57,7 @@ export function LoginPage() {
       return;
     }
     setIsSubmitting(true);
-    const res = await login(username, password, selectedUnit, false);
+    const res = await login(username, password, selectedUnit, rememberMe);
     if (!res.ok) {
       setIsSubmitting(false);
       setError(res.error || 'Đơn vị, tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.');
@@ -62,6 +69,7 @@ export function LoginPage() {
       } else {
         localStorage.removeItem(LAST_LOGIN_UNIT_KEY);
       }
+      localStorage.setItem('td_last_login_username', username.trim());
     } catch {
       // ignore storage errors
     }
@@ -277,6 +285,18 @@ export function LoginPage() {
                 </button>
               </div>
             </div>
+
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded border-outline text-primary accent-primary"
+              />
+              <span className="font-body text-[13.5px] text-on-surface-variant">
+                Ghi nhớ đăng nhập
+              </span>
+            </label>
 
             <button
               type="submit"

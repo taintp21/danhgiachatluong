@@ -538,9 +538,10 @@ function loadPersisted(): PersistedState {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* ignore */ }
   }
   if (!IS_TAURI) return data;
-  // Tauri luôn yêu cầu đăng nhập khi mở ứng dụng. Chỉ giữ tên tài khoản/vai trò
-  // để điền thông tin giao diện; tuyệt đối không khôi phục trạng thái đã xác thực.
+  // Chỉ khôi phục trạng thái xác thực khi người dùng chủ động bật "Ghi nhớ đăng nhập".
+  // Mọi dữ liệu nghiệp vụ vẫn không được khôi phục từ localStorage ở bản Tauri.
   return {
+    ...(getRememberLogin() ? { isAuthenticated: data.isAuthenticated } : {}),
     role: data.role,
     loggedInUsername: data.loggedInUsername,
   };
@@ -837,9 +838,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     const minSplashDelay = new Promise<void>((resolve) => {
       window.setTimeout(resolve, 480);
     });
-    // Không giữ phiên đăng nhập qua lần mở ứng dụng; luôn hiển thị màn hình đăng nhập.
-    if (IS_TAURI) setAuthToken(null);
-    const token = IS_TAURI ? null : getAuthToken();
+    // Chỉ tự khôi phục phiên trên Tauri khi người dùng đã bật "Ghi nhớ đăng nhập".
+    const token = getAuthToken();
     if (!token) {
       Promise.allSettled([fetchPublicOrgUnits(), minSplashDelay]).then(([unitsResult]) => {
         if (cancelled) return;
