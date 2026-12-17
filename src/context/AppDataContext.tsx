@@ -538,9 +538,9 @@ function loadPersisted(): PersistedState {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* ignore */ }
   }
   if (!IS_TAURI) return data;
-  // Tauri: bỏ qua mọi dữ liệu nghiệp vụ trong localStorage, chỉ lấy thông tin phiên.
+  // Tauri luôn yêu cầu đăng nhập khi mở ứng dụng. Chỉ giữ tên tài khoản/vai trò
+  // để điền thông tin giao diện; tuyệt đối không khôi phục trạng thái đã xác thực.
   return {
-    isAuthenticated: data.isAuthenticated,
     role: data.role,
     loggedInUsername: data.loggedInUsername,
   };
@@ -600,10 +600,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [globalSearch, setGlobalSearch] = useState<string>('');
 
   const [subjects, setSubjects] = useState<SubjectRecord[]>(
-    persisted.subjects ?? INITIAL_SUBJECTS,
+    persisted.subjects ?? (IS_TAURI ? [] : INITIAL_SUBJECTS),
   );
   const [scores, setScores] = useState<ScoreEntry[]>(() => {
-    if (!persisted.scores) return INITIAL_SCORES;
+    if (!persisted.scores) return IS_TAURI ? [] : INITIAL_SCORES;
     const normalizedScores = persisted.scores.map((sc) => ({ ...sc, status: 'Đã lưu' as const }));
     if (persisted.defaultEventsCleared) return normalizedScores;
     const seedEventIds = new Set([
@@ -640,10 +640,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     });
   });
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(
-    persisted.auditLogs ?? INITIAL_AUDIT_LOGS,
+    persisted.auditLogs ?? (IS_TAURI ? [] : INITIAL_AUDIT_LOGS),
   );
   const [criteria, setCriteria] = useState<CriterionItem[]>(
-    persisted.criteria ?? INITIAL_CRITERIA,
+    persisted.criteria ?? (IS_TAURI ? [] : INITIAL_CRITERIA),
   );
   const [orgUnits, setOrgUnits] = useState<string[]>(() => {
     if (Array.isArray(persisted.orgUnits) && persisted.orgUnits.length > 0) {
@@ -681,7 +681,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     };
 
     const baseUsers = (() => {
-      if (!persisted.users) return INITIAL_USERS;
+      if (!persisted.users) return IS_TAURI ? [] : INITIAL_USERS;
       const base = persisted.usersSampleSeeded
         ? persisted.users
         : (() => {
@@ -753,10 +753,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     return base.filter((item) => item.id !== 'th-1');
   });
   const [notifications, setNotifications] = useState<NotificationItem[]>(
-    persisted.notifications ?? INITIAL_NOTIFICATIONS,
+    persisted.notifications ?? (IS_TAURI ? [] : INITIAL_NOTIFICATIONS),
   );
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>(
-    persisted.systemLogs ?? INITIAL_SYSTEM_LOGS,
+    persisted.systemLogs ?? (IS_TAURI ? [] : INITIAL_SYSTEM_LOGS),
   );
   const [toast, setToast] = useState<ToastState | null>(null);
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
@@ -837,7 +837,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     const minSplashDelay = new Promise<void>((resolve) => {
       window.setTimeout(resolve, 480);
     });
-    const token = getAuthToken();
+    // Không giữ phiên đăng nhập qua lần mở ứng dụng; luôn hiển thị màn hình đăng nhập.
+    if (IS_TAURI) setAuthToken(null);
+    const token = IS_TAURI ? null : getAuthToken();
     if (!token) {
       Promise.allSettled([fetchPublicOrgUnits(), minSplashDelay]).then(([unitsResult]) => {
         if (cancelled) return;
@@ -1310,6 +1312,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       } catch (err) {
         if (err instanceof ApiError) {
+          setAuthToken(null);
+          backendHydratedRef.current = false;
           return { ok: false, error: err.message };
         }
         // Fallback to local auth when Express backend is not running
@@ -1411,6 +1415,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     }
     setAuthToken(null);
     backendHydratedRef.current = false;
+    if (IS_TAURI) {
+      setSubjects([]);
+      setScores([]);
+      setAuditLogs([]);
+      setCriteria([]);
+      setUsers([]);
+      setThresholds(INITIAL_THRESHOLDS);
+      setThresholdAudits([]);
+      setNotifications([]);
+      setSystemLogs([]);
+    }
     setIsAuthenticated(false);
     setHistoryStack([]);
     setActiveNavSection('default');
