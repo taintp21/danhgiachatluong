@@ -29,7 +29,6 @@ export function LoginPage() {
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -51,7 +50,7 @@ export function LoginPage() {
       return;
     }
     setIsSubmitting(true);
-    const res = await login(username, password, selectedUnit, rememberMe);
+    const res = await login(username, password, selectedUnit, false);
     if (!res.ok) {
       setIsSubmitting(false);
       setError(res.error || 'Đơn vị, tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.');
@@ -280,17 +279,7 @@ export function LoginPage() {
             </div>
 
             <div className="flex items-center justify-between pt-0.5">
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-outline text-primary accent-primary"
-                />
-                <span className="font-body text-[13.5px] text-on-surface-variant">
-                  Ghi nhớ đăng nhập
-                </span>
-              </label>
+  
             </div>
 
             <button

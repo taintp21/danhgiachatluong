@@ -305,6 +305,7 @@ fn close_splashscreen(app: tauri::AppHandle) {
     // The main WebView has already mounted and completed its initial data bootstrap.
     // Show it before closing the native splash to avoid a blank-window flash.
     if let Some(main) = app.get_webview_window("main") {
+        let _ = main.center();
         let _ = main.show();
         let _ = main.set_focus();
     }
