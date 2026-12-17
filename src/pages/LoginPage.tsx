@@ -278,10 +278,6 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
-  
-            </div>
-
             <button
               type="submit"
               disabled={isSubmitting}
