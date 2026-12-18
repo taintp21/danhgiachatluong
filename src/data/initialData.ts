@@ -14,8 +14,6 @@ import { buildDefaultTiers, buildRuleFromTiers } from '../utils/thresholdUtils';
 const now = new Date();
 const currentMonthValue = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 const currentMonthShort = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-const currentMonthLastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-export const CURRENT_MONTH_STATUS = now.getDate() >= currentMonthLastDay ? 'Đến kỳ' : 'Chưa đến kỳ';
 export const CURRENT_MONTH_VALUE = currentMonthValue;
 export const AVAILABLE_MONTHS = [
   { value: currentMonthValue, label: `Tháng ${currentMonthShort}`, short: currentMonthShort },
