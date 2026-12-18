@@ -5,14 +5,13 @@ import {
   Clock,
   FileBarChart2,
   MinusCircle,
-  SlidersHorizontal,
   TrendingUp,
   XCircle,
 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
-import { AVAILABLE_MONTHS, CURRENT_MONTH_VALUE, CURRENT_MONTH_STATUS } from '../data/initialData';
+import { AVAILABLE_MONTHS, CURRENT_MONTH_VALUE } from '../data/initialData';
 import type { ThresholdTone } from '../types/emulation';
 import {
   formatTierRangeCompact,
@@ -152,23 +151,7 @@ export function ClassificationPage() {
             >
               <FileBarChart2 className="w-4 h-4 text-on-surface-variant" />
               <span>Báo cáo xếp loại</span>
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() =>
-                  navigate('settings', {
-                    scrollToId: 'thiet-lap-nguong',
-                    navSection: 'thresholds',
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>Thiết lập ngưỡng</span>
-              </button>
-            )}
-          </div>
+            </button></div>
         </div>
 
       {/* Summary KPI Cards */}
@@ -262,7 +245,7 @@ export function ClassificationPage() {
             >
               {AVAILABLE_MONTHS.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label} · {CURRENT_MONTH_STATUS}
+                  {m.label}
                 </option>
               ))}
             </select>
