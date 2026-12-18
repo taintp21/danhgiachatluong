@@ -871,7 +871,7 @@ export function PersonnelPage() {
                 Cá nhân thực hiện
               </p>
               <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
-                {transferTarget.name} ({transferTarget.id}) — Hiện tại: {transferTarget.group}
+                {transferTarget.name} — Hiện tại: {transferTarget.group}
               </p>
             </div>
             <div>
@@ -957,7 +957,7 @@ export function PersonnelPage() {
       >
         {archiveTarget && (
           <p className="font-body text-[14px] leading-relaxed text-on-surface-variant">
-            Hồ sơ của {archiveTarget.name} ({archiveTarget.id}) sẽ chuyển sang trạng thái
+            Hồ sơ của {archiveTarget.name} sẽ chuyển sang trạng thái
             &quot;Ngừng quản lý&quot; và không hiển thị trong danh sách chấm điểm kỳ tới. Dữ
             liệu lịch sử vẫn được giữ nguyên.
           </p>
@@ -1025,7 +1025,7 @@ export function PersonnelPage() {
       >
         {deleteTarget && (
           <div className="space-y-3 text-[13.5px] leading-relaxed text-on-surface-variant">
-            <p>Bạn sắp xóa hồ sơ <strong className="text-on-surface">{deleteTarget.name}</strong> ({deleteTarget.id}).</p>
+            <p>Bạn sắp xóa hồ sơ <strong className="text-on-surface">{deleteTarget.name}</strong>.</p>
             <p>Toàn bộ kết quả chấm điểm và lịch sử điểm gắn với hồ sơ này cũng sẽ bị xóa. Nhật ký hệ thống ghi nhận thao tác xóa vẫn được giữ lại.</p>
           </div>
         )}
