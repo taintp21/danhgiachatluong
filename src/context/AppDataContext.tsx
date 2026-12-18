@@ -1310,7 +1310,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       routerNavigate(buildUrlForRoute(fallbackRoute));
     },
-    [historyStack, role, routerNavigate],
+    [historyStack, role, canManageCriteria, routerNavigate],
   );
 
   const login = useCallback(
