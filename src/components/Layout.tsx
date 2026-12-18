@@ -66,11 +66,11 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { id: 'scoring', label: 'Chấm điểm thi đua', icon: FileEdit, matchRoutes: ['scoring', 'history'] },
   {
     id: 'classification',
-    label: 'Xếp loại nhiệm vụ',
+    label: 'Xếp loại hoàn thành nhiệm vụ',
     icon: Award,
     matchRoutes: ['classification', 'report'],
   },
-  { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria'], criteriaScopeOnly: true },
+  { id: 'criteria', label: 'Quản lý tiêu chí & quy tắc tính điểm', icon: ListChecks, matchRoutes: ['criteria'], criteriaScopeOnly: true },
   { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users'], adminOnly: true },
 ];
 
@@ -483,9 +483,11 @@ export function Layout({
                     'Tổng quan': 'dashboard',
                     'Danh sách quân nhân': 'personnel',
                     'Bảng tiêu chí': 'criteria',
+                    'Quản lý tiêu chí & quy tắc tính điểm': 'criteria',
                     'Tiêu chí thi đua': 'criteria',
                     'Chấm điểm thi đua': 'scoring',
                     'Xếp loại thi đua': 'classification',
+                    'Xếp loại hoàn thành nhiệm vụ': 'classification',
                     'Báo cáo': 'report',
                     'Cài đặt': 'settings',
                   };
