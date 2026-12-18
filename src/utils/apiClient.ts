@@ -300,6 +300,13 @@ export async function apiDeleteSubject(id: string, systemLog?: SystemLogEntry): 
   });
 }
 
+export async function apiDeleteSubjects(ids: string[], systemLogs: SystemLogEntry[]): Promise<void> {
+  await apiFetch<{ ok: boolean }>('/api/subjects/bulk-delete', {
+    method: 'DELETE',
+    body: JSON.stringify({ ids, systemLogs }),
+  });
+}
+
 export async function apiCreateCriterion(
   criterion: CriterionItem,
   systemLog?: SystemLogEntry,
