@@ -43,7 +43,7 @@ function AppLoadingScreen() {
 function AppRouterView() {
   const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
 
-  // The native Tauri splashscreen remains visible while React and the initial
+  useEffect(() => {\n    try {\n      const login = localStorage.getItem('td_login_background');\n      const app = localStorage.getItem('td_app_background');\n      document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'none');\n      document.documentElement.style.setProperty('--td-app-background', app ? 'url("' + app + '")' : 'none');\n    } catch { /* Background customization is optional when storage is unavailable. */ }\n  }, []);\n\n  // The native Tauri splashscreen remains visible while React and the initial
   // local API/database bootstrap are loading. It closes itself after 100%.
   useEffect(() => {
     if (!IS_TAURI || isAppBooting) return;
