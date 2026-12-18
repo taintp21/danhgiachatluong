@@ -79,7 +79,7 @@ export function PersonnelPage() {
   const [draftGroupFilter, setDraftGroupFilter] = useState('all');
   const [draftStatusFilter, setDraftStatusFilter] = useState('all');
   const [importHelpOpen, setImportHelpOpen] = useState(false);
-  const [pendingImport, setPendingImport] = useState<SubjectRecord[]>([]);
+  const [pendingImport, setPendingImport] = useState<Array<Omit<SubjectRecord, 'id' | 'changes'>>>([]);
   const [importFileName, setImportFileName] = useState('');
   const [importRows, setImportRows] = useState<Array<{ rowNumber: number; cells: string[]; errors: string[] }>>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -321,7 +321,7 @@ export function PersonnelPage() {
         showToast('File Excel không có dữ liệu.', 'error');
         return;
       }
-      const preview: SubjectRecord[] = [];
+      const preview: Array<Omit<SubjectRecord, 'id' | 'changes'>> = [];
       const rows: Array<{ rowNumber: number; cells: string[]; errors: string[] }> = [];
       const allowedTypes = ['Cá nhân', 'Tập thể'];
       const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
@@ -350,13 +350,11 @@ export function PersonnelPage() {
         rows.push({ rowNumber, cells, errors: rowErrors });
         if (rowErrors.length) return;
         preview.push({
-          id: `${subjectCode}-IMP-${Date.now()}-${rowNumber}`,
           subjectCode, militaryCode: '', type: type!, name,
           rank: type === 'Cá nhân' ? level : '', orgLevel: '',
           position: type === 'Cá nhân' ? posOrLead || '—' : '—',
           collectiveLead: type === 'Tập thể' ? posOrLead : '',
           group, joined: '', status, note,
-          changes: [],
         });
       });
       setImportFileName(file.name);
@@ -371,13 +369,18 @@ export function PersonnelPage() {
     }
   };
 
-  const confirmImportExcel = () => {
+  const confirmImportExcel = async () => {
     let imported = 0;
-    pendingImport.forEach((subject) => {
-      const res = addSubject(subject);
+    let failed = 0;
+    for (const subject of pendingImport) {
+      const res = await addSubject(subject);
       if (res.ok) imported += 1;
-    });
-    showToast(imported ? `Đã nhập ${imported} đối tượng từ file Excel.` : 'Không có dòng hợp lệ nào được nhập từ file Excel.', imported ? 'success' : 'error');
+      else failed += 1;
+    }
+    const summary = imported
+      ? 'Đã nhập ' + imported + ' đối tượng từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
+      : 'Không có dòng hợp lệ nào được nhập từ file Excel.';
+    showToast(summary, imported ? 'success' : 'error');
     setPendingImport([]);
     setImportRows([]);
     setImportFileName('');
