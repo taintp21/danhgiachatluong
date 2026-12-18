@@ -419,15 +419,20 @@ export async function apiAppendSystemLog(systemLog: SystemLogEntry): Promise<voi
 }
 
 
-export async function fetchPublicLoginTitle(): Promise<string> {
-  const res = await apiFetch<{ ok: boolean; title: string }>('/api/public/login-title');
-  return res.title;
+export interface LoginSettings {
+  title: string;
+  background: string;
 }
 
-export async function apiSaveLoginTitle(title: string): Promise<string> {
-  const res = await apiFetch<{ ok: boolean; title: string }>('/api/login-title', {
+export async function fetchPublicLoginSettings(): Promise<LoginSettings> {
+  const res = await apiFetch<{ ok: boolean; title: string; background: string }>('/api/public/login-settings');
+  return { title: res.title, background: res.background };
+}
+
+export async function apiSaveLoginSettings(settings: LoginSettings): Promise<LoginSettings> {
+  const res = await apiFetch<{ ok: boolean; title: string; background: string }>('/api/login-settings', {
     method: 'PUT',
-    body: JSON.stringify({ title }),
+    body: JSON.stringify(settings),
   });
-  return res.title;
+  return { title: res.title, background: res.background };
 }
