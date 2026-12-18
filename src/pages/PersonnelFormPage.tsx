@@ -14,23 +14,7 @@ function getMainSubjectCode(p: SubjectRecord): string {
 }
 
 function getDisplayMilitaryCode(p: SubjectRecord): string {
-  return p.militaryCode !== undefined ? p.militaryCode : p.id;
-}
-
-function formatDateVN(iso: string): string {
-  if (!iso || !iso.includes('-')) return iso || '';
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
-
-function toIsoDate(value: string): string {
-  if (!value) return new Date().toISOString().slice(0, 10);
-  if (value.includes('-')) return value.slice(0, 10);
-  if (value.includes('/')) {
-    const [d, m, y] = value.split('/');
-    if (d && m && y) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-  }
-  return new Date().toISOString().slice(0, 10);
+  return p.militaryCode ?? '';
 }
 
 export function PersonnelFormPage() {
@@ -62,7 +46,6 @@ export function PersonnelFormPage() {
   const [fPosition, setFPosition] = useState('');
   const [fCollectiveLead, setFCollectiveLead] = useState('');
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
-  const [fJoined, setFJoined] = useState('2026-11-20');
   const [fNote, setFNote] = useState('');
   const [fTransferDate, setFTransferDate] = useState('2026-11-30');
   const [fTransferDest, setFTransferDest] = useState('');
@@ -86,7 +69,6 @@ export function PersonnelFormPage() {
       setFPosition(editingSubject.position === '—' ? '' : editingSubject.position);
       setFCollectiveLead(editingSubject.collectiveLead || '');
       setFGroup(editingSubject.group);
-      setFJoined(toIsoDate(editingSubject.joined));
       setFNote(editingSubject.note || '');
       setFTransferDate('2026-11-30');
       setFTransferDest('');
@@ -102,7 +84,6 @@ export function PersonnelFormPage() {
       setFPosition('');
       setFCollectiveLead('');
       setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
-      setFJoined('2026-11-20');
       setFNote('');
       setFTransferDate('2026-11-30');
       setFTransferDest('');
@@ -169,7 +150,7 @@ export function PersonnelFormPage() {
     const payload: Omit<SubjectRecord, 'changes'> = {
       id: recordId,
       subjectCode: prefix,
-      militaryCode: code,
+      militaryCode: code || '',
       type: fType,
       name,
       rank: fType === 'Cá nhân' ? rank : '',
@@ -177,7 +158,7 @@ export function PersonnelFormPage() {
       position: fType === 'Cá nhân' ? pos : '—',
       collectiveLead: fType === 'Tập thể' ? fCollectiveLead.trim() : '',
       group: fGroup,
-      joined: formatDateVN(fJoined),
+      joined: '',
       status: fStatus,
       note: combinedNote,
     };
@@ -524,22 +505,7 @@ export function PersonnelFormPage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label
-                htmlFor="f-joined"
-                className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-              >
-                Ngày tiếp nhận <span className="text-error">*</span>
-              </label>
-              <input
-                type="date"
-                id="f-joined"
-                value={fJoined}
-                onChange={(e) => setFJoined(e.target.value)}
-                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-              />
-            </div>
-          </div>
+</div>
 
           <div>
             <label
