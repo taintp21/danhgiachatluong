@@ -17,6 +17,12 @@ function getDisplayMilitaryCode(p: SubjectRecord): string {
   return p.militaryCode ?? '';
 }
 
+function formatDateVN(iso: string): string {
+  if (!iso || !iso.includes('-')) return iso || '';
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
 export function PersonnelFormPage() {
   const {
     subjects,
