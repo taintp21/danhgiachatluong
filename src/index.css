@@ -117,8 +117,8 @@
 
 @layer base {
   body {
-    background-color: var(--color-surface);
-    color: var(--color-on-surface);
+    background-color: var(--td-app-background-color, var(--color-surface));
+    color: var(--td-app-background-text, var(--color-on-surface));
     font-family: var(--font-body);
     letter-spacing: -0.005em;
   }
