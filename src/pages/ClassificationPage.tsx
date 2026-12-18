@@ -28,7 +28,7 @@ function getToneIcon(tone: ThresholdTone) {
 }
 
 export function ClassificationPage() {
-  const { isAdmin, subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
+  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
   const [activeScope, setActiveScope] = useState<'all' | 'individual' | 'collective'>('all');
