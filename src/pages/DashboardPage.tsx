@@ -149,14 +149,14 @@ export function DashboardPage() {
       },
       {
         id: 'classification',
-        title: 'Xếp loại nhiệm vụ',
+        title: 'Xếp loại hoàn thành nhiệm vụ',
         description: 'Tra cứu kết quả xếp loại theo ngưỡng chung và xuất báo cáo.',
         meta: `Điểm TB ${monthStats.avgScore} · ${monthStats.tierCounts.xs} xuất sắc`,
         icon: Award,
       },
       {
         id: 'criteria',
-        title: 'Quản lý tiêu chí',
+        title: 'Quản lý tiêu chí & quy tắc tính điểm',
         description: 'Quản lý bộ tiêu chí đang được áp dụng trong biểu mẫu chấm điểm.',
         meta: `${activeCriteriaCount}/${criteria.length} tiêu chí đang áp dụng`,
         icon: ListChecks,
@@ -207,7 +207,7 @@ export function DashboardPage() {
   ]);
 
   return (
-    <Layout title="Tổng quan thi đua" subtitle={`Kỳ tháng ${selectedMonthShort}`}>
+    <Layout title="Tổng quan" subtitle={`Kỳ tháng ${selectedMonthShort}`}>
       {/* Menu Quick Navigation Cards */}
       <section aria-labelledby="dashboard-menu-cards-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
