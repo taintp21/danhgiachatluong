@@ -583,11 +583,7 @@ export function PersonnelPage() {
           <button
             type="button"
             onClick={openFilterDrawer}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border font-label text-[13px] font-medium transition-colors whitespace-nowrap ${
-              activeFilterCount > 0
-                ? 'border-primary bg-primary text-on-primary shadow-xs'
-                : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
-            }`}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-primary bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 shadow-xs transition-colors whitespace-nowrap"
           >
             <Filter className="w-4 h-4 shrink-0" />
             <span>Lọc</span>
