@@ -385,7 +385,7 @@ interface AppDataContextValue {
     finalScore: number;
   }) => { ok: boolean; error?: string };
 
-  addSubject: (record: Omit<SubjectRecord, 'changes'>) => { ok: boolean; error?: string };
+  addSubject: (record: Omit<SubjectRecord, 'id' | 'changes'>) => Promise<{ ok: boolean; error?: string }>;
   updateSubject: (id: string, record: Partial<SubjectRecord>) => void;
   transferSubject: (id: string, dateVN: string, dest: string, reason: string) => void;
   archiveSubject: (id: string) => void;
@@ -1670,64 +1670,47 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addSubject = useCallback(
-    (record: Omit<SubjectRecord, 'changes'>) => {
-      const incomingDisplayCode = (
-        record.militaryCode !== undefined ? record.militaryCode : record.id
-      ).trim();
-      if (
-        subjects.some((s) => {
-          if (s.id === record.id) return true;
-          if (!incomingDisplayCode) return false;
-          const existingDisplayCode = (
-            s.militaryCode !== undefined ? s.militaryCode : s.id
-          ).trim();
-          return (
-            existingDisplayCode !== '' &&
-            existingDisplayCode.toLowerCase() === incomingDisplayCode.toLowerCase()
-          );
-        })
-      ) {
-        return {
-          ok: false,
-          error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.',
-        };
-      }
-      const formattedName =
-        record.type === 'Cá nhân'
-          ? capitalizePersonName(record.name)
-          : capitalizeSentence(record.name);
-      const formattedRecord: Omit<SubjectRecord, 'changes'> = {
+    async (record: Omit<SubjectRecord, 'id' | 'changes'>) => {
+      const incomingDisplayCode = (record.militaryCode ?? '').trim();
+      if (incomingDisplayCode && subjects.some((s) =>
+        (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
+      )) return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
+      if (!canSyncApi()) return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
+      const formattedName = record.type === 'Cá nhân'
+        ? capitalizePersonName(record.name)
+        : capitalizeSentence(record.name);
+      const formattedRecord: Omit<SubjectRecord, 'id' | 'changes'> = {
         ...record,
         name: formattedName,
         rank: capitalizeSentence(record.rank),
         position: record.position === '—' ? '—' : capitalizeSentence(record.position),
-        collectiveLead: record.collectiveLead
-          ? capitalizePersonName(record.collectiveLead)
-          : '',
+        collectiveLead: record.collectiveLead ? capitalizePersonName(record.collectiveLead) : '',
         group: capitalizeSentence(record.group),
         orgLevel: capitalizeSentence(record.orgLevel),
         note: capitalizeSentence(record.note),
       };
-      const newRecord: SubjectRecord = {
+      const newRecord = {
         ...formattedRecord,
-        changes: [
-          `${formattedRecord.joined}: Thêm mới đối tượng (${formattedRecord.type}) vào ${formattedRecord.group}`,
-        ],
+        changes: [`${formattedRecord.joined}: Thêm mới đối tượng (${formattedRecord.type}) vào ${formattedRecord.group}`],
       };
       triggerCrudLoading('Đang lưu đối tượng...');
-      setSubjects((prev) => [newRecord, ...prev]);
-      const sysLog = appendSystemLog({
-        category: 'Đối tượng',
-        action: 'Thêm mới đối tượng',
-        target: formattedRecord.name,
-        detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
-      });
-      if (canSyncApi()) {
-        apiCreateSubject(newRecord, sysLog).catch(() => {});
+      try {
+        const sysLog = appendSystemLog({
+          category: 'Đối tượng',
+          action: 'Thêm mới đối tượng',
+          target: formattedRecord.name,
+          detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
+        });
+        const createdSubject = await apiCreateSubject(newRecord, sysLog);
+        setSubjects((prev) => [createdSubject, ...prev]);
+        return { ok: true };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Không thể lưu đối tượng vào cơ sở dữ liệu.';
+        showToast(message, 'error');
+        return { ok: false, error: message };
       }
-      return { ok: true };
     },
-    [subjects, appendSystemLog, canSyncApi],
+    [subjects, appendSystemLog, canSyncApi, showToast, triggerCrudLoading],
   );
 
   const updateSubject = useCallback(

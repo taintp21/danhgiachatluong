@@ -97,15 +97,7 @@ export function PersonnelFormPage() {
     }
   }, [editingSubject, orgUnits]);
 
-  const generateInternalId = (prefix: string): string => {
-    let idx = subjects.length + 1;
-    while (subjects.some((s) => s.id === `${prefix}-AUTO-${idx}`)) {
-      idx += 1;
-    }
-    return `${prefix}-AUTO-${idx}`;
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = fCode.trim();
     const name = fName.trim();
@@ -139,9 +131,6 @@ export function PersonnelFormPage() {
     }
 
     const prefix = fType === 'Cá nhân' ? fSubjectCode : 'TT';
-    const recordId =
-      editingSubject?.id ??
-      (code && !subjects.some((s) => s.id === code) ? code : generateInternalId(prefix));
 
     const transferSummary =
       fStatus === 'Đã chuyển công tác'
@@ -153,8 +142,7 @@ export function PersonnelFormPage() {
         : transferSummary
       : fNote.trim();
 
-    const payload: Omit<SubjectRecord, 'changes'> = {
-      id: recordId,
+    const payload: Omit<SubjectRecord, 'id' | 'changes'> = {
       subjectCode: prefix,
       militaryCode: code || '',
       type: fType,
@@ -174,7 +162,7 @@ export function PersonnelFormPage() {
       showToast(`Đã cập nhật đối tượng ${name}.`);
       navigate('personnel');
     } else {
-      const res = addSubject(payload);
+      const res = await addSubject(payload);
       if (!res.ok) {
         setFormError(res.error || 'Mã số quân nhân đã tồn tại.');
         return;
