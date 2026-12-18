@@ -950,6 +950,20 @@ export function deleteSubjectDb(id: string, systemLog?: SystemLogEntry): void {
   });
 }
 
+export function deleteSubjectsDb(ids: string[], systemLogs: SystemLogEntry[] = []): void {
+  runInTx(() => {
+    const deleteScores = db.prepare('DELETE FROM scores WHERE subject_id = ?');
+    const deleteAuditLogs = db.prepare('DELETE FROM audit_logs WHERE subject_id = ?');
+    const deleteSubject = db.prepare('DELETE FROM subjects WHERE id = ?');
+    for (const id of ids) {
+      deleteScores.run(id);
+      deleteAuditLogs.run(id);
+      deleteSubject.run(id);
+    }
+    for (const systemLog of systemLogs) appendSystemLogDb(systemLog);
+  });
+}
+
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;

@@ -37,6 +37,7 @@ import {
   apiDeleteCriterion,
   apiDeleteOrgUnit,
   apiDeleteSubject,
+  apiDeleteSubjects,
   apiLogin,
   apiMarkNotificationsRead,
   apiRenameOrgUnit,
@@ -389,6 +390,7 @@ interface AppDataContextValue {
   transferSubject: (id: string, dateVN: string, dest: string, reason: string) => void;
   archiveSubject: (id: string) => void;
   deleteSubject: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  deleteSubjects: (ids: string[]) => Promise<{ ok: boolean; error?: string }>;
 
   addCriterion: (item: Omit<CriterionItem, 'id'>) => void;
   updateCriterion: (id: string, updates: Partial<Omit<CriterionItem, 'id'>>) => void;
@@ -1887,6 +1889,36 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
   );
 
+  const deleteSubjects = useCallback(
+    async (ids: string[]): Promise<{ ok: boolean; error?: string }> => {
+      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      const uniqueIds = [...new Set(ids)];
+      if (uniqueIds.length === 0) return { ok: false, error: 'Chưa chọn hồ sơ cần xóa.' };
+      const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
+      if (targets.length !== uniqueIds.length) return { ok: false, error: 'Một số hồ sơ không còn tồn tại. Vui lòng tải lại danh sách.' };
+      const systemLogs = targets.map((target) => appendSystemLog({
+        category: 'Đối tượng',
+        action: 'Xóa hồ sơ đối tượng',
+        target: `${target.name} (${target.id})`,
+        detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
+      }));
+      try {
+        if (canSyncApi()) await apiDeleteSubjects(uniqueIds, systemLogs);
+        const deleted = new Set(uniqueIds);
+        setSubjects((prev) => prev.filter((subject) => !deleted.has(subject.id)));
+        setScores((prev) => prev.filter((score) => !deleted.has(score.subjectId)));
+        setAuditLogs((prev) => prev.filter((entry) => !deleted.has(entry.subjectId)));
+        return { ok: true };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Không thể xóa các hồ sơ trên máy chủ.';
+        showToast(message, 'error');
+        if (canSyncApi()) fetchBootstrapState().then(applyBackendState).catch(() => undefined);
+        return { ok: false, error: message };
+      }
+    },
+    [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
+  );
+
   const addCriterion = useCallback(
     (item: Omit<CriterionItem, 'id'>) => {
       if (role !== 'reviewer') return;
@@ -2529,6 +2561,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     transferSubject,
     archiveSubject,
     deleteSubject,
+    deleteSubjects,
     addCriterion,
     updateCriterion,
     deleteCriterion,

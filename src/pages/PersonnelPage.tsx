@@ -57,6 +57,7 @@ export function PersonnelPage() {
     transferSubject,
     archiveSubject,
     deleteSubject,
+    deleteSubjects,
     navigate,
     showToast,
   } = useAppData();
@@ -125,6 +126,8 @@ export function PersonnelPage() {
   // Archive Modal state
   const [archiveTarget, setArchiveTarget] = useState<SubjectRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SubjectRecord | null>(null);
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   const scopedSubjects = useMemo(() => {
     if (isAdmin) return subjects;
@@ -183,11 +186,32 @@ export function PersonnelPage() {
       });
   }, [scopedSubjects, search, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
 
+  const allFilteredSelected = filtered.length > 0 && filtered.every((subject) => selectedSubjectIds.includes(subject.id));
+  const toggleSelectAllFiltered = (checked: boolean) => {
+    const filteredIds = new Set(filtered.map((subject) => subject.id));
+    setSelectedSubjectIds((prev) => checked
+      ? [...new Set([...prev, ...filteredIds])]
+      : prev.filter((id) => !filteredIds.has(id)));
+  };
+  const toggleSubjectSelection = (id: string, checked: boolean) => {
+    setSelectedSubjectIds((prev) => checked
+      ? (prev.includes(id) ? prev : [...prev, id])
+      : prev.filter((selectedId) => selectedId !== id));
+  };
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   useEffect(() => { setPage(1); }, [search, typeFilter, codeFilter, groupFilter, statusFilter]);
+
+  useEffect(() => {
+    const currentIds = new Set(subjects.map((subject) => subject.id));
+    setSelectedSubjectIds((prev) => {
+      const next = prev.filter((id) => currentIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [subjects]);
 
   const groupedUnits = useMemo(() => {
     const map = new Map<string, SubjectRecord[]>();
@@ -524,7 +548,7 @@ export function PersonnelPage() {
           <button
             type="button"
             onClick={() => { setPendingImport([]); setImportHelpOpen(true); }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] hover:border-[#13452A] shadow-xs transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#1D4ED8] bg-[#2563EB] text-white font-label text-[13px] font-semibold hover:bg-[#1D4ED8] hover:border-[#1E40AF] shadow-xs transition-colors whitespace-nowrap"
           >
             <Upload className="w-4 h-4 shrink-0" />
             <span>Nhập Excel</span>
@@ -537,6 +561,16 @@ export function PersonnelPage() {
             <Download className="w-4 h-4 shrink-0" />
             <span>Xuất Excel</span>
           </button>
+          {isAdmin && selectedSubjectIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-error/40 bg-error/10 text-error font-label text-[13px] font-semibold hover:bg-error/15 transition-colors whitespace-nowrap"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Xóa đã chọn ({selectedSubjectIds.length})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={openFilterDrawer}
@@ -571,6 +605,18 @@ export function PersonnelPage() {
           <table className="w-full text-left border-collapse">
             <thead className="bg-surface-container-low/70 border-b border-outline-variant">
               <tr>
+                {isAdmin && (
+                  <th className="w-10 px-3 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả hồ sơ trong kết quả lọc"
+                      title="Chọn tất cả hồ sơ trong kết quả lọc"
+                      checked={allFilteredSelected}
+                      onChange={(event) => toggleSelectAllFiltered(event.target.checked)}
+                      className="h-4 w-4 accent-primary cursor-pointer"
+                    />
+                  </th>
+                )}
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   <button
                     type="button"
@@ -627,7 +673,7 @@ export function PersonnelPage() {
               {groupedUnits.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={isAdmin ? 9 : 8}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
                     Không có đối tượng nào khớp với điều kiện tìm kiếm.
@@ -639,7 +685,7 @@ export function PersonnelPage() {
                   return (
                     <React.Fragment key={unitName}>
                       <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
-                        <td colSpan={8} className="px-4 py-2.5">
+                        <td colSpan={isAdmin ? 9 : 8} className="px-4 py-2.5">
                           <button
                             type="button"
                             onClick={() => toggleUnitCollapse(unitName)}
@@ -673,8 +719,19 @@ export function PersonnelPage() {
                           return (
                             <tr
                               key={p.id}
-                              className="hover:bg-surface-container-low/60 transition-colors duration-100"
+                              className={`transition-colors duration-100 ${selectedSubjectIds.includes(p.id) ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-surface-container-low/60'}`}
                             >
+                              {isAdmin && (
+                                <td className="px-3 py-3.5 text-center">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`Chọn hồ sơ ${p.name}`}
+                                    checked={selectedSubjectIds.includes(p.id)}
+                                    onChange={(event) => toggleSubjectSelection(p.id, event.target.checked)}
+                                    className="h-4 w-4 accent-primary cursor-pointer"
+                                  />
+                                </td>
+                              )}
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1.5">
                                   <span className="font-mono text-[11px] font-semibold text-primary">
@@ -905,6 +962,39 @@ export function PersonnelPage() {
             liệu lịch sử vẫn được giữ nguyên.
           </p>
         )}
+      </Modal>
+
+      {/* Bulk Delete Confirmation Modal */}
+      <Modal
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        title="Xóa các hồ sơ đã chọn?"
+        subtitle="Thao tác này không thể hoàn tác."
+        maxWidthClass="max-w-lg"
+        footer={
+          <>
+            <button type="button" onClick={() => setBulkDeleteOpen(false)} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors">Hủy</button>
+            <button
+              type="button"
+              onClick={async () => {
+                const ids = [...selectedSubjectIds];
+                const result = await deleteSubjects(ids);
+                if (result.ok) {
+                  showToast(`Đã xóa ${ids.length} hồ sơ cùng dữ liệu chấm điểm liên quan.`);
+                  setSelectedSubjectIds([]);
+                  setBulkDeleteOpen(false);
+                }
+              }}
+              className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-semibold hover:opacity-95 shadow-xs transition-all"
+            >Xác nhận xóa {selectedSubjectIds.length} hồ sơ</button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-[13.5px] leading-relaxed text-on-surface-variant">
+          <p>Bạn đang chọn <strong className="text-on-surface">{selectedSubjectIds.length} hồ sơ</strong>.</p>
+          <p>Toàn bộ hồ sơ đã chọn, kết quả chấm điểm và lịch sử điểm gắn với từng hồ sơ sẽ bị xóa. Nhật ký hệ thống ghi nhận từng thao tác xóa vẫn được giữ lại.</p>
+          <p className="text-error font-medium">Không thể khôi phục dữ liệu sau khi xác nhận.</p>
+        </div>
       </Modal>
 
       {/* Permanent Delete Confirmation Modal */}
