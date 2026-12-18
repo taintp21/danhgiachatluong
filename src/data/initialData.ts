@@ -45,6 +45,14 @@ export const MILITARY_RANKS = [
   'Đại úy',
   'Thiếu tá',
   'Trung tá',
+  'Thượng tá',
+  'Thiếu úy CN',
+  'Trung úy CN',
+  'Thượng úy CN',
+  'Đại úy CN',
+  'Thiếu tá CN',
+  'Trung tá CN',
+  'Thượng tá CN',
 ] as const;
 
 export const INITIAL_SUBJECTS: SubjectRecord[] = [];
