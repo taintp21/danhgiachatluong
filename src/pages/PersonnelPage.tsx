@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Layout } from '../components/Layout';
+import { Pagination } from '../components/Pagination';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { INDIVIDUAL_SUBJECT_CODES, MILITARY_RANKS } from '../data/initialData';
@@ -41,7 +42,7 @@ function getMainSubjectCode(p: SubjectRecord): string {
 }
 
 function getDisplayMilitaryCode(p: SubjectRecord): string {
-  return p.militaryCode !== undefined ? p.militaryCode : p.id;
+  return p.militaryCode ?? '';
 }
 
 export function PersonnelPage() {
@@ -64,6 +65,8 @@ export function PersonnelPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortField, setSortField] = useState<'id' | 'name'>('id');
   const [sortAsc, setSortAsc] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [collapsedUnits, setCollapsedUnits] = useState<Record<string, boolean>>({});
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [draftTypeFilter, setDraftTypeFilter] = useState('all');
@@ -174,9 +177,15 @@ export function PersonnelPage() {
       });
   }, [scopedSubjects, search, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  useEffect(() => { setPage(1); }, [search, typeFilter, codeFilter, groupFilter, statusFilter]);
+
   const groupedUnits = useMemo(() => {
     const map = new Map<string, SubjectRecord[]>();
-    filtered.forEach((item) => {
+    pageItems.forEach((item) => {
       const unitName = (item.group || '').trim() || 'Chưa phân đơn vị';
       const bucket = map.get(unitName);
       if (bucket) {
@@ -199,7 +208,7 @@ export function PersonnelPage() {
       unitName,
       items: map.get(unitName) ?? [],
     }));
-  }, [filtered, orgUnits]);
+  }, [pageItems, orgUnits]);
 
   const toggleUnitCollapse = (unitName: string) => {
     setCollapsedUnits((prev) => ({
@@ -223,7 +232,6 @@ export function PersonnelPage() {
       { header: 'Cấp bậc', key: 'level', width: 22 },
       { header: 'Chức vụ', key: 'position', width: 24 },
       { header: 'Đơn vị', key: 'group', width: 24 },
-      { header: 'Ngày tiếp nhận', key: 'joined', width: 16 },
       { header: 'Trạng thái', key: 'status', width: 20 },
       { header: 'Ghi chú', key: 'note', width: 30 },
     ];
@@ -236,7 +244,6 @@ export function PersonnelPage() {
         level: p.type === 'Tập thể' ? '' : p.rank,
         position: p.type === 'Tập thể' ? p.collectiveLead || '' : p.position,
         group: p.group,
-        joined: p.joined,
         status: p.status,
         note: p.note || '',
       });
@@ -278,19 +285,6 @@ export function PersonnelPage() {
         'HSQ-BS': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ (HSQ-BS)': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ': 'HSQ-BS',
         'TT': 'TT', 'TẬP THỂ': 'TT',
       };
-      const parseExcelDate = (cell: ExcelJS.Cell): string => {
-        const value = cell.value;
-        if (value instanceof Date && !Number.isNaN(value.getTime())) {
-          return `${String(value.getDate()).padStart(2, '0')}/${String(value.getMonth()+1).padStart(2, '0')}/${value.getFullYear()}`;
-        }
-        const raw = String(cell.text || '').trim();
-        if (!raw) return '';
-        const m = raw.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/);
-        if (m) return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
-        const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-        if (iso) return `${iso[3].padStart(2,'0')}/${iso[2].padStart(2,'0')}/${iso[1]}`;
-        return '';
-      };
       ws.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
         const cellStr = (idx: number) => String(row.getCell(idx).text || '').trim();
@@ -302,8 +296,7 @@ export function PersonnelPage() {
         const level = cellStr(4);
         const posOrLead = cellStr(5);
         const group = cellStr(6);
-        const joined = parseExcelDate(row.getCell(7));
-        const statusRaw = cellStr(8);
+        const statusRaw = cellStr(7);
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
         const rowErrors: string[] = [];
         if (!type) rowErrors.push('Loại đối tượng phải là Cá nhân hoặc Tập thể');
@@ -312,7 +305,6 @@ export function PersonnelPage() {
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         if (!orgUnits.includes(group)) rowErrors.push('Đơn vị trực thuộc không tồn tại trong hệ thống');
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
-        if (cellStr(7) && !joined) rowErrors.push('Ngày tiếp nhận phải theo định dạng ngày/tháng/năm');
         if (rowErrors.length) { errors.push(`Dòng ${rowNumber}: ${rowErrors.join('; ')}`); return; }
         preview.push({
           id: `${subjectCode}-IMP-${Date.now()}-${rowNumber}`,
@@ -320,7 +312,7 @@ export function PersonnelPage() {
           rank: type === 'Cá nhân' ? level : '', orgLevel: '',
           position: type === 'Cá nhân' ? posOrLead || '—' : '—',
           collectiveLead: type === 'Tập thể' ? posOrLead : '',
-          group, joined, status, note: cellStr(9),
+          group, joined: '', status, note: cellStr(8),
           changes: [],
         });
       });
@@ -617,7 +609,6 @@ export function PersonnelPage() {
                   Đơn vị
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
-                  Ngày tiếp nhận
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Trạng thái
@@ -631,7 +622,7 @@ export function PersonnelPage() {
               {groupedUnits.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={8}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
                     Không có đối tượng nào khớp với điều kiện tìm kiếm.
@@ -716,7 +707,6 @@ export function PersonnelPage() {
                                 {p.group}
                               </td>
                               <td className="px-4 py-3.5 font-mono text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
-                                {p.joined}
                               </td>
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <span
@@ -761,6 +751,7 @@ export function PersonnelPage() {
         </div>
 
         {filtered.length > 0 && (
+          <Pagination currentPage={safePage} totalPages={totalPages} totalItems={filtered.length} pageSize={pageSize} onPageChange={setPage} itemLabel="quân nhân" />
           <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-low/40 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-body text-on-surface-variant">
             <span>
               Đã gom theo{' '}
@@ -934,17 +925,16 @@ export function PersonnelPage() {
                   ['D','Cấp bậc',`Cấp bậc cá nhân: ${MILITARY_RANKS.join(', ')}`],
                   ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
                   ['F','Đơn vị',orgUnits.join('; ')],
-                  ['G','Ngày tiếp nhận','Ngày/tháng/năm (ví dụ: 01/12/2026)'],
-                  ['H','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
-                  ['I','Ghi chú','Nội dung tự do, có thể để trống'],
+                  ['G','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
+                  ['H','Ghi chú','Nội dung tự do, có thể để trống'],
                 ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}</td>)}</tr>)}
               </tbody>
             </table>
           </div>
-          <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Đơn vị trực thuộc phải trùng tên một đơn vị đang có trong hệ thống. Ngày tiếp nhận nhập theo ngày/tháng/năm. Các dòng không hợp lệ sẽ được bỏ qua khi xem trước.</p>
+          <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Đơn vị trực thuộc phải trùng tên một đơn vị đang có trong hệ thống. Các dòng không hợp lệ sẽ được bỏ qua khi xem trước.</p>
           <div className="space-y-2">
             <h3 className="text-[13px] font-semibold">Ví dụ một dòng dữ liệu trong Excel</h3>
-            <div className="overflow-x-auto rounded-lg border border-outline-variant"><table className="w-full min-w-[900px] text-[11px] text-left"><thead className="bg-surface-container"><tr>{['Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Ngày tiếp nhận','Trạng thái','Ghi chú'].map((v)=><th key={v} className="px-2 py-2 whitespace-nowrap">{v}</th>)}</tr></thead><tbody><tr>{['Cá nhân','Sĩ quan (SQ)','Nguyễn Văn A','Đại úy','Trung đội trưởng',orgUnits[0] || '','01/12/2026','Đang hoạt động',''].map((v,i)=><td key={i} className="px-2 py-2 border-t border-outline-variant">{v || '—'}</td>)}</tr></tbody></table></div>
+            <div className="overflow-x-auto rounded-lg border border-outline-variant"><table className="w-full min-w-[900px] text-[11px] text-left"><thead className="bg-surface-container"><tr>{['Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú'].map((v)=><th key={v} className="px-2 py-2 whitespace-nowrap">{v}</th>)}</tr></thead><tbody><tr>{['Cá nhân','Sĩ quan (SQ)','Nguyễn Văn A','Đại úy','Trung đội trưởng',orgUnits[0] || '','Đang hoạt động',''].map((v,i)=><td key={i} className="px-2 py-2 border-t border-outline-variant">{v || '—'}</td>)}</tr></tbody></table></div>
           </div>
           {pendingImport.length > 0 && <div className="space-y-2">
             <div className="flex items-center justify-between"><h3 className="text-[13px] font-semibold">Xem trước dữ liệu đọc được</h3><span className="text-[12px] text-primary font-semibold">{pendingImport.length} dòng hợp lệ</span></div>
