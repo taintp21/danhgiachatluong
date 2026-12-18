@@ -420,8 +420,20 @@ export function Layout({
             <div className="min-w-0 flex items-baseline gap-2.5">
               <h1 className="font-headline text-[15px] sm:text-[17px] leading-6 tracking-tight flex items-center gap-1.5 min-w-0">
                 {(() => {
-                  const isDirectDashboardPage =
-                    currentRoute !== 'dashboard' && currentRoute !== 'login' && previousRoute === 'dashboard';
+                  // These routes are the first-level pages opened from the dashboard.
+                  // Use route identity rather than previousRoute: navigation history can
+                  // be cleared or changed independently of the page's navigation depth.
+                  const firstLevelRoutes: RouteId[] = [
+                    'personnel',
+                    'scoring',
+                    'classification',
+                    'criteria',
+                    'users',
+                    'system-log',
+                    'settings',
+                    'profile',
+                  ];
+                  const isDirectDashboardPage = firstLevelRoutes.includes(currentRoute);
 
                   return (
                     <>
