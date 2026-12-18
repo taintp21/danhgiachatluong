@@ -431,7 +431,7 @@ export function Layout({
                 >
                   <Home className="w-4 h-4" />
                 </button>
-                {currentRoute !== 'dashboard' && previousRoute !== null && (
+                {currentRoute !== 'dashboard' && currentRoute !== 'login' && (
                   <button
                     type="button"
                     onClick={() => goBack('dashboard')}
