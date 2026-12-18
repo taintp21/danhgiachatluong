@@ -279,11 +279,14 @@ export async function apiUpsertScore(
 }
 
 export async function apiCreateSubject(
-  subject: SubjectRecord,
+  subject: Omit<SubjectRecord, 'id'>,
   systemLog?: SystemLogEntry,
-): Promise<void> {
-  const res = await apiFetch<{ ok: boolean; version: number }>('/api/subjects', { method: 'POST', body: JSON.stringify({ subject, systemLog, expectedVersion: subject.version ?? 0 }) });
-  subject.version = res.version;
+): Promise<SubjectRecord> {
+  const res = await apiFetch<{ ok: boolean; subject: SubjectRecord }>('/api/subjects', {
+    method: 'POST',
+    body: JSON.stringify({ subject, systemLog }),
+  });
+  return res.subject;
 }
 
 export async function apiUpdateSubject(
