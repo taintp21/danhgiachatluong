@@ -740,7 +740,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       return INITIAL_THRESHOLDS;
     }
     if (persisted.khtGrayApplied) {
-      return persisted.thresholds;
+      return {
+        individual: persisted.thresholds.individual,
+        collective: persisted.thresholds.individual,
+      };
     }
     const migrateRule = (rule: ThresholdConfig['individual']): ThresholdConfig['individual'] => ({
       ...rule,
