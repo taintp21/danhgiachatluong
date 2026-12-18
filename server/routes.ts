@@ -21,6 +21,7 @@ import {
   upsertCriterionDb,
   upsertScoreDb,
   upsertSubjectDb,
+  createSubjectDb,
   upsertUserDb,
   verifyPassword,
   verifyToken,
@@ -294,16 +295,15 @@ export function createApiRouter(): Router {
   });
 
   router.post('/subjects', requireAuth, (req, res) => {
-    const { subject, systemLog, expectedVersion } = (req.body ?? {}) as {
-      subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
+    const { subject, systemLog } = (req.body ?? {}) as {
+      subject?: Omit<SubjectRecord, 'id'>; systemLog?: SystemLogEntry;
     };
-    if (!subject?.id || !subject.name) {
+    if (!subject?.name) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin đối tượng.' });
       return;
     }
-    if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;
-    const version = upsertSubjectDb(subject, systemLog);
-    res.json({ ok: true, subject: { ...subject, version }, version });
+    const createdSubject = createSubjectDb(subject, systemLog);
+    res.json({ ok: true, subject: createdSubject, version: createdSubject.version });
   });
 
   router.put('/subjects/:id', requireAuth, (req, res) => {
