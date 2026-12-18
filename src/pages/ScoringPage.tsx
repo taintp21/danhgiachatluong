@@ -492,7 +492,7 @@ export function ScoringPage() {
   } | null>(null);
 
   const openInlineAdd = (mode: 'bonus' | 'penalty') => {
-    if (!isAdmin) return;
+    if (!canManageCriteria) return;
     setEditingPreset(null);
     if (addingCategory === mode) {
       setAddingCategory(null);
@@ -507,7 +507,7 @@ export function ScoringPage() {
   };
 
   const handleSaveNewEventCriterion = (mode: 'bonus' | 'penalty') => {
-    if (!isAdmin) {
+    if (!canManageCriteria) {
       showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm mục mới.', 'error');
       return;
     }
@@ -546,7 +546,7 @@ export function ScoringPage() {
   };
 
   const openInlineEdit = (mode: 'bonus' | 'penalty', preset: EventPresetOption) => {
-    if (!isAdmin) return;
+    if (!canManageCriteria) return;
     setAddingCategory(null);
     setEditingPreset({ mode, preset });
     setEditCritCode(preset.code);
@@ -555,7 +555,7 @@ export function ScoringPage() {
   };
 
   const handleSaveEditEventCriterion = () => {
-    if (!isAdmin || !editingPreset) return;
+    if (!canManageCriteria || !editingPreset) return;
     const { mode, preset } = editingPreset;
     const cleanName = editCritName.trim();
     if (!cleanName) {
@@ -603,7 +603,7 @@ export function ScoringPage() {
   };
 
   const handleConfirmDeletePreset = () => {
-    if (!isAdmin || !deletingPreset) return;
+    if (!canManageCriteria || !deletingPreset) return;
     const { mode, preset } = deletingPreset;
     deleteCriterion(preset.id);
     setEvents((prev) =>
@@ -1382,7 +1382,7 @@ export function ScoringPage() {
                                     />
                                   </div>
                                 )}
-                                {isAdmin && (
+                                {canManageCriteria && (
                                   <div className="flex items-center gap-0.5">
                                     <button
                                       type="button"
@@ -1437,7 +1437,7 @@ export function ScoringPage() {
                       </>
                     )}
 
-                    {isAdmin && addingCategory === 'bonus' && (
+                    {canManageCriteria && addingCategory === 'bonus' && (
                       <div className="mt-2 p-3 rounded border border-success/40 bg-surface-container-lowest flex flex-col gap-2.5">
                         <div className="grid grid-cols-3 gap-2">
                           <div>
@@ -1500,7 +1500,7 @@ export function ScoringPage() {
                   </div>
                 </div>
 
-                {isAdmin && (
+                {canManageCriteria && (
                   <div className="px-3 py-2.5 border-t border-outline-variant bg-surface-container-low/50">
                     <button
                       type="button"
@@ -1662,7 +1662,7 @@ export function ScoringPage() {
                                     />
                                   </div>
                                 )}
-                                {isAdmin && (
+                                {canManageCriteria && (
                                   <div className="flex items-center gap-0.5">
                                     <button
                                       type="button"
@@ -1717,7 +1717,7 @@ export function ScoringPage() {
                       </>
                     )}
 
-                    {isAdmin && addingCategory === 'penalty' && (
+                    {canManageCriteria && addingCategory === 'penalty' && (
                       <div className="mt-2 p-3 rounded border border-error/40 bg-surface-container-lowest flex flex-col gap-2.5">
                         <div className="grid grid-cols-3 gap-2">
                           <div>
@@ -1780,7 +1780,7 @@ export function ScoringPage() {
                   </div>
                 </div>
 
-                {isAdmin && (
+                {canManageCriteria && (
                   <div className="px-3 py-2.5 border-t border-outline-variant bg-surface-container-low/50">
                     <button
                       type="button"
