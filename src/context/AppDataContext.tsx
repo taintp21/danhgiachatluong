@@ -1527,7 +1527,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       subjectId: string;
       period: string;
       criteria: CriteriaScoreBreakdown;
-      selfCriteria?: CriteriaScoreBreakdown;
       criterionNotes?: Record<string, string>;
       article14Violation?: boolean;
       article14Items?: string[];
@@ -1571,7 +1570,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         subjectId: payload.subjectId,
         period: payload.period,
         criteria: payload.criteria,
-        selfCriteria: payload.selfCriteria,
         criterionNotes: formattedNotes,
         article14Violation: payload.article14Violation,
         article14Items: payload.article14Items,
