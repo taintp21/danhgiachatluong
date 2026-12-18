@@ -12,6 +12,7 @@ import {
   Download,
   Filter,
   FileEdit,
+  Pencil,
   Search,
   Upload,
   User,
@@ -186,6 +187,9 @@ export function PersonnelPage() {
       });
   }, [scopedSubjects, search, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
 
+  const selectedSubjectsForDelete = selectedSubjectIds
+    .map((id) => subjects.find((subject) => subject.id === id))
+    .filter((subject): subject is SubjectRecord => Boolean(subject));
   const allFilteredSelected = filtered.length > 0 && filtered.every((subject) => selectedSubjectIds.includes(subject.id));
   const toggleSelectAllFiltered = (checked: boolean) => {
     const filteredIds = new Set(filtered.map((subject) => subject.id));
@@ -779,12 +783,12 @@ export function PersonnelPage() {
                                 </span>
                               </td>
                               <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                <div className="inline-flex items-center gap-3">
+                                <div className="inline-flex items-center justify-end gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => navigate('scoring', { subjectId: p.id })}
                                     disabled={isArchived}
-                                    className="inline-flex items-center gap-1 font-label text-[12px] font-medium text-primary hover:underline disabled:opacity-40 disabled:pointer-events-none"
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1.5 font-label text-[11px] font-semibold text-primary hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:pointer-events-none"
                                     title="Chấm điểm thi đua cho đối tượng này"
                                   >
                                     <FileEdit className="w-3.5 h-3.5" />
@@ -793,11 +797,19 @@ export function PersonnelPage() {
                                   <button
                                     type="button"
                                     onClick={() => openEdit(p)}
-                                    className="font-label text-[12px] font-medium text-on-surface hover:text-primary"
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 font-label text-[11px] font-semibold text-amber-700 hover:bg-amber-500/15 dark:text-amber-400 transition-colors"
+                                    title="Sửa hồ sơ quân nhân"
                                   >
+                                    <Pencil className="w-3.5 h-3.5" />
                                     Sửa
-                                  </button>                                  {isAdmin && (
-                                    <button type="button" onClick={() => setDeleteTarget(p)} className="inline-flex items-center gap-1 font-label text-[12px] font-medium text-error hover:underline" title="Xóa hồ sơ và dữ liệu chấm điểm liên quan">
+                                  </button>
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeleteTarget(p)}
+                                      className="inline-flex items-center gap-1.5 rounded-md border border-error/20 bg-error/10 px-2.5 py-1.5 font-label text-[11px] font-semibold text-error hover:bg-error/15 transition-colors"
+                                      title="Xóa hồ sơ và dữ liệu chấm điểm liên quan"
+                                    >
                                       <Trash2 className="w-3.5 h-3.5" />
                                       Xóa
                                     </button>
@@ -991,8 +1003,21 @@ export function PersonnelPage() {
         }
       >
         <div className="space-y-3 text-[13.5px] leading-relaxed text-on-surface-variant">
-          <p>Bạn đang chọn <strong className="text-on-surface">{selectedSubjectIds.length} hồ sơ</strong>.</p>
-          <p>Toàn bộ hồ sơ đã chọn, kết quả chấm điểm và lịch sử điểm gắn với từng hồ sơ sẽ bị xóa. Nhật ký hệ thống ghi nhận từng thao tác xóa vẫn được giữ lại.</p>
+          <p>Bạn đang chọn <strong className="text-on-surface">{selectedSubjectsForDelete.length} hồ sơ</strong> sau đây:</p>
+          <div className="max-h-56 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low/50 divide-y divide-outline-variant/70">
+            {selectedSubjectsForDelete.map((subject, index) => (
+              <div key={subject.id} className="flex items-start gap-3 px-3 py-2.5">
+                <span className="mt-0.5 w-6 shrink-0 text-right font-mono text-[11px] text-on-surface-variant">{index + 1}.</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-on-surface">{subject.name}</p>
+                  <p className="mt-0.5 text-[11px] text-on-surface-variant">
+                    {[subject.rank, subject.position, subject.group].filter(Boolean).join(' · ') || 'Chưa có thông tin bổ sung'}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p>Toàn bộ hồ sơ trong danh sách, kết quả chấm điểm và lịch sử điểm gắn với từng hồ sơ sẽ bị xóa. Nhật ký hệ thống ghi nhận từng thao tác xóa vẫn được giữ lại.</p>
           <p className="text-error font-medium">Không thể khôi phục dữ liệu sau khi xác nhận.</p>
         </div>
       </Modal>
