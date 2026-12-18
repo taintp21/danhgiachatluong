@@ -213,14 +213,6 @@ export function PersonnelPage() {
     });
   }, [subjects]);
 
-  useEffect(() => {
-    const currentIds = new Set(subjects.map((subject) => subject.id));
-    setSelectedSubjectIds((prev) => {
-      const next = prev.filter((id) => currentIds.has(id));
-      return next.length === prev.length ? prev : next;
-    });
-  }, [subjects]);
-
   const groupedUnits = useMemo(() => {
     const map = new Map<string, SubjectRecord[]>();
     pageItems.forEach((item) => {
