@@ -170,6 +170,7 @@
 .startup-spinner::before {
   inset: 0;
   animation: startup-spinner-rotation 0.9s linear infinite;
+  animation-delay: var(--startup-outer-delay, 0s);
 }
 
 .startup-spinner::after {
@@ -185,6 +186,7 @@
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
   animation: startup-spinner-rotation 1.25s linear infinite reverse;
+  animation-delay: var(--startup-inner-delay, 0s);
 }
 
 @keyframes startup-spinner-rotation {
