@@ -11,8 +11,8 @@ import {
   getScoreVersion,
   markAllNotificationsReadDb,
   readFullState,
-  readLoginTitleDb,
-  saveLoginTitleDb,
+  readLoginSettingsDb,
+  saveLoginSettingsDb,
   readOrgUnits,
   readUsers,
   renameOrgUnitDb,
@@ -163,18 +163,20 @@ export function createApiRouter(): Router {
     res.json({ ok: true, orgUnits: readOrgUnits() });
   });
 
-  router.get('/public/login-title', (_req, res) => {
-    res.json({ ok: true, title: readLoginTitleDb() });
+  router.get('/public/login-settings', (_req, res) => {
+    res.json({ ok: true, ...readLoginSettingsDb() });
   });
 
-  router.put('/login-title', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.put('/login-settings', requireAuth, (req: AuthenticatedRequest, res) => {
     const user = readUsers(false).find((item) => item.id === req.auth?.userId);
     const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
     if (!isAdmin) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thay đổi tiêu đề đăng nhập.' });
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thay đổi giao diện đăng nhập.' });
       return;
     }
-    const title = String((req.body as { title?: unknown } | undefined)?.title ?? '').trim();
+    const payload = (req.body ?? {}) as { title?: unknown; background?: unknown };
+    const title = String(payload.title ?? '').trim();
+    const background = String(payload.background ?? '');
     if (!title) {
       res.status(400).json({ ok: false, error: 'Tiêu đề đăng nhập không được để trống.' });
       return;
@@ -183,8 +185,12 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Tiêu đề không được vượt quá 120 ký tự.' });
       return;
     }
-    saveLoginTitleDb(title);
-    res.json({ ok: true, title });
+    try {
+      saveLoginSettingsDb(title, background);
+      res.json({ ok: true, ...readLoginSettingsDb() });
+    } catch (error) {
+      res.status(400).json({ ok: false, error: error instanceof Error ? error.message : 'Không thể lưu giao diện đăng nhập.' });
+    }
   });
 
   router.post('/auth/login', async (req, res) => {
