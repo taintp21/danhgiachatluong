@@ -80,6 +80,8 @@ export function PersonnelPage() {
   const [draftStatusFilter, setDraftStatusFilter] = useState('all');
   const [importHelpOpen, setImportHelpOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<SubjectRecord[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importRows, setImportRows] = useState<Array<{ rowNumber: number; cells: string[]; errors: string[] }>>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -320,7 +322,7 @@ export function PersonnelPage() {
         return;
       }
       const preview: SubjectRecord[] = [];
-      const errors: string[] = [];
+      const rows: Array<{ rowNumber: number; cells: string[]; errors: string[] }> = [];
       const allowedTypes = ['Cá nhân', 'Tập thể'];
       const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
       const codeMap: Record<string, string> = {
@@ -331,16 +333,12 @@ export function PersonnelPage() {
       };
       ws.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
-        const cellStr = (idx: number) => String(row.getCell(idx).text || '').trim();
-        const typeRaw = cellStr(1);
+        const cells = Array.from({ length: 8 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
+        if (cells.every((value) => !value)) return;
+        const [typeRaw, codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
         const type = allowedTypes.includes(typeRaw) ? typeRaw as SubjectType : null;
-        const codeRaw = cellStr(2).toLocaleUpperCase('vi-VN');
+        const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
         const subjectCode = codeMap[codeRaw] || '';
-        const name = cellStr(3);
-        const level = cellStr(4);
-        const posOrLead = cellStr(5);
-        const group = cellStr(6);
-        const statusRaw = cellStr(7);
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
         const rowErrors: string[] = [];
         if (!type) rowErrors.push('Loại đối tượng phải là Cá nhân hoặc Tập thể');
@@ -349,23 +347,25 @@ export function PersonnelPage() {
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         if (!orgUnits.includes(group)) rowErrors.push('Đơn vị trực thuộc không tồn tại trong hệ thống');
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
-        if (rowErrors.length) { errors.push(`Dòng ${rowNumber}: ${rowErrors.join('; ')}`); return; }
+        rows.push({ rowNumber, cells, errors: rowErrors });
+        if (rowErrors.length) return;
         preview.push({
           id: `${subjectCode}-IMP-${Date.now()}-${rowNumber}`,
           subjectCode, militaryCode: '', type: type!, name,
           rank: type === 'Cá nhân' ? level : '', orgLevel: '',
           position: type === 'Cá nhân' ? posOrLead || '—' : '—',
           collectiveLead: type === 'Tập thể' ? posOrLead : '',
-          group, joined: '', status, note: cellStr(8),
+          group, joined: '', status, note,
           changes: [],
         });
       });
-      if (errors.length) showToast(`Có ${errors.length} dòng không đúng danh mục; các dòng lỗi đã bị bỏ qua. ${errors.slice(0,2).join(' | ')}`, 'error');
-      if (preview.length === 0) {
-        showToast('Không có dòng hợp lệ. Kiểm tra lại các trường giới hạn dữ liệu trong hướng dẫn Excel.', 'error');
-        return;
-      }
+      setImportFileName(file.name);
+      setImportRows(rows);
       setPendingImport(preview);
+      setImportHelpOpen(true);
+      const errorCount = rows.filter((row) => row.errors.length > 0).length;
+      if (errorCount) showToast(`Đã đọc ${rows.length} dòng: ${preview.length} hợp lệ, ${errorCount} dòng lỗi. Xem chi tiết trong bảng xem trước.`, 'error');
+      else if (!preview.length) showToast('File không có dòng dữ liệu để nhập.', 'error');
     } catch {
       showToast('Không thể đọc file Excel. Vui lòng kiểm tra đúng định dạng .xlsx.', 'error');
     }
@@ -379,6 +379,8 @@ export function PersonnelPage() {
     });
     showToast(imported ? `Đã nhập ${imported} đối tượng từ file Excel.` : 'Không có dòng hợp lệ nào được nhập từ file Excel.', imported ? 'success' : 'error');
     setPendingImport([]);
+    setImportRows([]);
+    setImportFileName('');
     setImportHelpOpen(false);
   };
 
@@ -1056,51 +1058,73 @@ export function PersonnelPage() {
         )}
       </Modal>
 
-      {/* Right Slide-Over Filter Drawer */}
+      {/* Excel import guide and preview */}
       <Modal
         open={importHelpOpen}
-        onClose={() => { setImportHelpOpen(false); setPendingImport([]); }}
-        title="Hướng dẫn và xem trước file Excel"
-        subtitle="File .xlsx cần có đúng thứ tự cột như mẫu dưới đây. Dòng đầu tiên là tiêu đề."
-        maxWidthClass="max-w-4xl"
+        onClose={() => { setImportHelpOpen(false); setPendingImport([]); setImportRows([]); setImportFileName(''); }}
+        title={importRows.length ? 'Xem trước dữ liệu Excel' : 'Hướng dẫn nhập file Excel'}
+        subtitle={importRows.length ? importFileName : 'File .xlsx cần có đúng thứ tự cột như mẫu dưới đây. Dòng đầu tiên là tiêu đề.'}
+        maxWidthClass="max-w-5xl"
         footer={
           <>
             <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-[13px] font-medium hover:bg-surface-container-low">
-              Chọn file Excel
+              {importRows.length ? 'Thay file Excel' : 'Chọn file Excel'}
             </button>
             {pendingImport.length > 0 && <button type="button" onClick={confirmImportExcel} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-[13px] font-semibold">Xác nhận nhập {pendingImport.length} dòng</button>}
           </>
         }
       >
-        <div className="space-y-4">
-          <div className="overflow-x-auto rounded-lg border border-outline-variant">
-            <table className="w-full text-left text-[12px] min-w-[760px]">
-              <thead className="bg-surface-container text-on-surface-variant"><tr>{['Cột','Tên trường','Giới hạn dữ liệu'].map((v) => <th key={v} className="px-3 py-2 font-semibold">{v}</th>)}</tr></thead>
-              <tbody className="divide-y divide-outline-variant">
-                {[
-                  ['A','Loại đối tượng','Cá nhân; Tập thể'],
-                  ['B','Đối tượng','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN); Hạ sĩ quan - Binh sĩ (HSQ-BS); Tập thể (TT)'],
-                  ['C','Họ và tên','Nhập họ tên đầy đủ'],
-                  ['D','Cấp bậc',`Cấp bậc cá nhân: ${MILITARY_RANKS.join(', ')}`],
-                  ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
-                  ['F','Đơn vị',orgUnits.join('; ')],
-                  ['G','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
-                  ['H','Ghi chú','Nội dung tự do, có thể để trống'],
-                ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}</td>)}</tr>)}
-              </tbody>
-            </table>
+        {importRows.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <span className="text-on-surface-variant">Đã đọc {importRows.length} dòng dữ liệu từ Excel</span>
+              <div className="flex items-center gap-3">
+                <span className="font-semibold text-success">{pendingImport.length} hợp lệ</span>
+                <span className="font-semibold text-error">{importRows.filter((row) => row.errors.length > 0).length} lỗi</span>
+              </div>
+            </div>
+            <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
+              <table className="w-full min-w-[1050px] text-left text-[12px]">
+                <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
+                  <tr>{['Dòng Excel','Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {importRows.map((row) => (
+                    <tr key={row.rowNumber} className={row.errors.length ? 'bg-error/5' : ''}>
+                      <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
+                      {row.cells.slice(0, 7).map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{cell || '—'}</td>)}
+                      <td className="px-3 py-2 min-w-[220px]">
+                        {row.errors.length ? <span className="text-error">{row.errors.join('; ')}</span> : <span className="text-success">Hợp lệ</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[11px] text-on-surface-variant">Số dòng hiển thị là số dòng thực tế trong Excel, bao gồm dòng tiêu đề. Các dòng lỗi được giữ lại để đối chiếu nhưng sẽ không được nhập.</p>
           </div>
-          <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Đơn vị trực thuộc phải trùng tên một đơn vị đang có trong hệ thống. Các dòng không hợp lệ sẽ được bỏ qua khi xem trước.</p>
-          <div className="space-y-2">
-            <h3 className="text-[13px] font-semibold">Ví dụ một dòng dữ liệu trong Excel</h3>
-            <div className="overflow-x-auto rounded-lg border border-outline-variant"><table className="w-full min-w-[900px] text-[11px] text-left"><thead className="bg-surface-container"><tr>{['Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú'].map((v)=><th key={v} className="px-2 py-2 whitespace-nowrap">{v}</th>)}</tr></thead><tbody><tr>{['Cá nhân','Sĩ quan (SQ)','Nguyễn Văn A','Đại úy','Trung đội trưởng',orgUnits[0] || '','Đang hoạt động',''].map((v,i)=><td key={i} className="px-2 py-2 border-t border-outline-variant">{v || '—'}</td>)}</tr></tbody></table></div>
+        ) : (
+          <div className="space-y-4">
+            <div className="overflow-x-auto rounded-lg border border-outline-variant">
+              <table className="w-full text-left text-[12px] min-w-[760px]">
+                <thead className="bg-surface-container text-on-surface-variant"><tr>{['Cột','Tên trường','Giới hạn dữ liệu'].map((v) => <th key={v} className="px-3 py-2 font-semibold">{v}</th>)}</tr></thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {[
+                    ['A','Loại đối tượng','Cá nhân; Tập thể'],
+                    ['B','Đối tượng','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN); Hạ sĩ quan - Binh sĩ (HSQ-BS); Tập thể (TT)'],
+                    ['C','Họ và tên','Nhập họ tên đầy đủ'],
+                    ['D','Cấp bậc',`Cấp bậc cá nhân: ${MILITARY_RANKS.join(', ')}`],
+                    ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
+                    ['F','Đơn vị',orgUnits.join('; ')],
+                    ['G','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
+                    ['H','Ghi chú','Nội dung tự do, có thể để trống'],
+                  ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}</td>)}</tr>)}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Đơn vị trực thuộc phải trùng tên một đơn vị đang có trong hệ thống.</p>
           </div>
-          {pendingImport.length > 0 && <div className="space-y-2">
-            <div className="flex items-center justify-between"><h3 className="text-[13px] font-semibold">Xem trước dữ liệu đọc được</h3><span className="text-[12px] text-primary font-semibold">{pendingImport.length} dòng hợp lệ</span></div>
-            <div className="overflow-x-auto rounded-lg border border-outline-variant"><table className="w-full min-w-[620px] text-[12px] text-left"><thead className="bg-surface-container"><tr>{['Loại','Tên','Cấp bậc','Chức vụ','Đơn vị'].map((v)=><th key={v} className="px-3 py-2">{v}</th>)}</tr></thead><tbody className="divide-y divide-outline-variant">{pendingImport.slice(0,8).map((item)=><tr key={item.id}><td className="px-3 py-2">{item.type}</td><td className="px-3 py-2">{item.name}</td><td className="px-3 py-2">{item.rank || '—'}</td><td className="px-3 py-2">{item.position}</td><td className="px-3 py-2">{item.group}</td></tr>)}</tbody></table></div>
-            {pendingImport.length > 8 && <p className="text-[11px] text-on-surface-variant">Đang hiển thị 8/{pendingImport.length} dòng đầu tiên.</p>}
-          </div>}
-        </div>
+        )}
       </Modal>
 
       <AnimatePresence>
