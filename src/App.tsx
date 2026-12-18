@@ -47,8 +47,19 @@ function AppRouterView() {
     try {
       const login = localStorage.getItem('td_login_background');
       const app = localStorage.getItem('td_app_background');
+      const appColor = localStorage.getItem('td_app_background_color') || '#F8FAFC';
+      const appMode = localStorage.getItem('td_app_background_mode') || 'image';
+      const color = appColor.replace('#', '');
+      const channels = /^[0-9a-fA-F]{6}$/.test(color)
+        ? [0, 2, 4].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255)
+        : [0.97, 0.98, 0.99];
+      const luminance = channels
+        .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
       document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'none');
-      document.documentElement.style.setProperty('--td-app-background', app ? 'url("' + app + '")' : 'none');
+      document.documentElement.style.setProperty('--td-app-background', appMode === 'image' && app ? 'url("' + app + '")' : 'none');
+      document.documentElement.style.setProperty('--td-app-background-color', appMode === 'color' ? appColor : 'var(--color-surface)');
+      document.documentElement.style.setProperty('--td-app-background-text', appMode === 'color' ? (luminance > 0.179 ? '#0F172A' : '#F8FAFC') : 'var(--color-on-surface)');
     } catch { /* Background customization is optional when storage is unavailable. */ }
   }, []);
 
