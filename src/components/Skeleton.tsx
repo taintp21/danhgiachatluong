@@ -57,7 +57,25 @@ function Toolbar({ fields = 3, action = true }: { fields?: number; action?: bool
   );
 }
 
-function DataTable({ rows = 6, columns = 6, toolbar = false }: { rows?: number; columns?: number; toolbar?: boolean }) {
+function DataTable({
+  rows = 6,
+  columns = 6,
+  toolbar = false,
+  columnWidths,
+  minWidth = '0',
+  rowHeight = 'min-h-[56px]',
+  footer = true,
+}: {
+  rows?: number;
+  columns?: number;
+  toolbar?: boolean;
+  columnWidths?: string[];
+  minWidth?: string;
+  rowHeight?: string;
+  footer?: boolean;
+}) {
+  const gridColumns = columnWidths?.join(' ') ?? `repeat(${columns}, minmax(0, 1fr))`;
+
   return (
     <Panel className="p-0 overflow-hidden">
       {toolbar && (
@@ -69,24 +87,53 @@ function DataTable({ rows = 6, columns = 6, toolbar = false }: { rows?: number; 
           <SkeletonBlock className="h-9 w-28" />
         </div>
       )}
-      <div className="overflow-hidden">
-        <div className="grid gap-4 px-4 sm:px-5 py-3 bg-surface-container-low/60 border-b border-outline-variant" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {Array.from({ length: columns }, (_, i) => <SkeletonBlock key={i} className="h-4 w-full max-w-28" />)}
-        </div>
-        <div className="divide-y divide-outline-variant">
-          {Array.from({ length: rows }, (_, row) => (
-            <div key={row} className="grid gap-4 items-center px-4 sm:px-5 py-4" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-              {Array.from({ length: columns }, (_, col) => (
-                <SkeletonBlock key={col} className={col === 0 ? 'h-4 w-4/5' : col === columns - 1 ? 'h-4 w-2/3 ml-auto' : 'h-4 w-full max-w-32'} />
-              ))}
-            </div>
-          ))}
+      <div className="overflow-x-auto">
+        <div className="min-w-full" style={{ minWidth }}>
+          <div
+            className="grid items-center gap-4 px-4 sm:px-5 py-3 bg-surface-container-low/60 border-b border-outline-variant"
+            style={{ gridTemplateColumns: gridColumns }}
+          >
+            {Array.from({ length: columns }, (_, i) => (
+              <SkeletonBlock key={i} className={i === 0 ? 'h-3.5 w-4/5' : 'h-3.5 w-full max-w-28'} />
+            ))}
+          </div>
+          <div className="divide-y divide-outline-variant">
+            {Array.from({ length: rows }, (_, row) => (
+              <div
+                key={row}
+                className={`grid items-center gap-4 px-4 sm:px-5 py-3 ${rowHeight}`}
+                style={{ gridTemplateColumns: gridColumns }}
+              >
+                {Array.from({ length: columns }, (_, col) => (
+                  <div key={col} className="min-w-0 flex items-center">
+                    <SkeletonBlock
+                      className={
+                        col === 0
+                          ? 'h-4 w-[82%]'
+                          : col === columns - 1
+                            ? 'h-4 w-2/3 ml-auto'
+                            : col === 1
+                              ? 'h-4 w-[72%]'
+                              : 'h-4 w-[88%] max-w-40'
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-      <div className="px-4 sm:px-5 py-3 border-t border-outline-variant flex justify-between items-center">
-        <SkeletonBlock className="h-3.5 w-32" />
-        <div className="flex gap-2"><SkeletonBlock className="h-8 w-8" /><SkeletonBlock className="h-8 w-8" /><SkeletonBlock className="h-8 w-8" /></div>
-      </div>
+      {footer && (
+        <div className="px-4 sm:px-5 py-3 border-t border-outline-variant flex justify-between items-center gap-3">
+          <SkeletonBlock className="h-3.5 w-36 max-w-[45%]" />
+          <div className="flex gap-2">
+            <SkeletonBlock className="h-8 w-8" />
+            <SkeletonBlock className="h-8 w-8" />
+            <SkeletonBlock className="h-8 w-8" />
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -187,10 +234,10 @@ export function PageSkeleton({ route }: { route: RouteId }) {
       content = <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">{Array.from({ length: 5 }, (_, i) => <Panel key={i} className="p-4 sm:p-5 min-h-[190px] flex flex-col justify-between"><div className="flex justify-between"><SkeletonBlock className="h-9 w-9" /><SkeletonBlock className="h-4 w-4" /></div><div className="space-y-2"><SkeletonBlock className="h-4 w-40 max-w-full" /><SkeletonBlock className="h-3.5 w-full" /><SkeletonBlock className="h-3.5 w-4/5" /></div><SkeletonBlock className="h-3.5 w-36 max-w-full" /></Panel>)}</div>;
       break;
     case 'personnel':
-      content = <><MetricGrid count={3} className="grid grid-cols-1 sm:grid-cols-3 gap-4" /><Toolbar fields={3} /><DataTable rows={7} columns={8} /></>;
+      content = <><MetricGrid count={3} className="grid grid-cols-1 sm:grid-cols-3 gap-4" /><Panel><div className="flex flex-col lg:flex-row gap-3 items-end"><div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full"><SkeletonBlock className="h-10 w-full" /><SkeletonBlock className="h-10 w-full" /><SkeletonBlock className="h-10 w-full" /></div><SkeletonBlock className="h-10 w-32 shrink-0" /></div></Panel><DataTable rows={10} columns={8} minWidth="980px" columnWidths={['1.15fr','1fr','1.1fr','1.1fr','1.1fr','1fr','0.9fr','0.8fr']} rowHeight="min-h-[60px]" /></>;
       break;
     case 'subjects':
-      content = <><Toolbar fields={4} /><DataTable rows={7} columns={7} /></>;
+      content = <><Panel><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(240px,1fr)_minmax(180px,auto)_auto] gap-3 items-end"><div className="space-y-2"><SkeletonBlock className="h-3.5 w-32" /><SkeletonBlock className="h-10 w-full" /></div><div className="space-y-2"><SkeletonBlock className="h-3.5 w-24" /><SkeletonBlock className="h-10 w-full" /></div><SkeletonBlock className="h-4 w-28 justify-self-start lg:justify-self-end" /></div></Panel><DataTable rows={10} columns={8} minWidth="900px" columnWidths={['1.35fr','1fr','1.15fr','0.9fr','1fr','0.65fr','0.9fr','0.75fr']} rowHeight="min-h-[62px]" /></>;
       break;
     case 'scoring':
       content = <ScoringLayout />;
@@ -202,11 +249,12 @@ export function PageSkeleton({ route }: { route: RouteId }) {
       content = <><MetricGrid count={4} /><Toolbar fields={3} /><DataTable rows={7} columns={6} /><Panel className="p-5 space-y-4"><SkeletonBlock className="h-5 w-56" /><SkeletonBlock className="h-28 w-full" /></Panel></>;
       break;
     case 'users':
-      content = <><Toolbar fields={2} /><DataTable rows={6} columns={6} /></>;
+      content = <><Panel><div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"><SkeletonBlock className="h-10 w-full sm:w-64" /><SkeletonBlock className="h-10 w-full sm:w-36" /><SkeletonBlock className="h-10 w-full sm:w-36" /><SkeletonBlock className="h-10 w-full sm:w-36" /><SkeletonBlock className="h-10 w-full sm:w-40 sm:ml-auto" /></div></Panel><DataTable rows={10} columns={5} minWidth="680px" columnWidths={['1fr','1.15fr','1fr','1.5fr','0.8fr']} rowHeight="min-h-[64px]" /></>;
       break;
     case 'history':
+      content = <><Panel><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">{Array.from({ length: 4 }, (_, i) => <div key={i} className="space-y-2"><SkeletonBlock className="h-3.5 w-24" /><SkeletonBlock className="h-10 w-full" /></div>)}</div></Panel><DataTable rows={10} columns={7} minWidth="900px" columnWidths={['1.2fr','1.3fr','1fr','1fr','0.9fr','0.9fr','0.8fr']} rowHeight="min-h-[64px]" /></>;
     case 'system-log':
-      content = <><Toolbar fields={4} action={false} /><DataTable rows={8} columns={route === 'history' ? 7 : 6} /></>;
+      content = <><Panel><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end"><div className="lg:col-span-2 space-y-2"><SkeletonBlock className="h-3.5 w-32" /><SkeletonBlock className="h-10 w-full" /></div>{Array.from({ length: 2 }, (_, i) => <div key={i} className="space-y-2"><SkeletonBlock className="h-3.5 w-20" /><SkeletonBlock className="h-10 w-full" /></div>)}</div></Panel><DataTable rows={10} columns={6} minWidth="900px" columnWidths={['1fr','1fr','1.2fr','1.5fr','1fr','0.8fr']} rowHeight="min-h-[68px]" /></>;
       break;
     case 'report':
       content = <><Panel className="px-5 py-3.5 flex flex-wrap justify-between gap-3"><SkeletonBlock className="h-5 w-56" /><SkeletonBlock className="h-9 w-36" /></Panel><div className="grid grid-cols-1 lg:grid-cols-2 gap-6"><Panel className="p-5 space-y-4"><SkeletonBlock className="h-5 w-48" /><SkeletonBlock className="h-56 w-full" /></Panel><Panel className="p-0 overflow-hidden"><SkeletonBlock className="h-5 w-48 m-5" /><DataTable rows={4} columns={3} /></Panel></div><DataTable rows={7} columns={6} /></>;
