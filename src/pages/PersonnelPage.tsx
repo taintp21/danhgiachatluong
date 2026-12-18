@@ -17,6 +17,7 @@ import {
   User,
   Users,
   UserPlus,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -55,6 +56,7 @@ export function PersonnelPage() {
     addSubject,
     transferSubject,
     archiveSubject,
+    deleteSubject,
     navigate,
     showToast,
   } = useAppData();
@@ -122,6 +124,7 @@ export function PersonnelPage() {
 
   // Archive Modal state
   const [archiveTarget, setArchiveTarget] = useState<SubjectRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SubjectRecord | null>(null);
 
   const scopedSubjects = useMemo(() => {
     if (isAdmin) return subjects;
@@ -238,9 +241,14 @@ export function PersonnelPage() {
       { header: 'Trạng thái', key: 'status', width: 20 },
       { header: 'Ghi chú', key: 'note', width: 30 },
     ];
-    ws.getRow(1).font = { bold: true };
+    const headerRow = ws.getRow(1);
+    headerRow.height = 24;
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF217346' } };
+    headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    headerRow.eachCell((cell) => { cell.border = { bottom: { style: 'medium', color: { argb: 'FF185C37' } } }; });
     filtered.forEach((p) => {
-      ws.addRow({
+      const row = ws.addRow({
         type: p.type,
         subjectCode: getMainSubjectCode(p),
         name: p.name,
@@ -249,6 +257,11 @@ export function PersonnelPage() {
         group: p.group,
         status: p.status,
         note: p.note || '',
+      });
+      row.eachCell((cell) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: row.number % 2 === 0 ? 'FFEAF3ED' : 'FFFFFFFF' } };
+        cell.border = { bottom: { style: 'hair', color: { argb: 'FFD5E5DA' } } };
+        cell.alignment = { vertical: 'middle', wrapText: true };
       });
     });
     const buffer = await wb.xlsx.writeBuffer();
@@ -511,7 +524,7 @@ export function PersonnelPage() {
           <button
             type="button"
             onClick={() => { setPendingImport([]); setImportHelpOpen(true); }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] hover:border-[#13452A] shadow-xs transition-colors whitespace-nowrap"
           >
             <Upload className="w-4 h-4 shrink-0" />
             <span>Nhập Excel</span>
@@ -519,7 +532,7 @@ export function PersonnelPage() {
           <button
             type="button"
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] hover:border-[#13452A] shadow-xs transition-colors whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>Xuất Excel</span>
@@ -726,7 +739,12 @@ export function PersonnelPage() {
                                     className="font-label text-[12px] font-medium text-on-surface hover:text-primary"
                                   >
                                     Sửa
-                                  </button>
+                                  </button>                                  {isAdmin && (
+                                    <button type="button" onClick={() => setDeleteTarget(p)} className="inline-flex items-center gap-1 font-label text-[12px] font-medium text-error hover:underline" title="Xóa hồ sơ và dữ liệu chấm điểm liên quan">
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Xóa
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -886,6 +904,40 @@ export function PersonnelPage() {
             &quot;Ngừng quản lý&quot; và không hiển thị trong danh sách chấm điểm kỳ tới. Dữ
             liệu lịch sử vẫn được giữ nguyên.
           </p>
+        )}
+      </Modal>
+
+      {/* Permanent Delete Confirmation Modal */}
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Xóa hồ sơ quân nhân?"
+        subtitle="Thao tác này không thể hoàn tác."
+        maxWidthClass="max-w-md"
+        footer={
+          <>
+            <button type="button" onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors">Hủy</button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!deleteTarget) return;
+                const target = deleteTarget;
+                const result = await deleteSubject(target.id);
+                if (result.ok) {
+                  showToast(`Đã xóa hồ sơ ${target.name} cùng dữ liệu chấm điểm liên quan.`);
+                  setDeleteTarget(null);
+                }
+              }}
+              className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-semibold hover:opacity-95 shadow-xs transition-all"
+            >Xác nhận xóa</button>
+          </>
+        }
+      >
+        {deleteTarget && (
+          <div className="space-y-3 text-[13.5px] leading-relaxed text-on-surface-variant">
+            <p>Bạn sắp xóa hồ sơ <strong className="text-on-surface">{deleteTarget.name}</strong> ({deleteTarget.id}).</p>
+            <p>Toàn bộ kết quả chấm điểm và lịch sử điểm gắn với hồ sơ này cũng sẽ bị xóa. Nhật ký hệ thống ghi nhận thao tác xóa vẫn được giữ lại.</p>
+          </div>
         )}
       </Modal>
 

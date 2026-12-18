@@ -941,6 +941,15 @@ export function upsertScoreDb(
   });
 }
 
+export function deleteSubjectDb(id: string, systemLog?: SystemLogEntry): void {
+  runInTx(() => {
+    db.prepare('DELETE FROM scores WHERE subject_id = ?').run(id);
+    db.prepare('DELETE FROM audit_logs WHERE subject_id = ?').run(id);
+    db.prepare('DELETE FROM subjects WHERE id = ?').run(id);
+    appendSystemLogDb(systemLog);
+  });
+}
+
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;
