@@ -20,6 +20,7 @@ import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -113,6 +114,7 @@ function parseMinFromRangeLabel(rangeLabel: string | undefined, max: number): nu
 export function ScoringPage() {
   const {
     isAdmin,
+    currentUser,
     subjects,
     scores,
     criteria,
@@ -130,6 +132,8 @@ export function ScoringPage() {
     navigate,
     showToast,
   } = useAppData();
+
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   const activeSubjects = useMemo(
     () =>
