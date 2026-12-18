@@ -46,11 +46,8 @@ function AppRouterView() {
   useEffect(() => {
     try {
       const login = localStorage.getItem('td_login_background');
-      const app = localStorage.getItem('td_app_background');
       document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'none');
-      document.documentElement.style.setProperty('--td-app-background', app ? 'url("' + app + '")' : 'none');
-      document.documentElement.style.setProperty('--td-app-background-color', 'var(--color-surface)');
-      document.documentElement.style.setProperty('--td-app-background-text', 'var(--color-on-surface)');
+      document.documentElement.style.setProperty('--td-app-background', 'none');
     } catch { /* Background customization is optional when storage is unavailable. */ }
   }, []);
 
