@@ -582,8 +582,8 @@ export function PersonnelPage() {
             onClick={openFilterDrawer}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border font-label text-[13px] font-medium transition-colors whitespace-nowrap ${
               activeFilterCount > 0
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-outline-variant bg-surface-container-low/60 text-on-surface hover:bg-surface-container-low'
+                ? 'border-primary bg-primary text-on-primary shadow-xs'
+                : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
             }`}
           >
             <Filter className="w-4 h-4 shrink-0" />
