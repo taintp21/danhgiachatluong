@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Copyright } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { Outlet } from 'react-router-dom';
@@ -13,21 +13,6 @@ import { IS_TAURI } from './utils/apiClient';
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 function AppLoadingScreen() {
-  // Synchronize both rings to wall-clock time so remounts and F5 do not
-  // visibly restart the animation from the same starting angle.
-  const [spinnerPhase] = useState(() => {
-    const now = Date.now() / 1000;
-    return {
-      outer: `${-(now % 0.9)}s`,
-      inner: `${-(now % 1.25)}s`,
-    };
-  });
-
-  const spinnerStyle = {
-    '--startup-outer-delay': spinnerPhase.outer,
-    '--startup-inner-delay': spinnerPhase.inner,
-  } as CSSProperties;
-
   return (
     <div
       className="fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center gap-3 overflow-hidden bg-surface text-on-surface"
@@ -40,7 +25,7 @@ function AppLoadingScreen() {
         className="h-32 w-32 object-contain"
       />
       <div className="flex items-center gap-2.5">
-        <span className="startup-spinner h-8 w-8 shrink-0" style={spinnerStyle} aria-hidden="true" />
+        <span className="startup-bouncing-dots shrink-0" aria-hidden="true"><span /><span /><span /></span>
         <span className="font-label text-base font-semibold">Đang tải...</span>
       </div>
       <footer className="absolute bottom-5 px-6 text-center">
