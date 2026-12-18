@@ -111,7 +111,7 @@ export function CriteriaPage() {
 
   if (!canManageCriteria) {
     return (
-      <Layout title="Quản lý tiêu chí">
+      <Layout title="Quản lý tiêu chí & quy tắc tính điểm">
         <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
           <Lock className="w-7 h-7 mx-auto mb-3 text-primary" />
           <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
