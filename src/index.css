@@ -115,6 +115,11 @@
   --color-inverse-primary: #C81E1E;
 }
 
+.app-workspace {
+  background-color: var(--td-app-background-color, var(--color-surface));
+  color: var(--td-app-background-text, var(--color-on-surface));
+}
+
 @layer base {
   body {
     background-color: var(--td-app-background-color, var(--color-surface));
