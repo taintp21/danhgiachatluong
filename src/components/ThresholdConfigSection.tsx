@@ -83,7 +83,7 @@ export function ThresholdConfigSection({
   }, [defaultExpanded]);
   const savedDrafts = useMemo(
     () => toDraftTiers(getNormalizedTiers(thresholds.individual)),
-    [thresholds, activeRule],
+    [thresholds],
   );
   const [draftTiers, setDraftTiers] = useState<DraftTier[]>(savedDrafts);
   const [error, setError] = useState('');
