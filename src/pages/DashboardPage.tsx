@@ -8,15 +8,19 @@ import {
   FileEdit,
   IdCard,
   ListChecks,
+  ScrollText,
+  Settings,
   TrendingUp,
   UserCog,
 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
+import { hasSystemWideScope, scopesOverlap } from '../utils/scopeUtils';
 
 export function DashboardPage() {
   const {
     isAdmin,
+    currentUser,
     subjects,
     scores,
     auditLogs,
@@ -29,6 +33,14 @@ export function DashboardPage() {
     classifyScore,
     navigate,
   } = useAppData();
+
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
+  const visibleUsers = useMemo(
+    () => isAdmin
+      ? users
+      : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope)),
+    [users, isAdmin, currentUser?.scope],
+  );
 
   const activeSubjects = useMemo(
     () =>
@@ -114,12 +126,13 @@ export function DashboardPage() {
     const activeUsersCount = users.filter((u) => u.active).length;
 
     const cards: Array<{
-      id: 'personnel' | 'scoring' | 'classification' | 'criteria' | 'users';
+      id: 'personnel' | 'scoring' | 'classification' | 'criteria' | 'users' | 'system-log' | 'settings';
       title: string;
       description: string;
       meta: string;
       icon: React.ComponentType<{ className?: string }>;
       adminOnly?: boolean;
+      criteriaScopeOnly?: boolean;
     }> = [
       {
         id: 'personnel',
@@ -131,7 +144,7 @@ export function DashboardPage() {
       {
         id: 'scoring',
         title: 'Chấm điểm thi đua',
-        description: 'Nhập điểm tự chấm, điểm chỉ huy, điểm cộng và điểm trừ.',
+        description: 'Chấm theo thang điểm chung, ghi nhận điểm cộng, điểm trừ và vi phạm Điều 14; hệ thống tự tính kết quả.',
         meta: `${monthStats.savedTotal}/${monthStats.total} đã chốt kỳ ${selectedMonthShort}`,
         icon: FileEdit,
       },
@@ -145,22 +158,44 @@ export function DashboardPage() {
       {
         id: 'criteria',
         title: 'Quản lý tiêu chí',
-        description: 'Xem và điều chỉnh bộ tiêu chí, thang điểm đánh giá.',
+        description: 'Quản lý bộ tiêu chí đang được áp dụng trong biểu mẫu chấm điểm.',
         meta: `${activeCriteriaCount}/${criteria.length} tiêu chí đang áp dụng`,
         icon: ListChecks,
+        criteriaScopeOnly: true,
       },
       {
         id: 'users',
         title: 'Quản lý tài khoản',
-        description: 'Danh sách người chấm, quản trị viên và phạm vi phụ trách.',
-        meta: `${activeUsersCount}/${users.length} tài khoản hoạt động`,
+        description: 'Tra cứu tài khoản thuộc phạm vi phụ trách, vai trò và trạng thái hoạt động.',
+        meta: `${visibleUsers.filter((u) => u.active).length}/${visibleUsers.length} tài khoản hoạt động trong phạm vi`,
         icon: UserCog,
+      },
+      {
+        id: 'system-log',
+        title: 'Nhật ký hệ thống',
+        description: 'Theo dõi các thao tác và thay đổi được ghi nhận trong hệ thống.',
+        meta: `${auditLogs.length} bản ghi hoạt động`,
+        icon: ScrollText,
+        adminOnly: true,
+      },
+      {
+        id: 'settings',
+        title: 'Cài đặt',
+        description: 'Quản lý danh mục đơn vị và ngưỡng xếp loại áp dụng chung.',
+        meta: `${orgUnits.length} đơn vị · Ngưỡng xếp loại`,
+        icon: Settings,
+        adminOnly: true,
       },
     ];
 
-    return cards.filter((card) => !card.adminOnly || isAdmin);
+    return cards.filter((card) =>
+      card.criteriaScopeOnly ? canManageCriteria : !card.adminOnly || isAdmin,
+    );
   }, [
     isAdmin,
+    canManageCriteria,
+    visibleUsers,
+    auditLogs.length,
     activeSubjects.length,
     orgUnits.length,
     monthStats.savedTotal,
