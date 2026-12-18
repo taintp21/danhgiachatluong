@@ -9,8 +9,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { Outlet } from 'react-router-dom';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
+import { PageSkeleton } from './components/Skeleton';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+
 
 function AppLoadingScreen() {
   return (
@@ -29,7 +31,7 @@ function AppLoadingScreen() {
         <span className="font-label text-base font-semibold">Đang tải...</span>
       </div>
       <footer className="absolute bottom-5 px-6 text-center">
-        <p className="inline-flex items-center justify-center gap-1.5 font-body text-[12.5px] font-medium text-on-surface/90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)] dark:text-white/90 dark:drop-shadow-sm">
+        <p className="inline-flex items-center justify-center gap-1.5 font-body text-[12.5px] font-medium text-on-surface/90 dark:text-white/90">
           <Copyright className="h-3.5 w-3.5 shrink-0" />
           <span>Bản quyền thuộc về Trung đoàn 278, Sư đoàn 367</span>
         </p>
@@ -52,8 +54,8 @@ function AppRouterView() {
   }, [isAppBooting]);
 
   return (
-    <Suspense fallback={<AppLoadingScreen />}>
-      {isAppBooting ? (
+    <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageSkeleton route={currentRoute} /> : <AppLoadingScreen />}>
+      {isAppBooting && !isAuthenticated ? (
         <AppLoadingScreen />
       ) : !isAuthenticated || currentRoute === 'login' ? (
         <LoginPage />
