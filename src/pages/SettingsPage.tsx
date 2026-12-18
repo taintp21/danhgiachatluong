@@ -31,6 +31,7 @@ export function SettingsPage() {
 
   const [isUnitsExpanded, setIsUnitsExpanded] = useState(false);
   const [newUnitName, setNewUnitName] = useState('');
+  const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
@@ -78,6 +79,7 @@ export function SettingsPage() {
     }
     showToast(`Đã thêm "${newUnitName.trim()}" vào danh mục đơn vị.`);
     setNewUnitName('');
+    setIsAddUnitModalOpen(false);
     setIsUnitsExpanded(true);
   };
 
@@ -173,34 +175,19 @@ export function SettingsPage() {
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden"
             >
-              <form
-                onSubmit={handleAddUnit}
-                className="p-5 sm:px-6 border-b border-outline-variant bg-surface-container-lowest flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
-              >
-                <div className="flex-1 min-w-0">
-                  <label
-                    htmlFor="settings-new-unit"
-                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                  >
-                    Tên đơn vị / phạm vi phụ trách mới
-                  </label>
-                  <input
-                    id="settings-new-unit"
-                    type="text"
-                    value={newUnitName}
-                    onChange={(e) => setNewUnitName(e.target.value)}
-                    placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
-                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                  />
-                </div>
+              <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
+                <p className="font-body text-[12.5px] text-on-surface-variant">
+                  Danh sách đơn vị đang được sử dụng trong hệ thống.
+                </p>
                 <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                  type="button"
+                  onClick={() => { setNewUnitName(''); setIsAddUnitModalOpen(true); }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
-                  <Plus className="w-4 h-4 shrink-0" />
+                  <Plus className="w-4 h-4" />
                   <span>Thêm đơn vị</span>
                 </button>
-              </form>
+              </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left border-collapse">
@@ -330,6 +317,84 @@ export function SettingsPage() {
           )}
         </AnimatePresence>
       </section>
+
+      <AnimatePresence>
+        {isAddUnitModalOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.button
+              type="button"
+              aria-label="Đóng hộp thoại"
+              className="absolute inset-0 bg-black/40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsAddUnitModalOpen(false)}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="add-unit-modal-title"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+              className="relative z-10 w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-outline-variant">
+                <div>
+                  <h3 id="add-unit-modal-title" className="font-title text-[17px] font-semibold text-on-surface">
+                    Thêm đơn vị / phạm vi phụ trách
+                  </h3>
+                  <p className="mt-1 font-body text-[12.5px] text-on-surface-variant">
+                    Đơn vị mới sẽ được dùng trong danh sách đối tượng và phạm vi tài khoản.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddUnitModalOpen(false)}
+                  aria-label="Đóng"
+                  className="p-1.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleAddUnit} className="p-5 space-y-4">
+                <div>
+                  <label htmlFor="settings-new-unit" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
+                    Tên đơn vị / phạm vi phụ trách mới
+                  </label>
+                  <input
+                    id="settings-new-unit"
+                    type="text"
+                    value={newUnitName}
+                    onChange={(e) => setNewUnitName(e.target.value)}
+                    placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
+                    autoFocus
+                    required
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddUnitModalOpen(false)}
+                    className="px-3.5 py-2 rounded-lg border border-outline-variant text-on-surface-variant font-label text-[13px] font-medium hover:bg-surface-container-low"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Thêm đơn vị
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
     </Layout>
