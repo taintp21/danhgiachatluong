@@ -9,7 +9,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Outlet } from 'react-router-dom';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
-import { PageSkeleton } from './components/Skeleton';
+import { PageLoadingFallback } from './components/Skeleton';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
@@ -54,7 +54,7 @@ function AppRouterView() {
   }, [isAppBooting]);
 
   return (
-    <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageSkeleton route={currentRoute} /> : <AppLoadingScreen />}>
+    <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
       {isAppBooting && !isAuthenticated ? (
         <AppLoadingScreen />
       ) : !isAuthenticated || currentRoute === 'login' ? (
