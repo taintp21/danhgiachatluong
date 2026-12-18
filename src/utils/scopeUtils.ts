@@ -34,3 +34,17 @@ export function userHasScope(userScope: string | undefined | null, targetUnit: s
   if (!target) return false;
   return parseUserScopes(userScope).some((s) => s.toLowerCase() === target);
 }
+
+
+export function hasSystemWideScope(scope: string | undefined | null): boolean {
+  const allowed = new Set(['toàn hệ thống', 'toàn đơn vị']);
+  return parseUserScopes(scope).some((item) => allowed.has(item.toLowerCase()));
+}
+
+export function scopesOverlap(
+  firstScope: string | undefined | null,
+  secondScope: string | undefined | null,
+): boolean {
+  const first = new Set(parseUserScopes(firstScope).map((item) => item.toLowerCase()));
+  return parseUserScopes(secondScope).some((item) => first.has(item.toLowerCase()));
+}

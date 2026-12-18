@@ -5,7 +5,7 @@ import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
-import { parseUserScopes, userHasScope } from '../utils/scopeUtils';
+import { parseUserScopes, scopesOverlap, userHasScope } from '../utils/scopeUtils';
 
 export function UsersPage() {
   const {
@@ -26,17 +26,25 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
+  const visibleUsers = useMemo(
+    () => isAdmin
+      ? users
+      : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope)),
+    [users, isAdmin, currentUser?.scope],
+  );
+  const visibleOrgUnits = isAdmin
+    ? orgUnits
+    : parseUserScopes(currentUser?.scope).filter((scope) => orgUnits.includes(scope));
   const activeScopeFilter =
     scopeFilter === 'all' ||
-    scopeFilter === MAIN_ADMIN_SCOPE ||
-    scopeFilter === SYSTEM_ADMIN_SCOPE ||
-    orgUnits.includes(scopeFilter)
+    (isAdmin && scopeFilter === SYSTEM_ADMIN_SCOPE) ||
+    visibleOrgUnits.includes(scopeFilter)
       ? scopeFilter
       : 'all';
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return users
+    return visibleUsers
       .filter(
         (u) =>
           (!q || u.username.toLowerCase().includes(q) || u.name.toLowerCase().includes(q)) &&
@@ -52,7 +60,7 @@ export function UsersPage() {
         if (aIsMainAdmin !== bIsMainAdmin) return aIsMainAdmin ? -1 : 1;
         return 0;
       });
-  }, [users, search, roleFilter, activeScopeFilter, statusFilter]);
+  }, [visibleUsers, search, roleFilter, activeScopeFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -97,7 +105,7 @@ export function UsersPage() {
   };
 
   return (
-    <Layout title="Quản lý tài khoản" subtitle={`${users.length} tài khoản`}>
+    <Layout title="Quản lý tài khoản" subtitle={isAdmin ? `${visibleUsers.length} tài khoản` : `${visibleUsers.length} tài khoản trong phạm vi phụ trách`}>
       {!isAdmin && (
         <section
           role="status"
@@ -146,8 +154,8 @@ export function UsersPage() {
             className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="all">Tất cả đơn vị</option>
-            <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>
-            {orgUnits.map((unit) => (
+            {isAdmin && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
+            {visibleOrgUnits.map((unit) => (
               <option key={unit} value={unit}>
                 {unit}
               </option>

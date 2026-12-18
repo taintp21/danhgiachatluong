@@ -75,7 +75,6 @@ export function ThresholdConfigSection({
   const { isAdmin, thresholds, updateThresholdRule, showToast } = useAppData();
 
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-  const [activeRule, setActiveRule] = useState<'individual' | 'collective'>('individual');
 
   useEffect(() => {
     if (defaultExpanded) {
@@ -83,8 +82,8 @@ export function ThresholdConfigSection({
     }
   }, [defaultExpanded]);
   const savedDrafts = useMemo(
-    () => toDraftTiers(getNormalizedTiers(thresholds[activeRule])),
-    [thresholds, activeRule],
+    () => toDraftTiers(getNormalizedTiers(thresholds.individual)),
+    [thresholds],
   );
   const [draftTiers, setDraftTiers] = useState<DraftTier[]>(savedDrafts);
   const [error, setError] = useState('');
@@ -198,7 +197,7 @@ export function ThresholdConfigSection({
       return;
     }
     setError('');
-    updateThresholdRule(activeRule, buildRuleFromTiers(check.tiers));
+    updateThresholdRule(buildRuleFromTiers(check.tiers));
     showToast('Đã lưu ngưỡng xếp loại mới.');
   };
 
@@ -271,7 +270,7 @@ export function ThresholdConfigSection({
     setError('');
   };
 
-  const summarySubtitle = `Cá nhân: ${formatThresholdSummary(thresholds.individual)} · Tập thể: ${formatThresholdSummary(thresholds.collective)} · Nhấn để mở rộng thiết lập`;
+  const summarySubtitle = `Áp dụng chung: ${formatThresholdSummary(thresholds.individual)} · Nhấn để mở rộng thiết lập`;
 
   return (
     <section
@@ -330,37 +329,10 @@ export function ThresholdConfigSection({
             className="overflow-hidden"
           >
             <div className="p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div
-              className="inline-flex flex-wrap max-w-full rounded-lg bg-surface-container p-1 gap-1"
-              role="tablist"
-            >
-              <button
-                type="button"
-                onClick={() => setActiveRule('individual')}
-                className={`px-3.5 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors ${
-                  activeRule === 'individual'
-                    ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Quy tắc Cá nhân
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveRule('collective')}
-                className={`px-3.5 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors ${
-                  activeRule === 'collective'
-                    ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Quy tắc Tập thể / Đơn vị
-              </button>
-            </div>
-
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-label text-[13px] font-semibold text-on-surface">Một bộ ngưỡng áp dụng cho cả cá nhân và tập thể</p>
             {hasUnsavedChanges && (
-              <span className="inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold text-warning self-start md:self-center">
+              <span className="inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold text-warning">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>Có thay đổi chưa lưu</span>
               </span>

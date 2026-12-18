@@ -20,6 +20,7 @@ import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -113,6 +114,7 @@ function parseMinFromRangeLabel(rangeLabel: string | undefined, max: number): nu
 export function ScoringPage() {
   const {
     isAdmin,
+    currentUser,
     subjects,
     scores,
     criteria,
@@ -130,6 +132,8 @@ export function ScoringPage() {
     navigate,
     showToast,
   } = useAppData();
+
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   const activeSubjects = useMemo(
     () =>
@@ -271,14 +275,6 @@ export function ScoringPage() {
     return map;
   }, [allScorableItems]);
 
-  const defaultSelfBreakdown = useMemo(() => {
-    const map: CriteriaScoreBreakdown = {};
-    allScorableItems.forEach((item) => {
-      map[item.code] = 0;
-    });
-    return map;
-  }, [allScorableItems]);
-
   const existingRecord = useMemo(
     () =>
       subjectId
@@ -289,7 +285,6 @@ export function ScoringPage() {
 
   const [criteriaValues, setCriteriaValues] =
     useState<CriteriaScoreBreakdown>(defaultBreakdown);
-  const [selfValues, setSelfValues] = useState<CriteriaScoreBreakdown>(defaultSelfBreakdown);
   const [criterionNotes, setCriterionNotes] = useState<Record<string, string>>({});
   const [events, setEvents] = useState<ScoreEvent[]>([]);
   const [reason, setReason] = useState<string>('');
@@ -355,7 +350,6 @@ export function ScoringPage() {
   useEffect(() => {
     if (existingRecord) {
       const mergedCriteria: CriteriaScoreBreakdown = { ...defaultBreakdown };
-      const mergedSelf: CriteriaScoreBreakdown = { ...defaultSelfBreakdown };
       allScorableItems.forEach((item) => {
         if (existingRecord.criteria[item.code] !== undefined) {
           mergedCriteria[item.code] = Math.min(
@@ -363,15 +357,8 @@ export function ScoringPage() {
             Math.max(0, existingRecord.criteria[item.code]),
           );
         }
-        if (existingRecord.selfCriteria?.[item.code] !== undefined) {
-          mergedSelf[item.code] = Math.min(
-            item.max,
-            Math.max(0, existingRecord.selfCriteria[item.code]),
-          );
-        }
       });
       setCriteriaValues(mergedCriteria);
-      setSelfValues(mergedSelf);
       setCriterionNotes(existingRecord.criterionNotes ?? {});
       setEvents(existingRecord.events);
       // Lý do của lần lưu trước thuộc lịch sử; mỗi lần chỉnh sửa phải nhập lý do mới.
@@ -379,14 +366,13 @@ export function ScoringPage() {
       setRecordStatus(existingRecord.status);
     } else {
       setCriteriaValues(defaultBreakdown);
-      setSelfValues(defaultSelfBreakdown);
       setCriterionNotes({});
       setEvents([]);
       setReason('');
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn đối tượng');
     }
     setBaselineReadyFor(scoringContextKey);
-  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, defaultSelfBreakdown, allScorableItems, scoringContextKey]);
+  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, allScorableItems, scoringContextKey]);
 
   const eventPresetsByMode = useMemo(() => {
     const mapItem = (c: CriterionItem): EventPresetOption => {
@@ -506,7 +492,7 @@ export function ScoringPage() {
   } | null>(null);
 
   const openInlineAdd = (mode: 'bonus' | 'penalty') => {
-    if (!isAdmin) return;
+    if (!canManageCriteria) return;
     setEditingPreset(null);
     if (addingCategory === mode) {
       setAddingCategory(null);
@@ -521,8 +507,8 @@ export function ScoringPage() {
   };
 
   const handleSaveNewEventCriterion = (mode: 'bonus' | 'penalty') => {
-    if (!isAdmin) {
-      showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm mục mới.', 'error');
+    if (!canManageCriteria) {
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền thêm mục mới.', 'error');
       return;
     }
     const cleanName = newCritName.trim();
@@ -560,7 +546,7 @@ export function ScoringPage() {
   };
 
   const openInlineEdit = (mode: 'bonus' | 'penalty', preset: EventPresetOption) => {
-    if (!isAdmin) return;
+    if (!canManageCriteria) return;
     setAddingCategory(null);
     setEditingPreset({ mode, preset });
     setEditCritCode(preset.code);
@@ -569,7 +555,7 @@ export function ScoringPage() {
   };
 
   const handleSaveEditEventCriterion = () => {
-    if (!isAdmin || !editingPreset) return;
+    if (!canManageCriteria || !editingPreset) return;
     const { mode, preset } = editingPreset;
     const cleanName = editCritName.trim();
     if (!cleanName) {
@@ -617,7 +603,7 @@ export function ScoringPage() {
   };
 
   const handleConfirmDeletePreset = () => {
-    if (!isAdmin || !deletingPreset) return;
+    if (!canManageCriteria || !deletingPreset) return;
     const { mode, preset } = deletingPreset;
     deleteCriterion(preset.id);
     setEvents((prev) =>
@@ -636,21 +622,12 @@ export function ScoringPage() {
     );
   };
 
-  const updateCriterionValue = (
-    target: 'command' | 'self',
-    code: string,
-    raw: string,
-    max: number,
-  ) => {
+  const updateCriterionValue = (code: string, raw: string, max: number) => {
     let val = parseFloat(raw);
     if (Number.isNaN(val)) val = 0;
     if (val > max) val = max;
     if (val < 0) val = 0;
-    if (target === 'command') {
-      setCriteriaValues((prev) => ({ ...prev, [code]: val }));
-    } else {
-      setSelfValues((prev) => ({ ...prev, [code]: val }));
-    }
+    setCriteriaValues((prev) => ({ ...prev, [code]: val }));
   };
 
   const allChecked =
@@ -684,11 +661,6 @@ export function ScoringPage() {
     showToast(allChecked ? 'Đã bỏ chọn tất cả tiêu chí.' : 'Đã chọn tất cả tiêu chí.');
   };
 
-  const copyFromSelf = () => {
-    setCriteriaValues({ ...selfValues });
-    showToast('Đã sao chép toàn bộ điểm từ cột Tự chấm.');
-  };
-
   const toggleSection = (code: string) => {
     setExpandedSections((prev) => ({ ...prev, [code]: !prev[code] }));
   };
@@ -717,14 +689,6 @@ export function ScoringPage() {
         allScorableItems.reduce((acc, item) => acc + (criteriaValues[item.code] ?? 0), 0) * 10,
       ) / 10,
     [allScorableItems, criteriaValues],
-  );
-
-  const selfSum = useMemo(
-    () =>
-      Math.round(
-        allScorableItems.reduce((acc, item) => acc + (selfValues[item.code] ?? 0), 0) * 10,
-      ) / 10,
-    [allScorableItems, selfValues],
   );
 
   const rawBonusTotal = events
@@ -759,7 +723,6 @@ export function ScoringPage() {
       subjectId: currentSubject.id,
       period: selectedMonth,
       criteria: criteriaValues,
-      selfCriteria: selfValues,
       criterionNotes,
       article14Violation: isArticle14Violated,
       article14Items: article14Items.map(String),
@@ -1127,11 +1090,6 @@ export function ScoringPage() {
                         0,
                       ) * 10,
                     ) / 10;
-                  const secSelf =
-                    Math.round(
-                      sec.items.reduce((acc, it) => acc + (selfValues[it.code] ?? 0), 0) * 10,
-                    ) / 10;
-
                   return (
                     <div key={sec.section.id} className="bg-surface-container-lowest">
                       <div className="px-4 sm:px-6 py-3.5 bg-surface-container-low/70 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
@@ -1204,7 +1162,6 @@ export function ScoringPage() {
                                         checked={isChecked}
                                         onChange={(e) => {
                                           updateCriterionValue(
-                                            'command',
                                             item.code,
                                             e.target.checked ? String(item.max) : '0',
                                             item.max,
@@ -1425,7 +1382,7 @@ export function ScoringPage() {
                                     />
                                   </div>
                                 )}
-                                {isAdmin && (
+                                {canManageCriteria && (
                                   <div className="flex items-center gap-0.5">
                                     <button
                                       type="button"
@@ -1480,7 +1437,7 @@ export function ScoringPage() {
                       </>
                     )}
 
-                    {isAdmin && addingCategory === 'bonus' && (
+                    {canManageCriteria && addingCategory === 'bonus' && (
                       <div className="mt-2 p-3 rounded border border-success/40 bg-surface-container-lowest flex flex-col gap-2.5">
                         <div className="grid grid-cols-3 gap-2">
                           <div>
@@ -1543,7 +1500,7 @@ export function ScoringPage() {
                   </div>
                 </div>
 
-                {isAdmin && (
+                {canManageCriteria && (
                   <div className="px-3 py-2.5 border-t border-outline-variant bg-surface-container-low/50">
                     <button
                       type="button"
@@ -1705,7 +1662,7 @@ export function ScoringPage() {
                                     />
                                   </div>
                                 )}
-                                {isAdmin && (
+                                {canManageCriteria && (
                                   <div className="flex items-center gap-0.5">
                                     <button
                                       type="button"
@@ -1760,7 +1717,7 @@ export function ScoringPage() {
                       </>
                     )}
 
-                    {isAdmin && addingCategory === 'penalty' && (
+                    {canManageCriteria && addingCategory === 'penalty' && (
                       <div className="mt-2 p-3 rounded border border-error/40 bg-surface-container-lowest flex flex-col gap-2.5">
                         <div className="grid grid-cols-3 gap-2">
                           <div>
@@ -1823,7 +1780,7 @@ export function ScoringPage() {
                   </div>
                 </div>
 
-                {isAdmin && (
+                {canManageCriteria && (
                   <div className="px-3 py-2.5 border-t border-outline-variant bg-surface-container-low/50">
                     <button
                       type="button"

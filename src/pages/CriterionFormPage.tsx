@@ -3,10 +3,11 @@ import { Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import type { CriterionCategory } from '../types/emulation';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 
 export function CriterionFormPage() {
   const {
-    isAdmin,
+    currentUser,
     criteria,
     selectedSubjectId,
     navigate,
@@ -15,6 +16,8 @@ export function CriterionFormPage() {
     updateCriterion,
     showToast,
   } = useAppData();
+
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   const editingCriterion = selectedSubjectId
     ? criteria.find((c) => c.id === selectedSubjectId)
@@ -57,8 +60,8 @@ export function CriterionFormPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền chỉnh sửa tiêu chí.', 'error');
+    if (!canManageCriteria) {
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền chỉnh sửa tiêu chí.', 'error');
       return;
     }
     const cleanName = critName.trim();
@@ -120,6 +123,19 @@ export function CriterionFormPage() {
     showToast('Đã thêm tiêu chí mới thành công.');
     navigate('criteria');
   };
+
+  if (!canManageCriteria) {
+    return (
+      <Layout title="Quản lý tiêu chí">
+        <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
+          <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
+          <p className="mt-2 font-body text-[13px] text-on-surface-variant">
+            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được thêm hoặc chỉnh sửa tiêu chí.
+          </p>
+        </section>
+      </Layout>
+    );
+  }
 
   return (
     <Layout

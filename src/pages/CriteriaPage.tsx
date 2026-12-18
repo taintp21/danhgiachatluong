@@ -6,6 +6,7 @@ import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
 import { INITIAL_CRITERIA } from '../data/initialData';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import type { CriterionCategory, CriterionItem } from '../types/emulation';
 
 const CATEGORIES: Array<'all' | CriterionCategory> = [
@@ -18,13 +19,15 @@ const CATEGORIES: Array<'all' | CriterionCategory> = [
 
 export function CriteriaPage() {
   const {
-    isAdmin,
+    currentUser,
     criteria,
     navigate,
     toggleCriterion,
     resetDefaultCriteria,
     showToast,
   } = useAppData();
+
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   const [activeCat, setActiveCat] = useState<'all' | CriterionCategory>('all');
   const [search, setSearch] = useState('');
@@ -91,38 +94,40 @@ export function CriteriaPage() {
   const pageSlice = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const openAddModal = () => {
-    if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền thêm tiêu chí.', 'error');
+    if (!canManageCriteria) {
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền thêm tiêu chí.', 'error');
       return;
     }
     navigate('criterion-form');
   };
 
   const openEditModal = (criterion: CriterionItem) => {
-    if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền sửa tiêu chí.', 'error');
+    if (!canManageCriteria) {
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền sửa tiêu chí.', 'error');
       return;
     }
     navigate('criterion-form', { subjectId: criterion.id });
   };
+
+  if (!canManageCriteria) {
+    return (
+      <Layout title="Quản lý tiêu chí">
+        <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
+          <Lock className="w-7 h-7 mx-auto mb-3 text-primary" />
+          <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
+          <p className="mt-2 font-body text-[13px] text-on-surface-variant">
+            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem và chỉnh sửa bộ tiêu chí.
+          </p>
+        </section>
+      </Layout>
+    );
+  }
 
   return (
     <Layout
       title="Quản lý tiêu chí & quy tắc tính điểm"
       subtitle={`${summaryStats.activeCount}/${summaryStats.totalCount} tiêu chí đang hiện`}
     >
-      {!isAdmin && (
-        <section
-          role="status"
-          className="bg-surface-container-low/70 border border-outline-variant rounded-xl px-4 py-3 flex items-center gap-2.5 text-on-surface-variant"
-        >
-          <Lock className="w-4 h-4 shrink-0 text-primary" />
-          <p className="font-body text-[13px]">
-            Chế độ chỉ xem: Chỉ tài khoản <span className="font-semibold text-on-surface">Admin (Quản lý hệ thống)</span> mới có quyền thêm, sửa hoặc thay đổi trạng thái tiêu chí.
-          </p>
-        </section>
-      )}
-
       {/* Summary Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-2">
@@ -214,7 +219,7 @@ export function CriteriaPage() {
         </div>
       </section>
 
-      {isAdmin && (
+      {canManageCriteria && (
         <div className="flex flex-wrap items-center justify-between gap-3 -mb-2">
           <p className="font-body text-[13px] text-on-surface-variant">
             Hiển thị{' '}
@@ -344,7 +349,7 @@ export function CriteriaPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap align-top">
-                        {isAdmin ? (
+                        {canManageCriteria ? (
                           <div className="inline-flex items-center justify-end gap-3">
                             <button
                               type="button"

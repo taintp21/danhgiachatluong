@@ -57,7 +57,7 @@ import {
   type BackendStatePayload,
 } from '../utils/apiClient';
 import { sanitizePersisted } from '../utils/sanitizeState';
-import { formatUserScopes, parseUserScopes, userHasScope } from '../utils/scopeUtils';
+import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
   buildRuleFromTiers,
@@ -740,7 +740,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       return INITIAL_THRESHOLDS;
     }
     if (persisted.khtGrayApplied) {
-      return persisted.thresholds;
+      return {
+        individual: persisted.thresholds.individual,
+        collective: persisted.thresholds.individual,
+      };
     }
     const migrateRule = (rule: ThresholdConfig['individual']): ThresholdConfig['individual'] => ({
       ...rule,
@@ -752,7 +755,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     });
     return {
       individual: migrateRule(persisted.thresholds.individual),
-      collective: migrateRule(persisted.thresholds.collective),
+      collective: migrateRule(persisted.thresholds.individual),
     };
   });
   const [thresholdAudits, setThresholdAudits] = useState<ThresholdAuditEntry[]>(() => {
@@ -835,7 +838,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     setCriteria(safeCriteria);
     setUsers(data.users);
     setOrgUnits(data.orgUnits);
-    setThresholds(data.thresholds);
+    const sharedRule = data.thresholds.individual ?? data.thresholds.collective;
+    setThresholds({ individual: sharedRule, collective: sharedRule });
     setThresholdAudits(data.thresholdAudits);
     setNotifications(data.notifications);
     setSystemLogs(data.systemLogs);
@@ -1032,6 +1036,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const isAccountAdmin =
     isSuperAdmin || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
   const isAdmin = isAccountAdmin;
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
   const currentUserRoleLabel = isAdmin ? 'Quản lý hệ thống' : 'Người chấm';
   const currentUserInitials = useMemo(() => getInitials(currentUserName), [currentUserName]);
 
@@ -1172,8 +1177,16 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền truy cập Cài đặt.', 'error');
         return;
       }
-      if ((route === 'user-form' || route === 'criterion-form') && role !== 'reviewer') {
-        showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm hoặc chỉnh sửa.', 'error');
+      if (route === 'criteria' && !canManageCriteria) {
+        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem Quản lý tiêu chí.', 'error');
+        return;
+      }
+      if (route === 'criterion-form' && !canManageCriteria) {
+        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được thêm hoặc chỉnh sửa tiêu chí.', 'error');
+        return;
+      }
+      if (route === 'user-form' && role !== 'reviewer') {
+        showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm hoặc chỉnh sửa tài khoản.', 'error');
         return;
       }
       const nextNavSection = options?.navSection ?? 'default';
@@ -1258,7 +1271,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         pendingScrollRestoreRef.current = currentScrollY;
       }
     },
-    [role, showToast, currentRoute, selectedSubjectId, activeNavSection, routerNavigate],
+    [role, canManageCriteria, showToast, currentRoute, selectedSubjectId, activeNavSection, routerNavigate],
   );
 
   const goBack = useCallback(
@@ -1269,7 +1282,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         (target.route === 'system-log' ||
           target.route === 'settings' ||
           target.route === 'thresholds');
-      if (target && !(isAdminRestricted && role !== 'reviewer')) {
+      const isCriteriaRestricted =
+        target &&
+        (target.route === 'criteria' || target.route === 'criterion-form') &&
+        !canManageCriteria;
+      if (target && !(isAdminRestricted && role !== 'reviewer') && !isCriteriaRestricted) {
         setHistoryStack((prev) => prev.slice(0, -1));
         setSelectedSubjectId(target.subjectId ?? '');
         setActiveNavSection(target.navSection ?? 'default');
@@ -1293,7 +1310,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       routerNavigate(buildUrlForRoute(fallbackRoute));
     },
-    [historyStack, role, routerNavigate],
+    [historyStack, role, canManageCriteria, routerNavigate],
   );
 
   const login = useCallback(
@@ -1483,7 +1500,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const classifyScore = useCallback(
     (
       score: number,
-      subjectType: 'Cá nhân' | 'Tập thể',
+      _subjectType: 'Cá nhân' | 'Tập thể',
       article14Violation = false,
     ): ClassificationResult => {
       if (article14Violation) {
@@ -1493,8 +1510,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           tone: 'neutral',
         };
       }
-      const rule = subjectType === 'Tập thể' ? thresholds.collective : thresholds.individual;
-      const tiersDesc = getNormalizedTiers(rule);
+      const tiersDesc = getNormalizedTiers(thresholds.individual);
       const matched =
         tiersDesc.find((tier) => score >= tier.minScore) ?? tiersDesc[tiersDesc.length - 1];
       return {
@@ -1511,7 +1527,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       subjectId: string;
       period: string;
       criteria: CriteriaScoreBreakdown;
-      selfCriteria?: CriteriaScoreBreakdown;
       criterionNotes?: Record<string, string>;
       article14Violation?: boolean;
       article14Items?: string[];
@@ -1555,7 +1570,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         subjectId: payload.subjectId,
         period: payload.period,
         criteria: payload.criteria,
-        selfCriteria: payload.selfCriteria,
         criterionNotes: formattedNotes,
         article14Violation: payload.article14Violation,
         article14Items: payload.article14Items,
@@ -1921,7 +1935,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const addCriterion = useCallback(
     (item: Omit<CriterionItem, 'id'>) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const formattedItem: Omit<CriterionItem, 'id'> = {
         ...item,
         name: capitalizeSentence(item.name),
@@ -1942,12 +1956,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         apiCreateCriterion(createdCriterion, sysLog).catch(() => {});
       }
     },
-    [role, appendSystemLog, canSyncApi],
+    [canManageCriteria, appendSystemLog, canSyncApi],
   );
 
   const updateCriterion = useCallback(
     (id: string, updates: Partial<Omit<CriterionItem, 'id'>>) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const target = criteria.find((c) => c.id === id);
       const formattedUpdates: Partial<Omit<CriterionItem, 'id'>> = {
         ...updates,
@@ -2002,12 +2016,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [role, criteria, appendSystemLog, canSyncApi],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi],
   );
 
   const toggleCriterion = useCallback(
     (id: string) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const target = criteria.find((c) => c.id === id);
       const toggledTarget = target ? { ...target, active: !target.active } : undefined;
       triggerCrudLoading('Đang cập nhật tiêu chí...');
@@ -2026,12 +2040,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [role, criteria, appendSystemLog, canSyncApi],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi],
   );
 
   const deleteCriterion = useCallback(
     (id: string) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const target = criteria.find((c) => c.id === id);
       triggerCrudLoading('Đang xóa tiêu chí...');
       setCriteria((prev) => prev.filter((c) => c.id !== id));
@@ -2049,11 +2063,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         apiDeleteCriterion(id).catch(() => {});
       }
     },
-    [role, criteria, appendSystemLog, canSyncApi],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi],
   );
 
   const resetDefaultCriteria = useCallback(() => {
-    if (role !== 'reviewer') return;
+    if (!canManageCriteria) return;
     triggerCrudLoading('Đang khôi phục tiêu chí...');
     setCriteria(INITIAL_CRITERIA);
     const sysLog = appendSystemLog({
@@ -2362,9 +2376,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateThresholdRule = useCallback(
-    (scope: 'individual' | 'collective', rule: ThresholdRule) => {
+    (rule: ThresholdRule) => {
       if (role !== 'reviewer') return;
-      const prevRule = thresholds[scope];
+      const prevRule = thresholds.individual;
       const normalizedRule = rule.tiers ? buildRuleFromTiers(rule.tiers) : rule;
       const summary = formatThresholdSummary(normalizedRule);
       const changeDetails = describeThresholdChanges(prevRule, normalizedRule);
@@ -2374,13 +2388,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         .join(' · ');
 
       const nextThresholds: ThresholdConfig = {
-        ...thresholds,
-        [scope]: normalizedRule,
+        individual: normalizedRule,
+        collective: normalizedRule,
       };
       const auditEntry: ThresholdAuditEntry = {
         id: `th-${Date.now()}`,
         time: getNowTimestamp(),
-        target: scope === 'individual' ? 'Cá nhân' : 'Tập thể / Đơn vị',
+        target: 'Tất cả đối tượng',
         thresholds: summary,
         changeDetails,
         user: currentUserName,
@@ -2390,7 +2404,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const sysLog = appendSystemLog({
         category: 'Ngưỡng & Công thức',
         action: 'Cập nhật ngưỡng xếp loại',
-        target: scope === 'individual' ? 'Cá nhân' : 'Tập thể / Đơn vị',
+        target: 'Tất cả đối tượng',
         detail: changeDetails.length > 0 ? changeDetails.join(' | ') : detailText,
       });
       if (canSyncApi()) {
