@@ -4,6 +4,7 @@ import {
   appendSystemLogDb,
   deleteCriterionDb,
   deleteOrgUnitDb,
+  deleteSubjectDb,
   getProcessedScoreRequest,
   getResourceVersion,
   getScoreVersion,
@@ -292,6 +293,23 @@ export function createApiRouter(): Router {
     if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;
     const version = upsertSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: { ...subject, version }, version });
+  });
+  router.delete('/subjects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+    const user = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    if (!isAdmin) {
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' });
+      return;
+    }
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const subject = readFullState().subjects.find((item) => item.id === id);
+    if (!subject) {
+      res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' });
+      return;
+    }
+    const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
+    deleteSubjectDb(id, systemLog);
+    res.json({ ok: true });
   });
 
   router.get('/scores', requireAuth, (req: AuthenticatedRequest, res) => {

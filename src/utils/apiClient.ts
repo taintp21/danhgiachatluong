@@ -293,6 +293,12 @@ export async function apiUpdateSubject(
   const res = await apiFetch<{ ok: boolean; version: number }>(`/api/subjects/${encodeURIComponent(subject.id)}`, { method: 'PUT', body: JSON.stringify({ subject, systemLog, expectedVersion: subject.version ?? 0 }) });
   subject.version = res.version;
 }
+export async function apiDeleteSubject(id: string, systemLog?: SystemLogEntry): Promise<void> {
+  await apiFetch<{ ok: boolean }>(`/api/subjects/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ systemLog }),
+  });
+}
 
 export async function apiCreateCriterion(
   criterion: CriterionItem,

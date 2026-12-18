@@ -115,6 +115,9 @@ export function Layout({
     systemLogs,
     markAllNotificationsRead,
     toast,
+    pauseToast,
+    resumeToast,
+    dismissToast,
     isNavigating,
     isCrudLoading,
     crudLoadingLabel,
@@ -667,10 +670,12 @@ export function Layout({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-lg font-body text-[13.5px] flex items-center gap-2.5 sm:max-w-md no-print border border-outline-variant/20"
+          onMouseEnter={pauseToast}
+          onMouseLeave={resumeToast}
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-lg font-body text-[13.5px] flex items-start gap-2.5 sm:max-w-md no-print border border-outline-variant/20"
         >
           <CheckCircle2
-            className={`w-[18px] h-[18px] shrink-0 ${
+            className={`w-[18px] h-[18px] shrink-0 mt-0.5 ${
               toast.tone === 'error' ? 'text-error' : 'text-inverse-primary'
             }`}
           />
@@ -686,6 +691,9 @@ export function Layout({
               </button>
             )}
           </div>
+          <button type="button" onClick={dismissToast} aria-label="Đóng thông báo" title="Đóng thông báo" className="shrink-0 -mr-1 -mt-1 rounded-md p-1 text-inverse-on-surface/75 hover:bg-white/10 hover:text-white transition-colors">
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 

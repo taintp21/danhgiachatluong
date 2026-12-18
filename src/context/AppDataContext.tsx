@@ -36,6 +36,7 @@ import {
   apiCreateUser,
   apiDeleteCriterion,
   apiDeleteOrgUnit,
+  apiDeleteSubject,
   apiLogin,
   apiMarkNotificationsRead,
   apiRenameOrgUnit,
@@ -365,6 +366,9 @@ interface AppDataContextValue {
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   showToast: (message: string, tone?: 'info' | 'success' | 'error', action?: ToastAction) => void;
+  pauseToast: () => void;
+  resumeToast: () => void;
+  dismissToast: () => void;
   markAllNotificationsRead: () => void;
 
   saveScoreRecord: (payload: {
@@ -384,6 +388,7 @@ interface AppDataContextValue {
   updateSubject: (id: string, record: Partial<SubjectRecord>) => void;
   transferSubject: (id: string, dateVN: string, dest: string, reason: string) => void;
   archiveSubject: (id: string) => void;
+  deleteSubject: (id: string) => Promise<{ ok: boolean; error?: string }>;
 
   addCriterion: (item: Omit<CriterionItem, 'id'>) => void;
   updateCriterion: (id: string, updates: Partial<Omit<CriterionItem, 'id'>>) => void;
@@ -760,6 +765,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     persisted.systemLogs ?? (IS_TAURI ? [] : INITIAL_SYSTEM_LOGS),
   );
   const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
   const [isNavigating, setIsNavigating] = useState<boolean>(false);
   const [isCrudLoading, setIsCrudLoading] = useState<boolean>(false);
@@ -950,16 +956,39 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     systemLogs,
   ]);
 
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) { window.clearTimeout(toastTimerRef.current); toastTimerRef.current = null; }
+    setToast(null);
+  }, []);
+
+  const scheduleToastDismiss = useCallback((id: number) => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
+      toastTimerRef.current = null;
+    }, 5000);
+  }, []);
+
   const showToast = useCallback(
     (message: string, tone: 'info' | 'success' | 'error' = 'success', action?: ToastAction) => {
       const id = Date.now();
       setToast({ message, tone, id, action });
-      window.setTimeout(() => {
-        setToast((prev) => (prev && prev.id === id ? null : prev));
-      }, action ? 10000 : 3200);
+      scheduleToastDismiss(id);
     },
-    [],
+    [scheduleToastDismiss],
   );
+
+  const pauseToast = useCallback(() => {
+    if (toastTimerRef.current !== null) { window.clearTimeout(toastTimerRef.current); toastTimerRef.current = null; }
+  }, []);
+
+  const resumeToast = useCallback(() => {
+    if (toast) scheduleToastDismiss(toast.id);
+  }, [toast, scheduleToastDismiss]);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated || !backendHydratedRef.current) return;
@@ -1831,6 +1860,33 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [subjects, appendSystemLog, canSyncApi],
   );
 
+  const deleteSubject = useCallback(
+    async (id: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      const target = subjects.find((subject) => subject.id === id);
+      if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
+      const sysLog = appendSystemLog({
+        category: 'Đối tượng',
+        action: 'Xóa hồ sơ đối tượng',
+        target: `${target.name} (${id})`,
+        detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
+      });
+      try {
+        if (canSyncApi()) await apiDeleteSubject(id, sysLog);
+        setSubjects((prev) => prev.filter((subject) => subject.id !== id));
+        setScores((prev) => prev.filter((score) => score.subjectId !== id));
+        setAuditLogs((prev) => prev.filter((entry) => entry.subjectId !== id));
+        return { ok: true };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Không thể xóa hồ sơ trên máy chủ.';
+        showToast(message, 'error');
+        if (canSyncApi()) fetchBootstrapState().then(applyBackendState).catch(() => undefined);
+        return { ok: false, error: message };
+      }
+    },
+    [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
+  );
+
   const addCriterion = useCallback(
     (item: Omit<CriterionItem, 'id'>) => {
       if (role !== 'reviewer') return;
@@ -2463,12 +2519,16 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     login,
     logout,
     showToast,
+    pauseToast,
+    resumeToast,
+    dismissToast,
     markAllNotificationsRead,
     saveScoreRecord,
     addSubject,
     updateSubject,
     transferSubject,
     archiveSubject,
+    deleteSubject,
     addCriterion,
     updateCriterion,
     deleteCriterion,
