@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronRight,
   FileEdit,
-  Home,
   IdCard,
   LayoutDashboard,
   ListChecks,
@@ -454,7 +453,7 @@ export function Layout({
                         {isDirectDashboardPage ? (
                           <ArrowLeft className="w-4 h-4" />
                         ) : (
-                          <Home className="w-4 h-4" />
+                          <LayoutDashboard className="w-4 h-4" />
                         )}
                       </button>
                       {currentRoute !== 'dashboard' &&
