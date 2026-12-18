@@ -104,6 +104,7 @@ export function Layout({
     currentUserRoleLabel,
     currentUserInitials,
     currentRoute,
+    previousRoute,
     selectedSubjectId,
     activeNavSection,
     navigate,
@@ -416,9 +417,12 @@ export function Layout({
               <h1 className="font-headline text-[15px] sm:text-[17px] leading-6 tracking-tight flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
-                  onClick={() => navigate('dashboard', { clearHistory: true })}
-                  title="Về Trang chủ (Tổng quan)"
-                  aria-label="Về Trang chủ"
+                  onClick={() => {
+                    if (previousRoute === 'dashboard') goBack('dashboard');
+                    else navigate('dashboard', { clearHistory: true });
+                  }}
+                  title={previousRoute === 'dashboard' ? 'Quay lại Tổng quan' : 'Về Trang chủ (Tổng quan)'}
+                  aria-label={previousRoute === 'dashboard' ? 'Quay lại Tổng quan' : 'Về Trang chủ'}
                   className={`inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors shrink-0 ${
                     currentRoute === 'dashboard'
                       ? 'text-primary bg-primary/10'
@@ -427,6 +431,17 @@ export function Layout({
                 >
                   <Home className="w-4 h-4" />
                 </button>
+                {currentRoute !== 'dashboard' && previousRoute !== null && (
+                  <button
+                    type="button"
+                    onClick={() => goBack('dashboard')}
+                    title="Quay lại trang trước"
+                    aria-label="Quay lại trang trước"
+                    className="inline-flex items-center justify-center w-7 h-7 rounded-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                )}
                 {currentRoute !== 'dashboard' &&
                   title.split(' / ').map((segment, idx, arr) => {
                   const isLast = idx === arr.length - 1;
@@ -696,20 +711,6 @@ export function Layout({
             <X className="w-4 h-4" />
           </button>
         </div>
-      )}
-
-      {/* Persistent back navigation on every inner page */}
-      {currentRoute !== 'dashboard' && currentRoute !== 'login' && (
-        <button
-          type="button"
-          onClick={() => goBack('dashboard')}
-          title="Quay lại trang trước"
-          aria-label="Quay lại trang trước"
-          className="fixed bottom-4 left-4 z-40 no-print inline-flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest/95 px-3.5 h-10 text-on-surface shadow-lg backdrop-blur-md hover:text-primary transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="text-[12px] font-semibold">Quay lại</span>
-        </button>
       )}
 
       {/* System shortcuts available throughout the application */}
