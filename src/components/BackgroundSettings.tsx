@@ -70,7 +70,6 @@ export function BackgroundSettings() {
         <ImagePlus className="w-5 h-5 text-primary shrink-0" />
       </div>
       <div className="h-28 rounded-lg border border-outline-variant bg-surface-container-low bg-cover bg-center" style={{ backgroundImage: `url("${preview}")` }}>
-        {!loginBackground && <div className="h-full flex items-end justify-center pb-2 text-[11px] text-white drop-shadow-md">Ảnh nền mặc định</div>}
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-[12.5px] font-semibold cursor-pointer hover:opacity-90">
