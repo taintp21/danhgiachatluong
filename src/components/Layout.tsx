@@ -130,6 +130,10 @@ export function Layout({
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
+  useEffect(() => {
+    document.title = `${title} | Thi đua Tháng`;
+  }, [title, currentRoute, selectedSubjectId]);
+
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
