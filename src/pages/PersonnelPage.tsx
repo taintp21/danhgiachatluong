@@ -454,7 +454,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Tất cả</span>
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Users className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Users className="w-4 h-4" /></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.totalCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.totalActive} đang hoạt động</p>
