@@ -286,3 +286,35 @@ export function PageSkeleton({ route }: { route: RouteId }) {
 
   return <div className="w-full flex flex-col gap-6" aria-busy="true" aria-label="Đang tải dữ liệu">{content}</div>;
 }
+
+
+/**
+ * Keeps the page chrome in place while a lazy route module is loading.
+ * In particular, the breadcrumb row occupies the same 64px header as Layout.
+ */
+export function PageLoadingFallback({ route }: { route: RouteId }) {
+  return (
+    <div className="app-workspace min-h-screen flex bg-surface text-on-surface font-body antialiased">
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 sticky top-0 z-20 bg-surface-container-lowest/85 backdrop-blur-md border-b border-outline-variant px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <SkeletonBlock className="w-7 h-7 rounded-md shrink-0" />
+            <div className="flex items-center gap-2 min-w-0">
+              <SkeletonBlock className="h-3.5 w-28 shrink-0" />
+              <SkeletonBlock className="h-3.5 w-3 shrink-0" />
+              <SkeletonBlock className="h-4 w-36 max-w-[32vw]" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <SkeletonBlock className="hidden sm:block h-9 w-9 rounded-lg" />
+            <SkeletonBlock className="h-9 w-9 rounded-lg" />
+            <SkeletonBlock className="h-9 w-9 rounded-lg" />
+          </div>
+        </header>
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 max-w-[1360px] w-full mx-auto">
+          <PageSkeleton route={route} />
+        </main>
+      </div>
+    </div>
+  );
+}
