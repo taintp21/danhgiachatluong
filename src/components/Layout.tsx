@@ -400,7 +400,7 @@ export function Layout({
   };
 
   return (
-    <div className="app-workspace min-h-screen flex bg-surface text-on-surface font-body antialiased">
+    <div className="app-workspace min-h-screen flex bg-surface text-on-surface font-body antialiased" style={{ backgroundImage: "var(--td-app-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
       {/* Global Top Loading Bar (Navigation & CRUD) */}
       {(isNavigating || isCrudLoading) && (
         <div
