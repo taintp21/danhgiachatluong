@@ -3,7 +3,7 @@ import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
-import { AVAILABLE_MONTHS, CURRENT_MONTH_VALUE, CURRENT_MONTH_STATUS } from '../data/initialData';
+import { AVAILABLE_MONTHS } from '../data/initialData';
 
 export function HistoryPage() {
   const { auditLogs, previousRoute, goBack } = useAppData();
@@ -68,7 +68,7 @@ export function HistoryPage() {
           >
             <option value="all">Tất cả tháng</option>
             {AVAILABLE_MONTHS.map((m) => (
-              <option key={m.value} value={m.short}>{m.label} · {CURRENT_MONTH_STATUS}</option>
+              <option key={m.value} value={m.short}>{m.label}</option>
             ))}
           </select>
         </div>
