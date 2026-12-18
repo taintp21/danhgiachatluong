@@ -253,6 +253,7 @@ export function PageSkeleton({ route }: { route: RouteId }) {
       break;
     case 'history':
       content = <><Panel><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">{Array.from({ length: 4 }, (_, i) => <div key={i} className="space-y-2"><SkeletonBlock className="h-3.5 w-24" /><SkeletonBlock className="h-10 w-full" /></div>)}</div></Panel><DataTable rows={10} columns={7} minWidth="900px" columnWidths={['1.2fr','1.3fr','1fr','1fr','0.9fr','0.9fr','0.8fr']} rowHeight="min-h-[64px]" /></>;
+      break;
     case 'system-log':
       content = <><Panel><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end"><div className="lg:col-span-2 space-y-2"><SkeletonBlock className="h-3.5 w-32" /><SkeletonBlock className="h-10 w-full" /></div>{Array.from({ length: 2 }, (_, i) => <div key={i} className="space-y-2"><SkeletonBlock className="h-3.5 w-20" /><SkeletonBlock className="h-10 w-full" /></div>)}</div></Panel><DataTable rows={10} columns={6} minWidth="900px" columnWidths={['1fr','1fr','1.2fr','1.5fr','1fr','0.8fr']} rowHeight="min-h-[68px]" /></>;
       break;
