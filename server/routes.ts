@@ -58,6 +58,26 @@ function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunctio
   next();
 }
 
+function hasCriteriaManagementScope(scope: string | undefined): boolean {
+  const allowedScopes = new Set(['toàn hệ thống', 'toàn đơn vị']);
+  return String(scope ?? '')
+    .split(',')
+    .some((part) => allowedScopes.has(part.trim().toLocaleLowerCase('vi')));
+}
+
+function requireCriteriaScope(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const user = readUsers(false).find((item) => item.id === req.auth?.userId);
+  if (!user || !hasCriteriaManagementScope(user.scope)) {
+    res.status(403).json({
+      ok: false,
+      error: 'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem và chỉnh sửa bộ tiêu chí.',
+      code: 'CRITERIA_SCOPE_FORBIDDEN',
+    });
+    return;
+  }
+  next();
+}
+
 /** Tên đăng nhập luôn được lưu ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
 const normalizeUsername = (value: unknown): string => String(value ?? '').trim().toLowerCase();
 
@@ -242,6 +262,9 @@ export function createApiRouter(): Router {
       const ids = new Set(state.subjects.map((subject) => subject.id));
       state.scores = state.scores.filter((score) => ids.has(score.subjectId));
       state.auditLogs = state.auditLogs.filter((log) => ids.has(log.subjectId));
+      state.users = state.users.filter((candidate) =>
+        candidate.scope.split(',').some((scope) => scopes.has(scope.trim().toLocaleLowerCase('vi'))),
+      );
     }
     res.json({
       ok: true,
@@ -413,12 +436,12 @@ export function createApiRouter(): Router {
     res.json({ ok: true, score: { ...score, version }, version });
   });
 
-  router.get('/criteria', requireAuth, (_req, res) => {
+  router.get('/criteria', requireAuth, requireCriteriaScope, (_req, res) => {
     const { criteria } = readFullState();
     res.json({ ok: true, criteria });
   });
 
-  router.post('/criteria', requireAuth, (req, res) => {
+  router.post('/criteria', requireAuth, requireCriteriaScope, (req, res) => {
     const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as { criterion?: CriterionItem; systemLog?: SystemLogEntry; expectedVersion?: number; }
     if (!criterion?.id || !criterion.name) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin tiêu chí.' });
@@ -429,7 +452,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, criterion: { ...criterion, version }, version });
   });
 
-  router.put('/criteria/:id', requireAuth, (req, res) => {
+  router.put('/criteria/:id', requireAuth, requireCriteriaScope, (req, res) => {
     const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as { criterion?: CriterionItem; systemLog?: SystemLogEntry; expectedVersion?: number; }
     if (!criterion?.id || criterion.id !== req.params.id) {
       res.status(400).json({ ok: false, error: 'ID tiêu chí không khớp.' });
@@ -440,14 +463,14 @@ export function createApiRouter(): Router {
     res.json({ ok: true, criterion: { ...criterion, version }, version });
   });
 
-  router.delete('/criteria/:id', requireAuth, (req, res) => {
+  router.delete('/criteria/:id', requireAuth, requireCriteriaScope, (req, res) => {
     const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     deleteCriterionDb(id, systemLog);
     res.json({ ok: true });
   });
 
-  router.post('/criteria/reset', requireAuth, (req, res) => {
+  router.post('/criteria/reset', requireAuth, requireCriteriaScope, (req, res) => {
     const { criteria, systemLog } = (req.body ?? {}) as {
       criteria?: CriterionItem[];
       systemLog?: SystemLogEntry;
@@ -460,9 +483,17 @@ export function createApiRouter(): Router {
     res.json({ ok: true });
   });
 
-  router.get('/users', requireAuth, (_req, res) => {
-    const users = readUsers(false).map(sanitizeUser);
-    res.json({ ok: true, users });
+  router.get('/users', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    let users = readUsers(false);
+    if (!isAdmin && actor) {
+      const scopes = new Set(actor.scope.split(',').map((scope) => scope.trim().toLocaleLowerCase('vi')).filter(Boolean));
+      users = users.filter((candidate) =>
+        candidate.scope.split(',').some((scope) => scopes.has(scope.trim().toLocaleLowerCase('vi'))),
+      );
+    }
+    res.json({ ok: true, users: users.map(sanitizeUser) });
   });
 
   router.post('/users', requireAuth, async (req, res) => {
