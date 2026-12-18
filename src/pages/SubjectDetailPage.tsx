@@ -107,9 +107,7 @@ export function SubjectDetailPage() {
                 </span>
               </div>
               <p className="font-body text-[13px] sm:text-[14px] text-on-surface-variant mt-0.5">
-                {(subject.militaryCode !== undefined ? subject.militaryCode : subject.id)
-                  ? `Mã: ${subject.militaryCode !== undefined ? subject.militaryCode : subject.id} · `
-                  : ''}
+                {subject.militaryCode ? `Mã: ${subject.militaryCode} · ` : ''}
                 {subject.type === 'Tập thể' ? 'Tập thể' : subject.rank} · Phụ trách:{' '}
                 {subject.collectiveLead || 'Ban chỉ huy đơn vị'}
               </p>
@@ -133,12 +131,6 @@ export function SubjectDetailPage() {
             <p className="font-label text-[12px] text-on-surface-variant">Đơn vị quản lý</p>
             <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
               {subject.group}
-            </p>
-          </div>
-          <div>
-            <p className="font-label text-[12px] text-on-surface-variant">Ngày tiếp nhận</p>
-            <p className="font-mono text-[14px] text-on-surface tabular-nums mt-0.5">
-              {subject.joined}
             </p>
           </div>
           <div>

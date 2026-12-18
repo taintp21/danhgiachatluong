@@ -5,14 +5,13 @@ import {
   Clock,
   FileBarChart2,
   MinusCircle,
-  SlidersHorizontal,
   TrendingUp,
   XCircle,
 } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
-import { AVAILABLE_MONTHS, CURRENT_MONTH_VALUE, CURRENT_MONTH_STATUS } from '../data/initialData';
+import { CURRENT_MONTH_VALUE } from '../data/initialData';
 import type { ThresholdTone } from '../types/emulation';
 import {
   formatTierRangeCompact,
@@ -29,7 +28,7 @@ function getToneIcon(tone: ThresholdTone) {
 }
 
 export function ClassificationPage() {
-  const { isAdmin, subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
+  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
   const [activeScope, setActiveScope] = useState<'all' | 'individual' | 'collective'>('all');
@@ -39,8 +38,17 @@ export function ClassificationPage() {
   const [page, setPage] = useState(1);
   const pageSize = 8;
 
+  const monthOptions = useMemo(() => {
+    const periods = Array.from(new Set([CURRENT_MONTH_VALUE, ...scores.map((score) => score.period)]));
+    return periods.sort((a, b) => b.localeCompare(a)).map((value) => {
+      const [year, monthNumber] = value.split('-');
+      const short = `${monthNumber}/${year}`;
+      return { value, short, label: `Tháng ${short}` };
+    });
+  }, [scores]);
+
   const monthShort =
-    AVAILABLE_MONTHS.find((m) => m.value === month)?.short ?? AVAILABLE_MONTHS[0].short;
+    monthOptions.find((m) => m.value === month)?.short ?? monthOptions[0]?.short ?? '';
 
   const records = useMemo(() => {
     const monthScores = scores.filter((s) => s.period === month);
@@ -152,23 +160,7 @@ export function ClassificationPage() {
             >
               <FileBarChart2 className="w-4 h-4 text-on-surface-variant" />
               <span>Báo cáo xếp loại</span>
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() =>
-                  navigate('settings', {
-                    scrollToId: 'thiet-lap-nguong',
-                    navSection: 'thresholds',
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>Thiết lập ngưỡng</span>
-              </button>
-            )}
-          </div>
+            </button></div>
         </div>
 
       {/* Summary KPI Cards */}
@@ -260,9 +252,9 @@ export function ClassificationPage() {
               }}
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             >
-              {AVAILABLE_MONTHS.map((m) => (
+              {monthOptions.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label} · {CURRENT_MONTH_STATUS}
+                  {m.label}
                 </option>
               ))}
             </select>

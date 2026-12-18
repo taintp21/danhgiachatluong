@@ -3,17 +3,27 @@ import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
-import { AVAILABLE_MONTHS, CURRENT_MONTH_VALUE, CURRENT_MONTH_STATUS } from '../data/initialData';
+import { CURRENT_MONTH_VALUE } from '../data/initialData';
 
 export function HistoryPage() {
   const { auditLogs, previousRoute, goBack } = useAppData();
 
-  const [month, setMonth] = useState(AVAILABLE_MONTHS[0].short);
+  const currentMonthShort = `${CURRENT_MONTH_VALUE.slice(5, 7)}/${CURRENT_MONTH_VALUE.slice(0, 4)}`;
+  const [month, setMonth] = useState('all');
   const [subjectQuery, setSubjectQuery] = useState('');
   const [userFilter, setUserFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
   const pageSize = 8;
+
+  const monthOptions = useMemo(() => {
+    const values = Array.from(new Set([currentMonthShort, ...auditLogs.map((log) => log.month)]));
+    return values.sort((a, b) => {
+      const [am, ay] = a.split('/').map(Number);
+      const [bm, by] = b.split('/').map(Number);
+      return by - ay || bm - am;
+    });
+  }, [auditLogs, currentMonthShort]);
 
   const uniqueUsers = useMemo(
     () => Array.from(new Set(auditLogs.map((l) => l.user))),
@@ -67,8 +77,8 @@ export function HistoryPage() {
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="all">Tất cả tháng</option>
-            {AVAILABLE_MONTHS.map((m) => (
-              <option key={m.value} value={m.short}>{m.label} · {CURRENT_MONTH_STATUS}</option>
+            {monthOptions.map((value) => (
+              <option key={value} value={value}>Tháng {value}</option>
             ))}
           </select>
         </div>

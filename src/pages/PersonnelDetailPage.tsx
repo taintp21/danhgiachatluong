@@ -93,9 +93,7 @@ export function PersonnelDetailPage() {
                 </span>
               </div>
               <p className="font-body text-[13px] sm:text-[14px] text-on-surface-variant mt-0.5">
-                {(person.militaryCode !== undefined ? person.militaryCode : person.id)
-                  ? `Mã số: ${person.militaryCode !== undefined ? person.militaryCode : person.id} · `
-                  : ''}
+                {person.militaryCode ? `Mã số: ${person.militaryCode} · ` : ''}
                 {person.type === 'Tập thể' ? 'Tập thể' : person.rank} · {person.position} {person.group}
               </p>
             </div>
@@ -118,12 +116,6 @@ export function PersonnelDetailPage() {
             <p className="font-label text-[12px] text-on-surface-variant">Đơn vị hiện tại</p>
             <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
               {person.group}
-            </p>
-          </div>
-          <div>
-            <p className="font-label text-[12px] text-on-surface-variant">Ngày tiếp nhận</p>
-            <p className="font-mono text-[14px] text-on-surface tabular-nums mt-0.5">
-              {person.joined}
             </p>
           </div>
           <div>
