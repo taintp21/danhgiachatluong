@@ -18,7 +18,7 @@ import { ClassificationReferenceSection } from '../components/ClassificationRefe
 import { Layout } from '../components/Layout';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
-import { AVAILABLE_MONTHS, CURRENT_MONTH_STATUS } from '../data/initialData';
+import { AVAILABLE_MONTHS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
 import type {
   CriteriaScoreBreakdown,
@@ -801,7 +801,7 @@ export function ScoringPage() {
             >
               {AVAILABLE_MONTHS.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label} · {CURRENT_MONTH_STATUS}
+                  {m.label}
                 </option>
               ))}
             </select>
