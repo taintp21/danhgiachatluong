@@ -13,7 +13,7 @@ import {
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
-import { fetchPublicLoginTitle } from '../utils/apiClient';
+import { fetchPublicLoginSettings } from '../utils/apiClient';
 const LAST_LOGIN_UNIT_KEY = 'td_last_login_unit';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
@@ -23,8 +23,12 @@ export function LoginPage() {
 
   useEffect(() => {
     let active = true;
-    fetchPublicLoginTitle().then((title) => {
-      if (active && title.trim()) setLoginTitle(title);
+    fetchPublicLoginSettings().then((settings) => {
+      if (!active) return;
+      if (settings.title.trim()) setLoginTitle(settings.title);
+      if (settings.background) {
+        document.documentElement.style.setProperty('--td-login-background', `url("${settings.background}")`);
+      }
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
