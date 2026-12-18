@@ -634,7 +634,7 @@ export function PersonnelPage() {
                   return (
                     <React.Fragment key={unitName}>
                       <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
-                        <td colSpan={9} className="px-4 py-2.5">
+                        <td colSpan={8} className="px-4 py-2.5">
                           <button
                             type="button"
                             onClick={() => toggleUnitCollapse(unitName)}
