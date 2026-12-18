@@ -542,6 +542,16 @@ export function PersonnelPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto shrink-0 pt-2 border-t border-outline-variant/60 sm:pt-0 sm:border-t-0">
+          {isAdmin && selectedSubjectIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-error/40 bg-error/10 text-error font-label text-[13px] font-semibold hover:bg-error/15 transition-colors whitespace-nowrap"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Xóa đã chọn ({selectedSubjectIds.length})</span>
+            </button>
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -565,16 +575,6 @@ export function PersonnelPage() {
             <Download className="w-4 h-4 shrink-0" />
             <span>Xuất Excel</span>
           </button>
-          {isAdmin && selectedSubjectIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setBulkDeleteOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-error/40 bg-error/10 text-error font-label text-[13px] font-semibold hover:bg-error/15 transition-colors whitespace-nowrap"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>Xóa đã chọn ({selectedSubjectIds.length})</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={openFilterDrawer}
@@ -788,7 +788,7 @@ export function PersonnelPage() {
                                     type="button"
                                     onClick={() => navigate('scoring', { subjectId: p.id })}
                                     disabled={isArchived}
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1.5 font-label text-[11px] font-semibold text-primary hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-primary hover:text-primary/80 transition-colors disabled:opacity-40 disabled:pointer-events-none"
                                     title="Chấm điểm thi đua cho đối tượng này"
                                   >
                                     <FileEdit className="w-3.5 h-3.5" />
