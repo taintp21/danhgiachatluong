@@ -3,6 +3,7 @@ import { ChevronDown, ImagePlus, RotateCcw, Upload } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 const LOGIN_KEY = 'td_login_background';
+const DEFAULT_BACKGROUND = '/assets/login-background-single.png';
 
 function readBackground(key: string) {
   try { return localStorage.getItem(key) || ''; } catch { return ''; }
@@ -33,9 +34,10 @@ export function BackgroundSettings() {
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState<'login' | 'app' | null>(null);
   const [message, setMessage] = useState('');
+  const preview = loginBackground || DEFAULT_BACKGROUND;
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--td-login-background', loginBackground ? `url("${loginBackground}")` : 'none');
+    document.documentElement.style.setProperty('--td-login-background', loginBackground ? `url("${loginBackground}")` : `url("${DEFAULT_BACKGROUND}")`);
     document.documentElement.style.setProperty('--td-app-background', 'none');
   }, [loginBackground]);
 
@@ -67,15 +69,15 @@ export function BackgroundSettings() {
         <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Áp dụng cho màn hình đăng nhập.</p></div>
         <ImagePlus className="w-5 h-5 text-primary shrink-0" />
       </div>
-      <div className="h-28 rounded-lg border border-outline-variant bg-surface-container-low bg-cover bg-center" style={{ backgroundImage: preview ? `url("${preview}")` : undefined }}>
-        {!preview && <div className="h-full flex items-center justify-center text-xs text-on-surface-variant">Đang dùng nền mặc định</div>}
+      <div className="h-28 rounded-lg border border-outline-variant bg-surface-container-low bg-cover bg-center" style={{ backgroundImage: `url("${preview}")` }}>
+        {!loginBackground && <div className="h-full flex items-end justify-center pb-2 text-[11px] text-white drop-shadow-md">Ảnh nền mặc định</div>}
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-[12.5px] font-semibold cursor-pointer hover:opacity-90">
           <Upload className="w-4 h-4" /> {busy === 'login' ? 'Đang xử lý…' : 'Chọn ảnh'}
           <input type="file" accept="image/*" className="sr-only" disabled={busy !== null} onChange={(event) => { void choose(event.target.files?.[0]); event.currentTarget.value = ''; }} />
         </label>
-        <button type="button" onClick={reset} disabled={!preview || busy !== null} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant text-[12.5px] font-medium disabled:opacity-40"><RotateCcw className="w-4 h-4" /> Khôi phục mặc định</button>
+        <button type="button" onClick={reset} disabled={!loginBackground || busy !== null} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant text-[12.5px] font-medium disabled:opacity-40"><RotateCcw className="w-4 h-4" /> Khôi phục mặc định</button>
       </div>
     </div>
   );

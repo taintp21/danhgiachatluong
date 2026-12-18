@@ -76,25 +76,13 @@ export function LoginPage() {
   };
 
   return (
-    <div className="login-page min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased" style={{ backgroundImage: "var(--td-login-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
+    <div className="login-page relative min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-hidden" style={{ backgroundImage: "var(--td-login-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
       <div className="relative z-20 w-full min-h-[100px] md:h-[100px] shrink-0 overflow-hidden px-3 sm:px-6 py-2 md:py-0 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4 shadow-sm">
-        <img
-          src="./assets/aistudio/image_aa599e40.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center"
-        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-black/20 dark:bg-black/40"
         />
-        <div className="relative z-10 w-20 sm:w-28 md:w-36 lg:w-44 flex items-center justify-start shrink-0 pointer-events-none select-none">
-          <img
-            src="./assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
-            alt="Biểu trưng Quyết thắng"
-            className="w-full h-auto max-h-10 sm:max-h-12 md:max-h-14 lg:max-h-16 object-contain object-left drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
-          />
-        </div>
+        <div className="w-20 sm:w-28 md:w-36 lg:w-44 shrink-0" aria-hidden="true" />
         <h1 className="relative z-10 min-w-0 font-banner text-[13px] sm:text-[17px] md:text-[21px] leading-snug py-1 font-bold not-italic no-underline tracking-wide uppercase text-white text-center drop-shadow-sm">
           PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN
         </h1>
@@ -111,39 +99,7 @@ export function LoginPage() {
         </div>
       </div>
 
-      <div
-        aria-hidden="true"
-        className="relative z-20 w-full h-[18px] shrink-0 bg-[#F7E8B6] dark:bg-[#2E2010] border-y border-[#B88322] dark:border-[#8C6219] overflow-hidden"
-      >
-        <svg className="w-full h-full block text-[#B67A14] dark:text-[#DFB356]" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern id="login-meander-divider" width="24" height="16" patternUnits="userSpaceOnUse">
-              <path
-                d="M 0 12.5 H 9 V 3.5 H 18 V 9.5 H 12 V 6.5 H 15 M 12 12.5 H 21 V 3.5 H 24 M 0 3.5 H 6 V 9.5 H 0 V 6.5 H 3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="square"
-                strokeLinejoin="miter"
-              />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#login-meander-divider)" />
-        </svg>
-      </div>
-
       <div className="relative flex-1 flex flex-col overflow-hidden">
-        <img
-          src="./assets/aistudio/image_4e708e8e.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-white/15 dark:bg-black/65 transition-colors"
-        />
-
         <main className="relative z-10 flex-1 flex items-center justify-center px-6 sm:px-10 py-8 sm:py-10">
         <div className="w-full max-w-[420px] bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant/80 rounded-2xl p-6 sm:p-8 shadow-xl">
           <header className="mb-6 text-center">
