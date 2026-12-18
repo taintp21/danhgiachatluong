@@ -12,6 +12,7 @@ import {
   Download,
   Filter,
   FileEdit,
+  Footprints,
   Pencil,
   Search,
   Upload,
@@ -304,7 +305,21 @@ export function PersonnelPage() {
     a.download = 'danh-sach-quan-nhan.xlsx';
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Đã xuất ${filtered.length} đối tượng. Tệp: danh-sach-quan-nhan.xlsx. Đường dẫn: thư mục Tải xuống (Downloads) của trình duyệt.`);
+    showToast(
+      `Đã xuất ${filtered.length} đối tượng. Tệp đã được tải xuống thư mục Downloads.`,
+      'success',
+      {
+        label: 'Tải lại file Excel',
+        onClick: () => {
+          const retryUrl = URL.createObjectURL(blob);
+          const retryLink = document.createElement('a');
+          retryLink.href = retryUrl;
+          retryLink.download = 'danh-sach-quan-nhan.xlsx';
+          retryLink.click();
+          window.setTimeout(() => URL.revokeObjectURL(retryUrl), 1000);
+        },
+      },
+    );
   };
 
   const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -367,6 +382,13 @@ export function PersonnelPage() {
     } catch {
       showToast('Không thể đọc file Excel. Vui lòng kiểm tra đúng định dạng .xlsx.', 'error');
     }
+  };
+
+  const clearSelectedImportFile = () => {
+    setPendingImport([]);
+    setImportRows([]);
+    setImportFileName('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const confirmImportExcel = async () => {
@@ -514,7 +536,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Hạ sĩ quan - Binh sĩ (HSQ-BS)</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5l7.5-7.5 7.5 7.5" /></svg></div>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Footprints className="w-4 h-4" aria-hidden="true" /></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.hsqCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.hsqActive} đang hoạt động</p>
@@ -566,7 +588,7 @@ export function PersonnelPage() {
           />
           <button
             type="button"
-            onClick={() => { setPendingImport([]); setImportHelpOpen(true); }}
+            onClick={() => { clearSelectedImportFile(); setImportHelpOpen(true); }}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#1D4ED8] bg-[#2563EB] text-white font-label text-[13px] font-semibold hover:bg-[#1D4ED8] hover:border-[#1E40AF] shadow-xs transition-colors whitespace-nowrap"
           >
             <Upload className="w-4 h-4 shrink-0" />
@@ -1060,15 +1082,23 @@ export function PersonnelPage() {
       {/* Excel import guide and preview */}
       <Modal
         open={importHelpOpen}
-        onClose={() => { setImportHelpOpen(false); setPendingImport([]); setImportRows([]); setImportFileName(''); }}
+        onClose={() => { setImportHelpOpen(false); clearSelectedImportFile(); }}
         title={importRows.length ? 'Xem trước dữ liệu Excel' : 'Hướng dẫn nhập file Excel'}
         subtitle={importRows.length ? importFileName : 'File .xlsx cần có đúng thứ tự cột như mẫu dưới đây. Dòng đầu tiên là tiêu đề.'}
         maxWidthClass="max-w-5xl"
         footer={
           <>
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-[13px] font-medium hover:bg-surface-container-low">
-              {importRows.length ? 'Thay file Excel' : 'Chọn file Excel'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-[13px] font-medium hover:bg-surface-container-low">
+                {importRows.length ? 'Thay file Excel' : 'Chọn file Excel'}
+              </button>
+              {importFileName && (
+                <button type="button" onClick={clearSelectedImportFile} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-error text-[13px] font-medium hover:bg-error/10 transition-colors">
+                  <Trash2 className="w-4 h-4" />
+                  Xóa file đã chọn
+                </button>
+              )}
+            </div>
             {pendingImport.length > 0 && <button type="button" onClick={confirmImportExcel} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-[13px] font-semibold">Xác nhận nhập {pendingImport.length} dòng</button>}
           </>
         }
@@ -1116,8 +1146,8 @@ export function PersonnelPage() {
                     ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
                     ['F','Đơn vị',orgUnits.join('; ')],
                     ['G','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
-                    ['H','Ghi chú','Nội dung tự do, có thể để trống'],
-                  ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}</td>)}</tr>)}
+                    ['H','Ghi chú','Nội dung tự do'],
+                  ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}{(r[0] === 'G' || r[0] === 'H') && i === 1 && <span className="block mt-1 text-[11px] text-on-surface-variant">(Có thể để trống)</span>}</td>)}</tr>)}
                 </tbody>
               </table>
             </div>
