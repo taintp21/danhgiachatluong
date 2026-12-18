@@ -12,6 +12,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { Layout } from '../components/Layout';
 import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
+import { BackgroundSettings } from '../components/BackgroundSettings';
 import { useAppData } from '../context/AppDataContext';
 import { userHasScope } from '../utils/scopeUtils';
 
@@ -396,6 +397,7 @@ export function SettingsPage() {
         )}
       </AnimatePresence>
 
+      <BackgroundSettings />
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
     </Layout>
   );
