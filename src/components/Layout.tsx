@@ -131,7 +131,7 @@ export function Layout({
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   useEffect(() => {
-    document.title = `${title} | Thi đua Tháng`;
+    document.title = `${title} | Phần mềm đánh giá chất lượng cán bộ, đảng viên`;
   }, [title, currentRoute, selectedSubjectId]);
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -330,7 +330,7 @@ export function Layout({
                   />
                 </div>
                 <span className="font-title text-[15px] leading-5 font-bold tracking-tight text-on-surface truncate whitespace-nowrap">
-                  Thi đua Tháng
+                  Phần mềm đánh giá chất lượng cán bộ, đảng viên
                 </span>
               </motion.button>
             )}
