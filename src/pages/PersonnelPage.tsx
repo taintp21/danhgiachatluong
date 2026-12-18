@@ -609,8 +609,6 @@ export function PersonnelPage() {
                   Đơn vị
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
-                </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Trạng thái
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">
@@ -706,8 +704,6 @@ export function PersonnelPage() {
                               <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
                                 {p.group}
                               </td>
-                              <td className="px-4 py-3.5 font-mono text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
-                              </td>
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center gap-1.5 font-label text-[12px] font-medium ${statusTextCls(
@@ -751,8 +747,9 @@ export function PersonnelPage() {
         </div>
 
         {filtered.length > 0 && (
-          <Pagination currentPage={safePage} totalPages={totalPages} totalItems={filtered.length} pageSize={pageSize} onPageChange={setPage} itemLabel="quân nhân" />
-          <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-low/40 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-body text-on-surface-variant">
+          <>
+            <Pagination currentPage={safePage} totalPages={totalPages} totalItems={filtered.length} pageSize={pageSize} onPageChange={setPage} itemLabel="quân nhân" />
+            <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-low/40 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-body text-on-surface-variant">
             <span>
               Đã gom theo{' '}
               <span className="font-mono font-semibold text-on-surface">
@@ -767,7 +764,8 @@ export function PersonnelPage() {
               </span>{' '}
               đối tượng
             </span>
-          </div>
+            </div>
+          </>
         )}
       </section>
 
