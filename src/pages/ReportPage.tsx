@@ -187,7 +187,7 @@ export function ReportPage() {
 
   return (
     <Layout
-      title="Xếp loại nhiệm vụ / Báo cáo xếp loại"
+      title="Xếp loại hoàn thành nhiệm vụ / Báo cáo xếp loại"
       subtitle={`Tháng ${selectedMonthShort}`}
       backAction={{
         label: `Quay lại ${getRouteLabel(backTarget)}`,
