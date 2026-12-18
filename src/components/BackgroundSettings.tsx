@@ -35,7 +35,7 @@ export function BackgroundSettings() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--td-login-background', loginBackground ? `url("${loginBackground}")` : 'none');
+    document.documentElement.style.setProperty('--td-login-background', loginBackground ? `url("${loginBackground}")` : 'url("/assets/aistudio/login-background.svg")');
     document.documentElement.style.setProperty('--td-app-background', 'none');
   }, [loginBackground]);
 
