@@ -752,7 +752,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     });
     return {
       individual: migrateRule(persisted.thresholds.individual),
-      collective: migrateRule(persisted.thresholds.collective),
+      collective: migrateRule(persisted.thresholds.individual),
     };
   });
   const [thresholdAudits, setThresholdAudits] = useState<ThresholdAuditEntry[]>(() => {
@@ -835,7 +835,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     setCriteria(safeCriteria);
     setUsers(data.users);
     setOrgUnits(data.orgUnits);
-    setThresholds(data.thresholds);
+    const sharedRule = data.thresholds.individual ?? data.thresholds.collective;
+    setThresholds({ individual: sharedRule, collective: sharedRule });
     setThresholdAudits(data.thresholdAudits);
     setNotifications(data.notifications);
     setSystemLogs(data.systemLogs);
@@ -1483,7 +1484,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const classifyScore = useCallback(
     (
       score: number,
-      subjectType: 'Cá nhân' | 'Tập thể',
+      _subjectType: 'Cá nhân' | 'Tập thể',
       article14Violation = false,
     ): ClassificationResult => {
       if (article14Violation) {
@@ -1493,8 +1494,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           tone: 'neutral',
         };
       }
-      const rule = subjectType === 'Tập thể' ? thresholds.collective : thresholds.individual;
-      const tiersDesc = getNormalizedTiers(rule);
+      const tiersDesc = getNormalizedTiers(thresholds.individual);
       const matched =
         tiersDesc.find((tier) => score >= tier.minScore) ?? tiersDesc[tiersDesc.length - 1];
       return {
@@ -2362,7 +2362,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateThresholdRule = useCallback(
-    (scope: 'individual' | 'collective', rule: ThresholdRule) => {
+    (rule: ThresholdRule) => {
       if (role !== 'reviewer') return;
       const prevRule = thresholds[scope];
       const normalizedRule = rule.tiers ? buildRuleFromTiers(rule.tiers) : rule;
@@ -2374,13 +2374,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         .join(' · ');
 
       const nextThresholds: ThresholdConfig = {
-        ...thresholds,
-        [scope]: normalizedRule,
+        individual: normalizedRule,
+        collective: normalizedRule,
       };
       const auditEntry: ThresholdAuditEntry = {
         id: `th-${Date.now()}`,
         time: getNowTimestamp(),
-        target: scope === 'individual' ? 'Cá nhân' : 'Tập thể / Đơn vị',
+        target: 'Tất cả đối tượng',
         thresholds: summary,
         changeDetails,
         user: currentUserName,
@@ -2390,7 +2390,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const sysLog = appendSystemLog({
         category: 'Ngưỡng & Công thức',
         action: 'Cập nhật ngưỡng xếp loại',
-        target: scope === 'individual' ? 'Cá nhân' : 'Tập thể / Đơn vị',
+        target: 'Tất cả đối tượng',
         detail: changeDetails.length > 0 ? changeDetails.join(' | ') : detailText,
       });
       if (canSyncApi()) {
