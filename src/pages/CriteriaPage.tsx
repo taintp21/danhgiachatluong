@@ -95,15 +95,15 @@ export function CriteriaPage() {
 
   const openAddModal = () => {
     if (!canManageCriteria) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền thêm tiêu chí.', 'error');
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền thêm tiêu chí.', 'error');
       return;
     }
     navigate('criterion-form');
   };
 
   const openEditModal = (criterion: CriterionItem) => {
-    if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền sửa tiêu chí.', 'error');
+    if (!canManageCriteria) {
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền sửa tiêu chí.', 'error');
       return;
     }
     navigate('criterion-form', { subjectId: criterion.id });
