@@ -121,7 +121,7 @@ export function signToken(user: Pick<SystemUser, 'id' | 'username' | 'roleKey'>)
     username: user.username,
     roleKey: user.roleKey,
     sid: crypto.randomUUID(),
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    exp: Date.now() + 24 * 60 * 60 * 1000,
   };
   db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(user.id);
   db.prepare('INSERT INTO user_sessions (user_id, session_id, created_at) VALUES (?, ?, ?)').run(user.id, claims.sid, new Date().toISOString());
@@ -148,8 +148,10 @@ export function verifyToken(token: string): TokenClaims | null {
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as TokenClaims;
     if (!claims.exp || claims.exp < Date.now() || !claims.sid) return null;
-    const active = db.prepare('SELECT 1 FROM user_sessions WHERE user_id = ? AND session_id = ?').get(claims.userId, claims.sid);
+    const active = db.prepare('SELECT created_at FROM user_sessions WHERE user_id = ? AND session_id = ?').get(claims.userId, claims.sid) as { created_at: string } | undefined;
     if (!active) return null;
+    const sessionCreatedAt = Date.parse(active.created_at);
+    if (!Number.isFinite(sessionCreatedAt) || Date.now() - sessionCreatedAt >= 24 * 60 * 60 * 1000) return null;
     return claims;
   } catch {
     return null;
@@ -297,8 +299,9 @@ export async function initDatabase(): Promise<void> {
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
   ensureColumn('app_settings', 'version');
-  // Clear legacy military codes; new records keep this optional field blank.
+  // Clear legacy military codes and remove stored join dates; both fields are no longer used.
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
+  db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
   // The scoring formula is fixed in code; discard obsolete per-database formula selections.
   db.prepare("DELETE FROM app_settings WHERE key = 'formula'").run();
 

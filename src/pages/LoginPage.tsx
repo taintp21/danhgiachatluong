@@ -294,7 +294,7 @@ export function LoginPage() {
                 className="w-4 h-4 rounded border-outline text-primary accent-primary"
               />
               <span className="font-body text-[13.5px] text-on-surface-variant">
-                Ghi nhớ đăng nhập
+                Ghi nhớ phiên (24 giờ)
               </span>
             </label>
 

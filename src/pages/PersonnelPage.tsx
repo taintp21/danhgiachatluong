@@ -15,6 +15,7 @@ import {
   Search,
   Upload,
   User,
+  Users,
   UserPlus,
   X,
   XCircle,
@@ -137,6 +138,8 @@ export function PersonnelPage() {
     const hsqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'HSQ-BS');
 
     return {
+      totalCount: scopedSubjects.length,
+      totalActive: scopedSubjects.filter(isSubjectActive).length,
       sqCount: sqList.length,
       sqActive: sqList.filter(isSubjectActive).length,
       qncnCount: qncnList.length,
@@ -392,94 +395,85 @@ export function PersonnelPage() {
 
   return (
     <Layout title="Danh sách quân nhân">
-      {/* Troop Breakdown by Rank Group */}
-      <section
-        aria-label="Quân số theo đối tượng"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch"
-      >
+      {/* Personnel quick filters */}
+      <section aria-label="Quân số theo đối tượng" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <button
           type="button"
           onClick={() => {
-            setCodeFilter((prev) => (prev === 'SQ' ? 'all' : 'SQ'));
+            setCodeFilter('all'); 
             setTypeFilter('all');
           }}
-          className={`h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-colors ${
+          className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            codeFilter === 'all' && typeFilter === 'all'
+              ? 'border-primary ring-1 ring-primary/20'
+              : 'border-outline-variant'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Tất cả</span>
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Users className="w-4 h-4" /></div>
+          </div>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.totalCount}</p>
+          <p className="font-body text-[12px] text-on-surface-variant">{kpis.totalActive} đang hoạt động</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCodeFilter((prev) => (prev === 'SQ' ? 'all' : 'SQ')); 
+            setTypeFilter('all');
+          }}
+          className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             codeFilter === 'SQ'
               ? 'border-primary ring-1 ring-primary/20'
-              : 'border-outline-variant hover:border-primary/40'
+              : 'border-outline-variant'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-on-surface-variant">
-              Sĩ quan (SQ)
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Award className="w-4 h-4" />
-            </div>
+            <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Sĩ quan (SQ)</span>
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Award className="w-4 h-4" /></div>
           </div>
-          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
-            {kpis.sqCount}
-          </p>
-          <p className="font-body text-[12px] text-on-surface-variant">
-            {kpis.sqActive} đang hoạt động
-          </p>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.sqCount}</p>
+          <p className="font-body text-[12px] text-on-surface-variant">{kpis.sqActive} đang hoạt động</p>
         </button>
-
         <button
           type="button"
           onClick={() => {
-            setCodeFilter((prev) => (prev === 'QNCN' ? 'all' : 'QNCN'));
+            setCodeFilter((prev) => (prev === 'QNCN' ? 'all' : 'QNCN')); 
             setTypeFilter('all');
           }}
-          className={`h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-colors ${
+          className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             codeFilter === 'QNCN'
               ? 'border-primary ring-1 ring-primary/20'
-              : 'border-outline-variant hover:border-primary/40'
+              : 'border-outline-variant'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-on-surface-variant">
-              Quân nhân chuyên nghiệp (QNCN)
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0">
-              <BadgeCheck className="w-4 h-4" />
-            </div>
+            <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Quân nhân chuyên nghiệp (QNCN)</span>
+            <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><BadgeCheck className="w-4 h-4" /></div>
           </div>
-          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
-            {kpis.qncnCount}
-          </p>
-          <p className="font-body text-[12px] text-on-surface-variant">
-            {kpis.qncnActive} đang hoạt động
-          </p>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.qncnCount}</p>
+          <p className="font-body text-[12px] text-on-surface-variant">{kpis.qncnActive} đang hoạt động</p>
         </button>
-
         <button
           type="button"
           onClick={() => {
-            setCodeFilter((prev) => (prev === 'HSQ-BS' ? 'all' : 'HSQ-BS'));
+            setCodeFilter((prev) => (prev === 'HSQ-BS' ? 'all' : 'HSQ-BS')); 
             setTypeFilter('all');
           }}
-          className={`h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-colors ${
+          className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             codeFilter === 'HSQ-BS'
               ? 'border-primary ring-1 ring-primary/20'
-              : 'border-outline-variant hover:border-primary/40'
+              : 'border-outline-variant'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-on-surface-variant">
-              Hạ sĩ quan - Binh sĩ (HSQ-BS)
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
-              <User className="w-4 h-4" />
-            </div>
+            <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Hạ sĩ quan - Binh sĩ (HSQ-BS)</span>
+            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><User className="w-4 h-4" /></div>
           </div>
-          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
-            {kpis.hsqCount}
-          </p>
-          <p className="font-body text-[12px] text-on-surface-variant">
-            {kpis.hsqActive} đang hoạt động
-          </p>
+          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.hsqCount}</p>
+          <p className="font-body text-[12px] text-on-surface-variant">{kpis.hsqActive} đang hoạt động</p>
         </button>
+
       </section>
 
       {/* Search & Filter Toolbar */}
