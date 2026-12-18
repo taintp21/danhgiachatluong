@@ -51,7 +51,7 @@ function getMainSubjectCode(s: SubjectRecord): string {
 }
 
 function getDisplayMilitaryCode(s: SubjectRecord): string {
-  return s.militaryCode !== undefined ? s.militaryCode : s.id;
+  return s.militaryCode ?? '';
 }
 
 function normalizeText(value: string): string {
