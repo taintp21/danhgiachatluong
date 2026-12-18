@@ -123,7 +123,6 @@ export function DashboardPage() {
 
   const menuShortcutCards = useMemo(() => {
     const activeCriteriaCount = criteria.filter((c) => c.active !== false).length;
-    const activeUsersCount = users.filter((u) => u.active).length;
 
     const cards: Array<{
       id: 'personnel' | 'scoring' | 'classification' | 'criteria' | 'users' | 'system-log' | 'settings';
