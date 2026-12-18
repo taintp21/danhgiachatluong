@@ -1675,7 +1675,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       ) {
         return {
           ok: false,
-          error: `Mã số quân nhân ${incomingDisplayCode || record.id} đã tồn tại trong hệ thống.`,
+          error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.',
         };
       }
       const formattedName =
@@ -1705,7 +1705,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const sysLog = appendSystemLog({
         category: 'Đối tượng',
         action: 'Thêm mới đối tượng',
-        target: `${formattedRecord.name} (${incomingDisplayCode || formattedRecord.id})`,
+        target: formattedRecord.name,
         detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
       });
       if (canSyncApi()) {
@@ -1771,7 +1771,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
           action: 'Cập nhật đối tượng',
-          target: `${formattedPartial.name ?? target.name} (${id})`,
+          target: formattedPartial.name ?? target.name,
           detail: `(${target.group}, ${target.status}) → (${nextGroup}, ${nextStatus})`,
         });
         if (canSyncApi()) {
@@ -1815,7 +1815,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
           action: 'Điều chuyển đối tượng',
-          target: `${target.name} (${id})`,
+          target: target.name,
           detail:
             dest === '__EXTERNAL__'
               ? `Chuyển công tác ra ngoài hệ thống (${cleanReason})`
@@ -1851,7 +1851,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
           action: 'Ngừng quản lý đối tượng',
-          target: `${target.name} (${id})`,
+          target: target.name,
           detail: `Chuyển trạng thái từ ${target.status} sang Ngừng quản lý`,
         });
         if (canSyncApi()) {
@@ -1870,7 +1870,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const sysLog = appendSystemLog({
         category: 'Đối tượng',
         action: 'Xóa hồ sơ đối tượng',
-        target: `${target.name} (${id})`,
+        target: target.name,
         detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
       });
       try {
@@ -1899,7 +1899,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const systemLogs = targets.map((target) => appendSystemLog({
         category: 'Đối tượng',
         action: 'Xóa hồ sơ đối tượng',
-        target: `${target.name} (${target.id})`,
+        target: target.name,
         detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
       }));
       try {
