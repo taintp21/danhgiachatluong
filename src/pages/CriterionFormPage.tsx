@@ -126,7 +126,7 @@ export function CriterionFormPage() {
 
   if (!canManageCriteria) {
     return (
-      <Layout title="Quản lý tiêu chí">
+      <Layout title="Quản lý tiêu chí & quy tắc tính điểm">
         <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
           <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
           <p className="mt-2 font-body text-[13px] text-on-surface-variant">
@@ -141,7 +141,7 @@ export function CriterionFormPage() {
     <Layout
       title={isEditing ? 'Quản lý tiêu chí / Chỉnh sửa tiêu chí' : 'Quản lý tiêu chí / Thêm tiêu chí mới'}
       backAction={{
-        label: 'Quay lại Quản lý tiêu chí',
+        label: 'Quay lại Quản lý tiêu chí & quy tắc tính điểm',
         onClick: () => goBack('criteria'),
       }}
       maxWidthClass="max-w-4xl"
