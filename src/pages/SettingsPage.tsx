@@ -397,8 +397,8 @@ export function SettingsPage() {
         )}
       </AnimatePresence>
 
-      <BackgroundSettings />
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
+      <BackgroundSettings />
     </Layout>
   );
 }
