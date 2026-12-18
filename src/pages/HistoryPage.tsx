@@ -9,7 +9,7 @@ export function HistoryPage() {
   const { auditLogs, previousRoute, goBack } = useAppData();
 
   const currentMonthShort = `${CURRENT_MONTH_VALUE.slice(5, 7)}/${CURRENT_MONTH_VALUE.slice(0, 4)}`;
-  const [month, setMonth] = useState(currentMonthShort);
+  const [month, setMonth] = useState('all');
   const [subjectQuery, setSubjectQuery] = useState('');
   const [userFilter, setUserFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
