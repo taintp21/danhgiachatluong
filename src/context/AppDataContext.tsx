@@ -57,7 +57,7 @@ import {
   type BackendStatePayload,
 } from '../utils/apiClient';
 import { sanitizePersisted } from '../utils/sanitizeState';
-import { formatUserScopes, parseUserScopes, userHasScope } from '../utils/scopeUtils';
+import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
   buildRuleFromTiers,
@@ -1036,6 +1036,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const isAccountAdmin =
     isSuperAdmin || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
   const isAdmin = isAccountAdmin;
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
   const currentUserRoleLabel = isAdmin ? 'Quản lý hệ thống' : 'Người chấm';
   const currentUserInitials = useMemo(() => getInitials(currentUserName), [currentUserName]);
 
@@ -1176,8 +1177,16 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền truy cập Cài đặt.', 'error');
         return;
       }
-      if ((route === 'user-form' || route === 'criterion-form') && role !== 'reviewer') {
-        showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm hoặc chỉnh sửa.', 'error');
+      if (route === 'criteria' && !canManageCriteria) {
+        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem Quản lý tiêu chí.', 'error');
+        return;
+      }
+      if (route === 'criterion-form' && !canManageCriteria) {
+        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được thêm hoặc chỉnh sửa tiêu chí.', 'error');
+        return;
+      }
+      if (route === 'user-form' && role !== 'reviewer') {
+        showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm hoặc chỉnh sửa tài khoản.', 'error');
         return;
       }
       const nextNavSection = options?.navSection ?? 'default';
@@ -1262,7 +1271,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         pendingScrollRestoreRef.current = currentScrollY;
       }
     },
-    [role, showToast, currentRoute, selectedSubjectId, activeNavSection, routerNavigate],
+    [role, canManageCriteria, showToast, currentRoute, selectedSubjectId, activeNavSection, routerNavigate],
   );
 
   const goBack = useCallback(
@@ -1272,7 +1281,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         target &&
         (target.route === 'system-log' ||
           target.route === 'settings' ||
-          target.route === 'thresholds');
+          target.route === 'thresholds' ||
+          target.route === 'criteria' ||
+          target.route === 'criterion-form');
       if (target && !(isAdminRestricted && role !== 'reviewer')) {
         setHistoryStack((prev) => prev.slice(0, -1));
         setSelectedSubjectId(target.subjectId ?? '');
@@ -1924,7 +1935,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const addCriterion = useCallback(
     (item: Omit<CriterionItem, 'id'>) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const formattedItem: Omit<CriterionItem, 'id'> = {
         ...item,
         name: capitalizeSentence(item.name),
@@ -1945,12 +1956,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         apiCreateCriterion(createdCriterion, sysLog).catch(() => {});
       }
     },
-    [role, appendSystemLog, canSyncApi],
+    [canManageCriteria, appendSystemLog, canSyncApi],
   );
 
   const updateCriterion = useCallback(
     (id: string, updates: Partial<Omit<CriterionItem, 'id'>>) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const target = criteria.find((c) => c.id === id);
       const formattedUpdates: Partial<Omit<CriterionItem, 'id'>> = {
         ...updates,
@@ -2005,12 +2016,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [role, criteria, appendSystemLog, canSyncApi],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi],
   );
 
   const toggleCriterion = useCallback(
     (id: string) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const target = criteria.find((c) => c.id === id);
       const toggledTarget = target ? { ...target, active: !target.active } : undefined;
       triggerCrudLoading('Đang cập nhật tiêu chí...');
@@ -2029,12 +2040,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [role, criteria, appendSystemLog, canSyncApi],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi],
   );
 
   const deleteCriterion = useCallback(
     (id: string) => {
-      if (role !== 'reviewer') return;
+      if (!canManageCriteria) return;
       const target = criteria.find((c) => c.id === id);
       triggerCrudLoading('Đang xóa tiêu chí...');
       setCriteria((prev) => prev.filter((c) => c.id !== id));
@@ -2052,11 +2063,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         apiDeleteCriterion(id).catch(() => {});
       }
     },
-    [role, criteria, appendSystemLog, canSyncApi],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi],
   );
 
   const resetDefaultCriteria = useCallback(() => {
-    if (role !== 'reviewer') return;
+    if (!canManageCriteria) return;
     triggerCrudLoading('Đang khôi phục tiêu chí...');
     setCriteria(INITIAL_CRITERIA);
     const sysLog = appendSystemLog({
