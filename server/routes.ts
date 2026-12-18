@@ -5,6 +5,7 @@ import {
   deleteCriterionDb,
   deleteOrgUnitDb,
   deleteSubjectDb,
+  deleteSubjectsDb,
   getProcessedScoreRequest,
   getResourceVersion,
   getScoreVersion,
@@ -294,6 +295,30 @@ export function createApiRouter(): Router {
     const version = upsertSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: { ...subject, version }, version });
   });
+  router.delete('/subjects/bulk-delete', requireAuth, (req: AuthenticatedRequest, res) => {
+    const user = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    if (!isAdmin) {
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { ids?: unknown; systemLogs?: SystemLogEntry[] };
+    if (!Array.isArray(body.ids) || body.ids.length === 0 || body.ids.length > 1000 ||
+      !body.ids.every((id): id is string => typeof id === 'string' && id.trim().length > 0)) {
+      res.status(400).json({ ok: false, error: 'Danh sách hồ sơ cần xóa không hợp lệ.' });
+      return;
+    }
+    const ids = [...new Set(body.ids.map((id) => id.trim()))];
+    const existingIds = new Set(readFullState().subjects.map((subject) => subject.id));
+    const missingIds = ids.filter((id) => !existingIds.has(id));
+    if (missingIds.length > 0) {
+      res.status(404).json({ ok: false, error: `Không tìm thấy ${missingIds.length} hồ sơ trong danh sách cần xóa. Dữ liệu chưa bị thay đổi.` });
+      return;
+    }
+    deleteSubjectsDb(ids, Array.isArray(body.systemLogs) ? body.systemLogs : []);
+    res.json({ ok: true, deletedCount: ids.length });
+  });
+
   router.delete('/subjects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
     const user = readUsers(false).find((item) => item.id === req.auth?.userId);
     const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
