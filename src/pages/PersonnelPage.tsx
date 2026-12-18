@@ -473,7 +473,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Sĩ quan (SQ)</span>
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Award className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.sqCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.sqActive} đang hoạt động</p>
@@ -492,7 +492,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Quân nhân chuyên nghiệp (QNCN)</span>
-            <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><BadgeCheck className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" /></svg></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.qncnCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.qncnActive} đang hoạt động</p>
@@ -511,7 +511,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Hạ sĩ quan - Binh sĩ (HSQ-BS)</span>
-            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><User className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5l7.5-7.5 7.5 7.5" /></svg></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.hsqCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.hsqActive} đang hoạt động</p>
