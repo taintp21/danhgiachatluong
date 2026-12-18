@@ -2367,7 +2367,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateThresholdRule = useCallback(
     (rule: ThresholdRule) => {
       if (role !== 'reviewer') return;
-      const prevRule = thresholds[scope];
+      const prevRule = thresholds.individual;
       const normalizedRule = rule.tiers ? buildRuleFromTiers(rule.tiers) : rule;
       const summary = formatThresholdSummary(normalizedRule);
       const changeDetails = describeThresholdChanges(prevRule, normalizedRule);
