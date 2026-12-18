@@ -508,7 +508,7 @@ export function ScoringPage() {
 
   const handleSaveNewEventCriterion = (mode: 'bonus' | 'penalty') => {
     if (!canManageCriteria) {
-      showToast('Chỉ Quản lý hệ thống (Admin) mới có quyền thêm mục mới.', 'error');
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền thêm mục mới.', 'error');
       return;
     }
     const cleanName = newCritName.trim();
