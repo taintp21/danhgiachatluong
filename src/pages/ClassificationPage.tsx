@@ -109,9 +109,7 @@ export function ClassificationPage() {
     return { savedCount: total, counts, pct, widthPct };
   }, [filtered, classifyScore]);
 
-  const activeThreshold =
-    activeScope === 'collective' ? thresholds.collective : thresholds.individual;
-  const activeTiersDesc = getNormalizedTiers(activeThreshold);
+  const activeTiersDesc = getNormalizedTiers(thresholds.individual);
   const compactThresholdSummary = [...activeTiersDesc]
     .reverse()
     .map((tier) => {
