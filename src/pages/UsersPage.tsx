@@ -24,7 +24,7 @@ export function UsersPage() {
   const [scopeFilter, setScopeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [page, setPage] = useState(1);
-  const pageSize = 5;
+  const pageSize = 10;
 
   const activeScopeFilter =
     scopeFilter === 'all' ||
