@@ -417,3 +417,17 @@ export async function apiAppendSystemLog(systemLog: SystemLogEntry): Promise<voi
     body: JSON.stringify({ systemLog }),
   });
 }
+
+
+export async function fetchPublicLoginTitle(): Promise<string> {
+  const res = await apiFetch<{ ok: boolean; title: string }>('/api/public/login-title');
+  return res.title;
+}
+
+export async function apiSaveLoginTitle(title: string): Promise<string> {
+  const res = await apiFetch<{ ok: boolean; title: string }>('/api/login-title', {
+    method: 'PUT',
+    body: JSON.stringify({ title }),
+  });
+  return res.title;
+}

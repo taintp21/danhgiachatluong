@@ -1172,6 +1172,32 @@ export function saveThresholdsDb(
 }
 
 
+const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
+
+export function readLoginTitleDb(): string {
+  const row = db.prepare("SELECT value_json FROM app_settings WHERE key = 'login_title'").get() as
+    | { value_json: string }
+    | undefined;
+  if (!row) return DEFAULT_LOGIN_TITLE;
+  try {
+    const value = JSON.parse(row.value_json) as unknown;
+    return typeof value === 'string' && value.trim() ? value.trim() : DEFAULT_LOGIN_TITLE;
+  } catch {
+    return DEFAULT_LOGIN_TITLE;
+  }
+}
+
+export function saveLoginTitleDb(title: string): void {
+  const cleanTitle = title.trim();
+  if (!cleanTitle) throw new Error('Tiêu đề đăng nhập không được để trống.');
+  if (Array.from(cleanTitle).length > 120) throw new Error('Tiêu đề không được vượt quá 120 ký tự.');
+  db.prepare(`INSERT INTO app_settings (key, value_json, version)
+    VALUES ('login_title', ?, 1)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`)
+    .run(JSON.stringify(cleanTitle));
+}
+
+
 export function markAllNotificationsReadDb(): void {
   db.prepare('UPDATE notifications SET read = 1').run();
 }

@@ -11,6 +11,8 @@ import {
   getScoreVersion,
   markAllNotificationsReadDb,
   readFullState,
+  readLoginTitleDb,
+  saveLoginTitleDb,
   readOrgUnits,
   readUsers,
   renameOrgUnitDb,
@@ -159,6 +161,30 @@ export function createApiRouter(): Router {
 
   router.get('/public/org-units', (_req, res) => {
     res.json({ ok: true, orgUnits: readOrgUnits() });
+  });
+
+  router.get('/public/login-title', (_req, res) => {
+    res.json({ ok: true, title: readLoginTitleDb() });
+  });
+
+  router.put('/login-title', requireAuth, (req: AuthenticatedRequest, res) => {
+    const user = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    if (!isAdmin) {
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thay đổi tiêu đề đăng nhập.' });
+      return;
+    }
+    const title = String((req.body as { title?: unknown } | undefined)?.title ?? '').trim();
+    if (!title) {
+      res.status(400).json({ ok: false, error: 'Tiêu đề đăng nhập không được để trống.' });
+      return;
+    }
+    if (Array.from(title).length > 120) {
+      res.status(400).json({ ok: false, error: 'Tiêu đề không được vượt quá 120 ký tự.' });
+      return;
+    }
+    saveLoginTitleDb(title);
+    res.json({ ok: true, title });
   });
 
   router.post('/auth/login', async (req, res) => {
