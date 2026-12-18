@@ -271,14 +271,6 @@ export function ScoringPage() {
     return map;
   }, [allScorableItems]);
 
-  const defaultSelfBreakdown = useMemo(() => {
-    const map: CriteriaScoreBreakdown = {};
-    allScorableItems.forEach((item) => {
-      map[item.code] = 0;
-    });
-    return map;
-  }, [allScorableItems]);
-
   const existingRecord = useMemo(
     () =>
       subjectId
@@ -289,7 +281,6 @@ export function ScoringPage() {
 
   const [criteriaValues, setCriteriaValues] =
     useState<CriteriaScoreBreakdown>(defaultBreakdown);
-  const [selfValues, setSelfValues] = useState<CriteriaScoreBreakdown>(defaultSelfBreakdown);
   const [criterionNotes, setCriterionNotes] = useState<Record<string, string>>({});
   const [events, setEvents] = useState<ScoreEvent[]>([]);
   const [reason, setReason] = useState<string>('');
@@ -355,7 +346,6 @@ export function ScoringPage() {
   useEffect(() => {
     if (existingRecord) {
       const mergedCriteria: CriteriaScoreBreakdown = { ...defaultBreakdown };
-      const mergedSelf: CriteriaScoreBreakdown = { ...defaultSelfBreakdown };
       allScorableItems.forEach((item) => {
         if (existingRecord.criteria[item.code] !== undefined) {
           mergedCriteria[item.code] = Math.min(
@@ -363,15 +353,8 @@ export function ScoringPage() {
             Math.max(0, existingRecord.criteria[item.code]),
           );
         }
-        if (existingRecord.selfCriteria?.[item.code] !== undefined) {
-          mergedSelf[item.code] = Math.min(
-            item.max,
-            Math.max(0, existingRecord.selfCriteria[item.code]),
-          );
-        }
       });
       setCriteriaValues(mergedCriteria);
-      setSelfValues(mergedSelf);
       setCriterionNotes(existingRecord.criterionNotes ?? {});
       setEvents(existingRecord.events);
       // Lý do của lần lưu trước thuộc lịch sử; mỗi lần chỉnh sửa phải nhập lý do mới.
@@ -379,14 +362,13 @@ export function ScoringPage() {
       setRecordStatus(existingRecord.status);
     } else {
       setCriteriaValues(defaultBreakdown);
-      setSelfValues(defaultSelfBreakdown);
       setCriterionNotes({});
       setEvents([]);
       setReason('');
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn đối tượng');
     }
     setBaselineReadyFor(scoringContextKey);
-  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, defaultSelfBreakdown, allScorableItems, scoringContextKey]);
+  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, allScorableItems, scoringContextKey]);
 
   const eventPresetsByMode = useMemo(() => {
     const mapItem = (c: CriterionItem): EventPresetOption => {
@@ -636,21 +618,12 @@ export function ScoringPage() {
     );
   };
 
-  const updateCriterionValue = (
-    target: 'command' | 'self',
-    code: string,
-    raw: string,
-    max: number,
-  ) => {
+  const updateCriterionValue = (code: string, raw: string, max: number) => {
     let val = parseFloat(raw);
     if (Number.isNaN(val)) val = 0;
     if (val > max) val = max;
     if (val < 0) val = 0;
-    if (target === 'command') {
-      setCriteriaValues((prev) => ({ ...prev, [code]: val }));
-    } else {
-      setSelfValues((prev) => ({ ...prev, [code]: val }));
-    }
+    setCriteriaValues((prev) => ({ ...prev, [code]: val }));
   };
 
   const allChecked =
@@ -684,11 +657,6 @@ export function ScoringPage() {
     showToast(allChecked ? 'Đã bỏ chọn tất cả tiêu chí.' : 'Đã chọn tất cả tiêu chí.');
   };
 
-  const copyFromSelf = () => {
-    setCriteriaValues({ ...selfValues });
-    showToast('Đã sao chép toàn bộ điểm từ cột Tự chấm.');
-  };
-
   const toggleSection = (code: string) => {
     setExpandedSections((prev) => ({ ...prev, [code]: !prev[code] }));
   };
@@ -717,14 +685,6 @@ export function ScoringPage() {
         allScorableItems.reduce((acc, item) => acc + (criteriaValues[item.code] ?? 0), 0) * 10,
       ) / 10,
     [allScorableItems, criteriaValues],
-  );
-
-  const selfSum = useMemo(
-    () =>
-      Math.round(
-        allScorableItems.reduce((acc, item) => acc + (selfValues[item.code] ?? 0), 0) * 10,
-      ) / 10,
-    [allScorableItems, selfValues],
   );
 
   const rawBonusTotal = events
@@ -759,7 +719,6 @@ export function ScoringPage() {
       subjectId: currentSubject.id,
       period: selectedMonth,
       criteria: criteriaValues,
-      selfCriteria: selfValues,
       criterionNotes,
       article14Violation: isArticle14Violated,
       article14Items: article14Items.map(String),
@@ -1127,11 +1086,6 @@ export function ScoringPage() {
                         0,
                       ) * 10,
                     ) / 10;
-                  const secSelf =
-                    Math.round(
-                      sec.items.reduce((acc, it) => acc + (selfValues[it.code] ?? 0), 0) * 10,
-                    ) / 10;
-
                   return (
                     <div key={sec.section.id} className="bg-surface-container-lowest">
                       <div className="px-4 sm:px-6 py-3.5 bg-surface-container-low/70 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
@@ -1204,7 +1158,6 @@ export function ScoringPage() {
                                         checked={isChecked}
                                         onChange={(e) => {
                                           updateCriterionValue(
-                                            'command',
                                             item.code,
                                             e.target.checked ? String(item.max) : '0',
                                             item.max,
