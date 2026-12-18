@@ -76,8 +76,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="login-page relative min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-hidden">
-      <img src="/assets/aistudio/login-background.svg" alt="" aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 w-full h-full object-cover object-center" />
+    <div className="login-page relative min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-hidden" style={{ backgroundImage: "var(--td-login-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
       <div className="relative z-20 w-full min-h-[100px] md:h-[100px] shrink-0 overflow-hidden px-3 sm:px-6 py-2 md:py-0 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4 shadow-sm">
         <div
           aria-hidden="true"
