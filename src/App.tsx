@@ -46,7 +46,7 @@ function AppRouterView() {
   useEffect(() => {
     try {
       const login = localStorage.getItem('td_login_background');
-      document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'none');
+      document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'url("/assets/aistudio/login-background.svg")');
       document.documentElement.style.setProperty('--td-app-background', 'none');
     } catch { /* Background customization is optional when storage is unavailable. */ }
   }, []);
