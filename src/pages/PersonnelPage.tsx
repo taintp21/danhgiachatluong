@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Download,
   Filter,
+  LoaderCircle,
   FileEdit,
   Footprints,
   Pencil,
@@ -80,6 +81,7 @@ export function PersonnelPage() {
   const [draftGroupFilter, setDraftGroupFilter] = useState('all');
   const [draftStatusFilter, setDraftStatusFilter] = useState('all');
   const [importHelpOpen, setImportHelpOpen] = useState(false);
+  const [importLoading, setImportLoading] = useState<'reading' | 'saving' | null>(null);
   const [pendingImport, setPendingImport] = useState<Array<Omit<SubjectRecord, 'id' | 'changes'>>>([]);
   const [importFileName, setImportFileName] = useState('');
   const [importRows, setImportRows] = useState<Array<{ rowNumber: number; cells: string[]; errors: string[] }>>([]);
@@ -315,6 +317,8 @@ export function PersonnelPage() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setImportLoading('reading');
+    setImportHelpOpen(true);
     try {
       const ExcelJS = (await import('exceljs')).default;
       const buffer = await file.arrayBuffer();
@@ -364,12 +368,14 @@ export function PersonnelPage() {
       setImportFileName(file.name);
       setImportRows(rows);
       setPendingImport(preview);
-      setImportHelpOpen(true);
       const errorCount = rows.filter((row) => row.errors.length > 0).length;
       if (errorCount) showToast(`Đã đọc ${rows.length} dòng: ${preview.length} hợp lệ, ${errorCount} dòng lỗi. Xem chi tiết trong bảng xem trước.`, 'error');
       else if (!preview.length) showToast('File không có dòng dữ liệu để nhập.', 'error');
     } catch {
       showToast('Không thể đọc file Excel. Vui lòng kiểm tra đúng định dạng .xlsx.', 'error');
+      setImportHelpOpen(false);
+    } finally {
+      setImportLoading(null);
     }
   };
 
@@ -381,21 +387,26 @@ export function PersonnelPage() {
   };
 
   const confirmImportExcel = async () => {
+    setImportLoading('saving');
     let imported = 0;
     let failed = 0;
-    for (const subject of pendingImport) {
-      const res = await addSubject(subject);
-      if (res.ok) imported += 1;
-      else failed += 1;
+    try {
+      for (const subject of pendingImport) {
+        const res = await addSubject(subject);
+        if (res.ok) imported += 1;
+        else failed += 1;
+      }
+      const summary = imported
+        ? 'Đã nhập ' + imported + ' đối tượng từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
+        : 'Không có dòng hợp lệ nào được nhập từ file Excel.';
+      showToast(summary, imported ? 'success' : 'error');
+      setPendingImport([]);
+      setImportRows([]);
+      setImportFileName('');
+      setImportHelpOpen(false);
+    } finally {
+      setImportLoading(null);
     }
-    const summary = imported
-      ? 'Đã nhập ' + imported + ' đối tượng từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
-      : 'Không có dòng hợp lệ nào được nhập từ file Excel.';
-    showToast(summary, imported ? 'success' : 'error');
-    setPendingImport([]);
-    setImportRows([]);
-    setImportFileName('');
-    setImportHelpOpen(false);
   };
 
   const openEdit = (p: SubjectRecord) => {
@@ -1076,7 +1087,7 @@ export function PersonnelPage() {
         subtitle={importRows.length ? importFileName : 'File .xlsx cần có đúng thứ tự cột như mẫu dưới đây. Dòng đầu tiên là tiêu đề.'}
         maxWidthClass="max-w-5xl"
         footer={
-          <>
+          importLoading ? null : <>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-[13px] font-medium hover:bg-surface-container-low">
                 {importRows.length ? 'Thay file Excel' : 'Chọn file Excel'}
@@ -1092,7 +1103,15 @@ export function PersonnelPage() {
           </>
         }
       >
-        {importRows.length > 0 ? (
+        {importLoading ? (
+          <div className="min-h-64 flex flex-col items-center justify-center gap-4 text-center" role="status" aria-live="polite">
+            <LoaderCircle className="w-9 h-9 text-primary animate-spin" />
+            <div className="space-y-1">
+              <p className="text-[14px] font-semibold text-on-surface">{importLoading === 'reading' ? 'Đang đọc và kiểm tra file Excel…' : 'Đang nhập dữ liệu vào hệ thống…'}</p>
+              <p className="text-[12.5px] text-on-surface-variant">Vui lòng giữ cửa sổ này mở trong khi xử lý.</p>
+            </div>
+          </div>
+        ) : importRows.length > 0 ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
               <span className="text-on-surface-variant">Đã đọc {importRows.length} dòng dữ liệu từ Excel</span>
