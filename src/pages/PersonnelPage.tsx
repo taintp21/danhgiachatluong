@@ -788,7 +788,7 @@ export function PersonnelPage() {
                                     type="button"
                                     onClick={() => navigate('scoring', { subjectId: p.id })}
                                     disabled={isArchived}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-primary hover:text-primary/80 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-info hover:text-info/80 transition-colors disabled:opacity-40 disabled:pointer-events-none"
                                     title="Chấm điểm thi đua cho đối tượng này"
                                   >
                                     <FileEdit className="w-3.5 h-3.5" />
@@ -797,7 +797,7 @@ export function PersonnelPage() {
                                   <button
                                     type="button"
                                     onClick={() => openEdit(p)}
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 font-label text-[11px] font-semibold text-amber-700 hover:bg-amber-500/15 dark:text-amber-400 transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-amber-700 hover:text-amber-600 dark:text-amber-400 dark:hover:text-amber-300 transition-colors"
                                     title="Sửa hồ sơ quân nhân"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
@@ -807,7 +807,7 @@ export function PersonnelPage() {
                                     <button
                                       type="button"
                                       onClick={() => setDeleteTarget(p)}
-                                      className="inline-flex items-center gap-1.5 rounded-md border border-error/20 bg-error/10 px-2.5 py-1.5 font-label text-[11px] font-semibold text-error hover:bg-error/15 transition-colors"
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-error hover:text-error/80 transition-colors"
                                       title="Xóa hồ sơ và dữ liệu chấm điểm liên quan"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
