@@ -308,17 +308,6 @@ export function PersonnelPage() {
     showToast(
       `Đã xuất ${filtered.length} đối tượng. Tệp đã được tải xuống thư mục Downloads.`,
       'success',
-      {
-        label: 'Tải lại file Excel',
-        onClick: () => {
-          const retryUrl = URL.createObjectURL(blob);
-          const retryLink = document.createElement('a');
-          retryLink.href = retryUrl;
-          retryLink.download = 'danh-sach-quan-nhan.xlsx';
-          retryLink.click();
-          window.setTimeout(() => URL.revokeObjectURL(retryUrl), 1000);
-        },
-      },
     );
   };
 
