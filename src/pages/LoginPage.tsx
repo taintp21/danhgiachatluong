@@ -77,9 +77,9 @@ export function LoginPage() {
 
   return (
     <div className="login-page relative min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-hidden" style={{ backgroundImage: "var(--td-login-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
-      <div className="relative z-20 w-full min-h-[100px] md:h-[100px] shrink-0 overflow-hidden bg-transparent px-3 sm:px-6 py-2 md:py-0 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4 shadow-none" style={{ backgroundColor: "transparent" }}>
+      <div className="relative z-20 w-full h-[9.8vh] min-h-[68px] max-h-[108px] shrink-0 overflow-hidden px-3 sm:px-6 py-2 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4" style={{ background: "transparent", backgroundColor: "transparent", backgroundImage: "none", boxShadow: "none", backdropFilter: "none", border: 0 }}>
         <div className="w-20 sm:w-28 md:w-36 lg:w-44 shrink-0" aria-hidden="true" />
-        <h1 className="relative z-10 min-w-0 font-banner text-[13px] sm:text-[17px] md:text-[21px] leading-snug py-1 font-bold not-italic no-underline tracking-wide uppercase text-white text-center drop-shadow-sm">
+        <h1 className="relative z-10 min-w-0 font-banner text-[13px] sm:text-[17px] md:text-[21px] leading-snug py-1 font-bold not-italic no-underline tracking-wide uppercase text-white text-center drop-shadow-[0_1px_2px_rgba(80,20,10,0.8)]">
           PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN
         </h1>
         <div className="relative z-10 sm:w-28 md:w-36 lg:w-44 flex items-center justify-end shrink-0">
