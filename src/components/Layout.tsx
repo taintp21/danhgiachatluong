@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { AVAILABLE_MONTHS, CURRENT_MONTH_STATUS } from '../data/initialData';
+import { AVAILABLE_MONTHS } from '../data/initialData';
 import { useAppData } from '../context/AppDataContext';
 import { Modal } from './Modal';
 import { PageSkeleton } from './Skeleton';
@@ -481,11 +481,10 @@ export function Layout({
                 >
                   {AVAILABLE_MONTHS.map((m) => (
                     <option key={m.value} value={m.value}>
-                      {m.label} · {CURRENT_MONTH_STATUS}
+                      {m.label}
                     </option>
                   ))}
                 </select>
-                <span className="hidden sm:inline text-[11px] text-on-surface-variant whitespace-nowrap">{CURRENT_MONTH_STATUS}</span>
               </>
             )}
           </div>
@@ -705,7 +704,7 @@ export function Layout({
       )}
 
       {/* System shortcuts available throughout the application */}
-      <div className="fixed bottom-4 right-4 z-40 no-print flex items-center gap-2">
+      <div className="fixed bottom-4 right-4 z-40 no-print flex flex-col items-center gap-2">
         {isAdmin && (
           <button
             type="button"
