@@ -964,6 +964,15 @@ export function deleteSubjectsDb(ids: string[], systemLogs: SystemLogEntry[] = [
   });
 }
 
+export function createSubjectDb(
+  subject: Omit<SubjectRecord, 'id'>,
+  systemLog?: SystemLogEntry,
+): SubjectRecord {
+  const createdSubject: SubjectRecord = { ...subject, id: crypto.randomUUID() };
+  const version = upsertSubjectDb(createdSubject, systemLog);
+  return { ...createdSubject, version };
+}
+
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;
