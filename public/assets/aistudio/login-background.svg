@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1883" height="937" viewBox="0 0 1883 937">
+<defs><pattern id="meander" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 12.5H9V3.5H18V9.5H12V6.5H15M12 12.5H21V3.5H24M0 3.5H6V9.5H0V6.5H3" fill="none" stroke="#B67A14" stroke-width="1.4"/></pattern></defs>
+<image xlink:href="image_aa599e40.png" width="1883" height="145" preserveAspectRatio="xMidYMid slice"/>
+<image xlink:href="a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png" x="28" y="35" width="190" height="76" preserveAspectRatio="xMidYMid meet"/>
+<rect y="145" width="1883" height="18" fill="#F7E8B6"/><rect y="145" width="1883" height="18" fill="url(#meander)"/><path d="M0 145.5H1883M0 162.5H1883" stroke="#B88322"/>
+<image xlink:href="image_4e708e8e.png" y="163" width="1883" height="774" preserveAspectRatio="xMidYMid slice"/>
+</svg>
