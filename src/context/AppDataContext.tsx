@@ -1281,10 +1281,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         target &&
         (target.route === 'system-log' ||
           target.route === 'settings' ||
-          target.route === 'thresholds' ||
-          target.route === 'criteria' ||
-          target.route === 'criterion-form');
-      if (target && !(isAdminRestricted && role !== 'reviewer')) {
+          target.route === 'thresholds');
+      const isCriteriaRestricted =
+        target &&
+        (target.route === 'criteria' || target.route === 'criterion-form') &&
+        !canManageCriteria;
+      if (target && !(isAdminRestricted && role !== 'reviewer') && !isCriteriaRestricted) {
         setHistoryStack((prev) => prev.slice(0, -1));
         setSelectedSubjectId(target.subjectId ?? '');
         setActiveNavSection(target.navSection ?? 'default');
