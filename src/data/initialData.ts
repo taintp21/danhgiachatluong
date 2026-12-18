@@ -41,6 +41,7 @@ export const MILITARY_RANKS = [
   'Trung úy',
   'Thượng úy',
   'Đại úy',
+  'Đại tá',
   'Thiếu tá',
   'Trung tá',
   'Thượng tá',
