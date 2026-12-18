@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, ImagePlus, RotateCcw, Save, Upload } from 'lucide-react';
+import { ChevronDown, ImagePlus, RotateCcw, Save, Upload } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { apiSaveLoginTitle, fetchPublicLoginTitle } from '../utils/apiClient';
+import { apiSaveLoginSettings, fetchPublicLoginSettings } from '../utils/apiClient';
 
-const LOGIN_KEY = 'td_login_background';
 const DEFAULT_BACKGROUND = '/assets/login-background-single.png';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
-
-function readBackground(key: string) {
-  try { return localStorage.getItem(key) || ''; } catch { return ''; }
-}
 
 async function optimizeImage(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Vui lòng chọn tệp hình ảnh.');
@@ -32,54 +27,54 @@ async function optimizeImage(file: File): Promise<string> {
 }
 
 export function BackgroundSettings() {
-  const [loginBackground, setLoginBackground] = useState(() => readBackground(LOGIN_KEY));
-  const [loginTitle, setLoginTitle] = useState(DEFAULT_LOGIN_TITLE);
+  const [background, setBackground] = useState(DEFAULT_BACKGROUND);
+  const [savedBackground, setSavedBackground] = useState(DEFAULT_BACKGROUND);
+  const [title, setTitle] = useState(DEFAULT_LOGIN_TITLE);
   const [savedTitle, setSavedTitle] = useState(DEFAULT_LOGIN_TITLE);
   const [expanded, setExpanded] = useState(false);
-  const [busy, setBusy] = useState<'login' | 'title' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState('');
-  const preview = loginBackground || DEFAULT_BACKGROUND;
-  const hasTitleChanges = loginTitle.trim() !== savedTitle;
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--td-login-background', loginBackground ? `url("${loginBackground}")` : `url("${DEFAULT_BACKGROUND}")`);
-    document.documentElement.style.setProperty('--td-app-background', 'none');
-  }, [loginBackground]);
+  const hasChanges = title.trim() !== savedTitle || background !== savedBackground;
 
   useEffect(() => {
     let active = true;
-    fetchPublicLoginTitle().then((title) => {
-      if (!active || !title.trim()) return;
-      setLoginTitle(title);
-      setSavedTitle(title);
-    }).catch(() => setMessage('Không thể tải tiêu đề đã lưu từ cơ sở dữ liệu.'));
+    fetchPublicLoginSettings().then((settings) => {
+      if (!active) return;
+      setTitle(settings.title);
+      setSavedTitle(settings.title);
+      setBackground(settings.background);
+      setSavedBackground(settings.background);
+      setLoaded(true);
+    }).catch(() => {
+      if (active) {
+        setLoaded(true);
+        setMessage('Không thể tải giao diện đăng nhập đã lưu từ cơ sở dữ liệu.');
+      }
+    });
     return () => { active = false; };
   }, []);
 
   const choose = async (file?: File) => {
     if (!file) return;
-    setBusy('login');
+    setBusy(true);
     setMessage('');
     try {
       const data = await optimizeImage(file);
-      localStorage.setItem(LOGIN_KEY, data);
-      setLoginBackground(data);
-      setMessage('Đã cập nhật ảnh nền trên thiết bị này.');
+      setBackground(data);
+      setMessage('Ảnh đã được đưa vào xem trước. Nhấn Lưu để áp dụng.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Không thể cập nhật ảnh nền.');
-    } finally { setBusy(null); }
+      setMessage(error instanceof Error ? error.message : 'Không thể đọc ảnh.');
+    } finally { setBusy(false); }
   };
 
   const reset = () => {
-    try {
-      localStorage.removeItem(LOGIN_KEY);
-      setLoginBackground('');
-      setMessage('Đã khôi phục ảnh nền đăng nhập mặc định trên thiết bị này.');
-    } catch { setMessage('Không thể cập nhật thiết lập nền.'); }
+    setBackground(DEFAULT_BACKGROUND);
+    setMessage('Đã chọn ảnh mặc định. Nhấn Lưu để xác nhận thay đổi.');
   };
 
-  const saveTitle = async () => {
-    const cleanTitle = loginTitle.trim();
+  const save = async () => {
+    const cleanTitle = title.trim();
     if (!cleanTitle) {
       setMessage('Vui lòng nhập tiêu đề đăng nhập.');
       return;
@@ -88,58 +83,20 @@ export function BackgroundSettings() {
       setMessage('Tiêu đề không được vượt quá 120 ký tự.');
       return;
     }
-    setBusy('title');
+    setBusy(true);
     setMessage('');
     try {
-      const saved = await apiSaveLoginTitle(cleanTitle);
-      setLoginTitle(saved);
-      setSavedTitle(saved);
-      setMessage('Đã lưu tiêu đề đăng nhập vào cơ sở dữ liệu.');
+      const saved = await apiSaveLoginSettings({ title: cleanTitle, background });
+      setTitle(saved.title);
+      setSavedTitle(saved.title);
+      setBackground(saved.background);
+      setSavedBackground(saved.background);
+      document.documentElement.style.setProperty('--td-login-background', `url("${saved.background}")`);
+      setMessage('Đã lưu ảnh nền và tiêu đề vào cơ sở dữ liệu. Giao diện đăng nhập đã được cập nhật trên toàn hệ thống.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Không thể lưu tiêu đề đăng nhập.');
-    } finally { setBusy(null); }
+      setMessage(error instanceof Error ? error.message : 'Không thể lưu giao diện đăng nhập.');
+    } finally { setBusy(false); }
   };
-
-  const item = () => (
-    <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Áp dụng cho màn hình đăng nhập.</p></div>
-        <ImagePlus className="w-5 h-5 text-primary shrink-0" />
-      </div>
-      <div className="min-h-36 max-h-[420px] rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden p-2">
-        <img src={preview} alt="Xem trước toàn bộ ảnh nền đăng nhập" className="block max-w-full max-h-[400px] w-auto h-auto object-contain" />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-[12.5px] font-semibold cursor-pointer hover:opacity-90">
-          <Upload className="w-4 h-4" /> {busy === 'login' ? 'Đang xử lý…' : 'Chọn ảnh'}
-          <input type="file" accept="image/*" className="sr-only" disabled={busy !== null} onChange={(event) => { void choose(event.target.files?.[0]); event.currentTarget.value = ''; }} />
-        </label>
-        <button type="button" onClick={reset} disabled={!loginBackground || busy !== null} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant text-[12.5px] font-medium disabled:opacity-40"><RotateCcw className="w-4 h-4" /> Khôi phục mặc định</button>
-      </div>
-      <div className="border-t border-outline-variant pt-4 space-y-3">
-        <div>
-          <label htmlFor="login-title-setting" className="block font-label text-[13px] font-semibold text-on-surface">Tiêu đề trang đăng nhập</label>
-          <p className="mt-1 text-[12px] text-on-surface-variant">Nội dung này hiển thị trên dải đỏ của ảnh nền.</p>
-        </div>
-        <input
-          id="login-title-setting"
-          type="text"
-          maxLength={120}
-          value={loginTitle}
-          onChange={(event) => setLoginTitle(event.target.value)}
-          disabled={busy !== null}
-          placeholder="Nhập tiêu đề đăng nhập"
-          className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-[13.5px] text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[11.5px] text-on-surface-variant tabular-nums">{loginTitle.length}/120 ký tự</span>
-          <button type="button" onClick={() => void saveTitle()} disabled={!hasTitleChanges || busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[12.5px] font-semibold text-on-primary hover:opacity-90 disabled:opacity-40">
-            {busy === 'title' ? <><span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" /> Đang lưu…</> : <><Save className="w-4 h-4" /> Lưu</>}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 
   return (
     <section className="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
@@ -153,8 +110,37 @@ export function BackgroundSettings() {
       <AnimatePresence initial={false}>
         {expanded && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
           <div className="p-4 sm:p-6 space-y-4">
-            <p className="text-[13px] text-on-surface-variant">Ảnh nền tùy chỉnh được lưu trên trình duyệt hiện tại; tiêu đề được lưu trong cơ sở dữ liệu và dùng chung cho hệ thống.</p>
-            <div className="max-w-2xl">{item()}</div>
+            <div className="max-w-3xl rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Ảnh và tiêu đề chỉ được áp dụng sau khi nhấn Lưu.</p></div>
+                <ImagePlus className="w-5 h-5 text-primary shrink-0" />
+              </div>
+              <div className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-2">
+                <div className="relative w-full overflow-hidden rounded-md">
+                  <img src={background} alt="Xem trước toàn bộ ảnh nền đăng nhập" className="block w-full h-auto object-contain" />
+                  <div className="absolute left-1/2 -translate-x-1/2 w-[72%] text-center font-banner font-bold uppercase tracking-wide text-white leading-tight drop-shadow-[0_1px_3px_rgba(60,10,5,0.95)]" style={{ top: '3.2%', fontSize: 'clamp(7px, 1.35vw, 18px)' }}>
+                    {title || ' '}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-[12.5px] font-semibold cursor-pointer hover:opacity-90">
+                  <Upload className="w-4 h-4" /> {busy ? 'Đang xử lý…' : 'Chọn ảnh'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || !loaded} onChange={(event) => { void choose(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+                </label>
+                <button type="button" onClick={reset} disabled={background === DEFAULT_BACKGROUND || busy || !loaded} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant text-[12.5px] font-medium disabled:opacity-40"><RotateCcw className="w-4 h-4" /> Ảnh mặc định</button>
+              </div>
+              <div className="border-t border-outline-variant pt-4 space-y-3">
+                <label htmlFor="login-title-setting" className="block font-label text-[13px] font-semibold text-on-surface">Tiêu đề trang đăng nhập</label>
+                <input id="login-title-setting" type="text" maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy || !loaded} placeholder="Nhập tiêu đề đăng nhập" className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-[13.5px] text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60" />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11.5px] text-on-surface-variant tabular-nums">{title.length}/120 ký tự</span>
+                  <button type="button" onClick={() => void save()} disabled={!hasChanges || busy || !loaded} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[12.5px] font-semibold text-on-primary hover:opacity-90 disabled:opacity-40">
+                    {busy ? <><span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" /> Đang lưu…</> : <><Save className="w-4 h-4" /> Lưu</>}
+                  </button>
+                </div>
+              </div>
+            </div>
             {message && <p role="status" className="text-[12.5px] text-on-surface-variant">{message}</p>}
           </div>
         </motion.div>}
