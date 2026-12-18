@@ -297,6 +297,8 @@ export async function initDatabase(): Promise<void> {
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
   ensureColumn('app_settings', 'version');
+  // Clear legacy military codes; new records keep this optional field blank.
+  db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
   // The scoring formula is fixed in code; discard obsolete per-database formula selections.
   db.prepare("DELETE FROM app_settings WHERE key = 'formula'").run();
 
