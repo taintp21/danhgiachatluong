@@ -473,7 +473,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Sĩ quan (SQ)</span>
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Award className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.sqCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.sqActive} đang hoạt động</p>
@@ -492,7 +492,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Quân nhân chuyên nghiệp (QNCN)</span>
-            <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><BadgeCheck className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><BadgeCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" /></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.qncnCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.qncnActive} đang hoạt động</p>
@@ -511,7 +511,7 @@ export function PersonnelPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Hạ sĩ quan - Binh sĩ (HSQ-BS)</span>
-            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><User className="w-4 h-4" /></div>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5l7.5-7.5 7.5 7.5" /></svg></div>
           </div>
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.hsqCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.hsqActive} đang hoạt động</p>
@@ -582,8 +582,8 @@ export function PersonnelPage() {
             onClick={openFilterDrawer}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border font-label text-[13px] font-medium transition-colors whitespace-nowrap ${
               activeFilterCount > 0
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-outline-variant bg-surface-container-low/60 text-on-surface hover:bg-surface-container-low'
+                ? 'border-primary bg-primary text-on-primary shadow-xs'
+                : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
             }`}
           >
             <Filter className="w-4 h-4 shrink-0" />
