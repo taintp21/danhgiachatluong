@@ -1086,13 +1086,13 @@ export function PersonnelPage() {
             <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
               <table className="w-full min-w-[1050px] text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
-                  <tr>{['Dòng Excel','Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
+                  <tr>{['Dòng Excel','Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {importRows.map((row) => (
                     <tr key={row.rowNumber} className={row.errors.length ? 'bg-error/5' : ''}>
                       <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
-                      {row.cells.slice(0, 7).map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{cell || '—'}</td>)}
+                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{cell || '—'}</td>)}
                       <td className="px-3 py-2 min-w-[220px]">
                         {row.errors.length ? <span className="text-error">{row.errors.join('; ')}</span> : <span className="text-success">Hợp lệ</span>}
                       </td>
