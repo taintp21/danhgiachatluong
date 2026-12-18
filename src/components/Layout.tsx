@@ -29,6 +29,7 @@ import { useAppData } from '../context/AppDataContext';
 import { Modal } from './Modal';
 import { PageSkeleton } from './Skeleton';
 import { SubjectSearchBox } from './SubjectSearchBox';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import type { RoleType, RouteId } from '../types/emulation';
 
 interface LayoutProps {
@@ -52,6 +53,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   matchRoutes: RouteId[];
   adminOnly?: boolean;
+  criteriaScopeOnly?: boolean;
 }
 
 const PRIMARY_NAV_ITEMS: NavItem[] = [
@@ -69,7 +71,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     icon: Award,
     matchRoutes: ['classification', 'report'],
   },
-  { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria'] },
+  { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria'], criteriaScopeOnly: true },
   { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users'], adminOnly: true },
 ];
 
@@ -126,6 +128,8 @@ export function Layout({
     theme,
     toggleTheme,
   } = useAppData();
+
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -370,9 +374,9 @@ export function Layout({
                   Nghiệp vụ chính
                 </p>
               )}
-              {PRIMARY_NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((item) =>
-                renderNavButton(item, isCollapsed, instanceId),
-              )}
+              {PRIMARY_NAV_ITEMS.filter((item) =>
+                item.criteriaScopeOnly ? canManageCriteria : !item.adminOnly || isAdmin,
+              ).map((item) => renderNavButton(item, isCollapsed, instanceId))}
             </div>
 
             {visibleSystemItems.length > 0 && (
@@ -713,7 +717,8 @@ export function Layout({
         </div>
       )}
 
-      {/* System shortcuts available throughout the application */}
+      {/* System shortcuts are hidden on the dashboard because they have dedicated cards there. */}
+      {currentRoute !== 'dashboard' && isAdmin && (
       <div className="fixed bottom-4 right-4 z-40 no-print flex flex-col items-center gap-2">
         {isAdmin && (
           <button
@@ -743,6 +748,7 @@ export function Layout({
           </button>
         )}
       </div>
+      )}
 
       {/* Logout / Exit Confirmation Modal */}
       <Modal
