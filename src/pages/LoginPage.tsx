@@ -77,11 +77,7 @@ export function LoginPage() {
 
   return (
     <div className="login-page relative min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-hidden" style={{ backgroundImage: "var(--td-login-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
-      <div className="relative z-20 w-full min-h-[100px] md:h-[100px] shrink-0 overflow-hidden px-3 sm:px-6 py-2 md:py-0 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4 shadow-sm">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-black/20 dark:bg-black/40"
-        />
+      <div className="relative z-20 w-full h-[100px] shrink-0 overflow-hidden bg-transparent px-3 sm:px-6 py-2 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4">
         <div className="w-20 sm:w-28 md:w-36 lg:w-44 shrink-0" aria-hidden="true" />
         <h1 className="relative z-10 min-w-0 font-banner text-[13px] sm:text-[17px] md:text-[21px] leading-snug py-1 font-bold not-italic no-underline tracking-wide uppercase text-white text-center drop-shadow-sm">
           PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN
