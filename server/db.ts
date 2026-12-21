@@ -81,13 +81,12 @@ function preserveDamagedDatabase(filePath: string): string {
   return backupPath;
 }
 
+const backupCandidates = [`${DB_PATH}.backup`, `${DB_PATH}.bak`];
+const validBackup = backupCandidates.find(isHealthySqliteDatabase);
 if (!fs.existsSync(DB_PATH)) {
-  if (isHealthySqliteDatabase(SEED_DB_PATH)) {
-    fs.copyFileSync(SEED_DB_PATH, DB_PATH);
-  }
+  const initialDatabase = validBackup ?? (isHealthySqliteDatabase(SEED_DB_PATH) ? SEED_DB_PATH : null);
+  if (initialDatabase) fs.copyFileSync(initialDatabase, DB_PATH);
 } else if (!isHealthySqliteDatabase(DB_PATH)) {
-  const backupCandidates = [`${DB_PATH}.backup`, `${DB_PATH}.bak`];
-  const validBackup = backupCandidates.find(isHealthySqliteDatabase);
   const validSeed = isHealthySqliteDatabase(SEED_DB_PATH);
   if (!validBackup && !validSeed) {
     throw new Error(
@@ -99,9 +98,10 @@ if (!fs.existsSync(DB_PATH)) {
     const sidecar = `${DB_PATH}${suffix}`;
     if (fs.existsSync(sidecar)) fs.rmSync(sidecar, { force: true });
   }
-  fs.copyFileSync(validBackup ?? SEED_DB_PATH, DB_PATH);
+  const restoreFrom = validBackup ?? SEED_DB_PATH;
+  fs.copyFileSync(restoreFrom, DB_PATH);
   console.error(
-    `[SQLite recovery] Database integrity check failed. Original database preserved at "${preservedPath}". Restored from "${validBackup ?? SEED_DB_PATH}".`,
+    `[SQLite recovery] Database integrity check failed. Original database preserved at "${preservedPath}". Restored from "${restoreFrom}".`,
   );
 }
 
@@ -109,7 +109,6 @@ export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA busy_timeout = 10000;');
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
-db.exec('PRAGMA busy_timeout = 5000;');
 
 /**
  * Băm của một chuỗi ngẫu nhiên không ai biết: dùng khi tài khoản chưa có mật khẩu.
