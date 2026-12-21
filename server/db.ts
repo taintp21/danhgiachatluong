@@ -383,7 +383,7 @@ export async function initDatabase(): Promise<void> {
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
   db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
   // The scoring formula is fixed in code; discard obsolete per-database formula selections.
-  db.prepare("DELETE FROM app_settings WHERE key = 'formula'").run();
+  db.prepare("DELETE FROM app_settings WHERE key IN ('formula', 'login_title')").run();
 
   // Additive migration for existing databases created before score versioning.
   const scoreColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
@@ -1237,7 +1237,6 @@ export function saveThresholdsDb(
 }
 
 
-const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 const DEFAULT_LOGIN_BACKGROUND = '/assets/login-background-single.png';
 
 function readAppSettingValue<T>(key: string): T | null {
@@ -1255,26 +1254,20 @@ function writeAppSettingValue(key: string, value: unknown): void {
     .run(key, JSON.stringify(value));
 }
 
-export function readLoginSettingsDb(): { title: string; background: string } {
-  const title = readAppSettingValue<unknown>('login_title');
+export function readLoginSettingsDb(): { background: string } {
   const background = readAppSettingValue<unknown>('login_background');
   return {
-    title: typeof title === 'string' && title.trim() ? title.trim() : DEFAULT_LOGIN_TITLE,
     background: typeof background === 'string' && background.trim() ? background : DEFAULT_LOGIN_BACKGROUND,
   };
 }
 
-export function saveLoginSettingsDb(title: string, background: string): void {
-  const cleanTitle = title.trim();
-  if (!cleanTitle) throw new Error('Tiêu đề đăng nhập không được để trống.');
-  if (Array.from(cleanTitle).length > 120) throw new Error('Tiêu đề không được vượt quá 120 ký tự.');
+export function saveLoginSettingsDb(background: string): void {
   if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(background) &&
       background !== DEFAULT_LOGIN_BACKGROUND) {
     throw new Error('Ảnh nền không hợp lệ. Vui lòng chọn ảnh PNG, JPEG hoặc WebP.');
   }
   if (background.length > 8 * 1024 * 1024) throw new Error('Ảnh nền sau xử lý vượt quá dung lượng cho phép.');
   const save = db.transaction(() => {
-    writeAppSettingValue('login_title', cleanTitle);
     writeAppSettingValue('login_background', background);
   });
   save();
