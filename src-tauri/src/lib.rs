@@ -16,7 +16,67 @@ use tauri::Manager;
 
 struct LocalApiProcess {
     child: Mutex<Option<Child>>,
+    #[cfg(windows)]
+    job: Mutex<Option<WindowsJobObject>>,
     shutting_down: AtomicBool,
+}
+
+#[cfg(windows)]
+struct WindowsJobObject(usize);
+
+#[cfg(windows)]
+impl Drop for WindowsJobObject {
+    fn drop(&mut self) {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        if self.0 != 0 {
+            unsafe {
+                CloseHandle(self.0 as windows_sys::Win32::Foundation::HANDLE);
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn create_kill_on_close_job(child: &Child) -> io::Result<WindowsJobObject> {
+    use std::{mem, os::windows::io::AsRawHandle, ptr};
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, HANDLE},
+        System::JobObjects::{
+            AssignProcessToJobObject, CreateJobObjectW, SetInformationJobObject,
+            JobObjectExtendedLimitInformation, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        },
+    };
+
+    unsafe {
+        let job = CreateJobObjectW(ptr::null(), ptr::null());
+        if job.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+
+        let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = mem::zeroed();
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let configured = SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &limits as *const _ as *const _,
+            mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+        if configured == 0 {
+            let error = io::Error::last_os_error();
+            CloseHandle(job);
+            return Err(error);
+        }
+
+        let assigned = AssignProcessToJobObject(job, child.as_raw_handle() as HANDLE);
+        if assigned == 0 {
+            let error = io::Error::last_os_error();
+            CloseHandle(job);
+            return Err(error);
+        }
+
+        Ok(WindowsJobObject(job as usize))
+    }
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -404,6 +464,8 @@ pub fn run() {
             // Node.js, Express and SQLite initialization to finish.
             app.manage(LocalApiProcess {
                 child: Mutex::new(None),
+                #[cfg(windows)]
+                job: Mutex::new(None),
                 shutting_down: AtomicBool::new(false),
             });
 
@@ -412,25 +474,51 @@ pub fn run() {
                 .name("local-api-startup".into())
                 .spawn(move || {
                     match start_local_api(&app_handle) {
-                        Ok(child) => {
+                        Ok(mut child) => {
                             let state = app_handle.state::<LocalApiProcess>();
                             if state.shutting_down.load(Ordering::SeqCst) {
-                                if let Some(mut child) = child {
-                                    let _ = child.kill();
-                                    let _ = child.wait();
+                                if let Some(process) = child.as_mut() {
+                                    let _ = process.kill();
+                                    let _ = process.wait();
                                 }
                                 return;
                             }
+
+                            // Windows closes this Job Object automatically when the
+                            // Tauri process exits, killing the backend even on a crash.
+                            #[cfg(windows)]
+                            let job = match child.as_ref() {
+                                Some(process) => match create_kill_on_close_job(process) {
+                                    Ok(job) => Some(job),
+                                    Err(error) => {
+                                        if let Some(process) = child.as_mut() {
+                                            let _ = process.kill();
+                                            let _ = process.wait();
+                                        }
+                                        set_startup_error(
+                                            &app_handle,
+                                            format!("Không thể thiết lập cơ chế tự dọn tiến trình backend: {error}"),
+                                        );
+                                        return;
+                                    }
+                                },
+                                None => None,
+                            };
+
                             match state.child.lock() {
                                 Ok(mut slot) => {
                                     *slot = child;
+                                    #[cfg(windows)]
+                                    if let Ok(mut job_slot) = state.job.lock() {
+                                        *job_slot = job;
+                                    }
                                     drop(slot);
                                     mark_backend_ready(&app_handle);
                                 }
                                 Err(_) => {
-                                    if let Some(mut child) = child {
-                                        let _ = child.kill();
-                                        let _ = child.wait();
+                                    if let Some(process) = child.as_mut() {
+                                        let _ = process.kill();
+                                        let _ = process.wait();
                                     }
                                 }
                             }
@@ -455,6 +543,11 @@ pub fn run() {
                         let _ = child.kill();
                         let _ = child.wait();
                     }
+                }
+                #[cfg(windows)]
+                if let Ok(mut job) = state.job.lock() {
+                    // Closing the job is a final safeguard for any remaining descendants.
+                    job.take();
                 }
             }
         }
