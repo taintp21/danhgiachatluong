@@ -1517,6 +1517,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         key: matched.key ?? toneToClassificationKey(matched.tone),
         label: matched.label,
         tone: matched.tone,
+        colorHex: matched.colorHex,
       };
     },
     [thresholds],
