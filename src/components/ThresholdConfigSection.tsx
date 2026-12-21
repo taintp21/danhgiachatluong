@@ -421,7 +421,6 @@ export function ThresholdConfigSection({
                                     aria-label="Mã màu HEX"
                                     maxLength={7}
                                     spellCheck={false}
-                                    style={{ color: /^#[0-9a-fA-F]{6}$/.test(editColorHex) ? editColorHex : undefined }}
                                     className="w-28 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                                   />
                                 </div>
