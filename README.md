@@ -77,7 +77,40 @@ npm ci
 
 Nếu đã có source code thì chỉ cần mở terminal tại thư mục gốc dự án và chạy `npm ci`.
 
-## 4. Chạy ứng dụng trong môi trường phát triển
+## 4. Cấu hình môi trường bằng `.env`
+
+Dự án đọc cấu hình backend từ `.env` ở thư mục gốc thông qua dotenv. Tạo file làm việc:
+```powershell
+Copy-Item .env.example .env
+```
+
+### Các biến cấu hình
+
+| Biến | Mục đích |
+| --- | --- |
+| `PORT` | Cổng API Express, mặc định 3001. |
+| `API_HOST` | Địa chỉ lắng nghe. `127.0.0.1` chỉ máy hiện tại; `0.0.0.0` cho máy chủ LAN. |
+| `LOCAL_ONLY` | Đặt `1` để giới hạn loopback; đặt `0` khi máy chủ cần nhận kết nối LAN. |
+| `CORS_ORIGINS` | Danh sách origin WebApp được phép, phân tách bằng dấu phẩy. |
+| `SQLITE_DB_PATH` | Đường dẫn SQLite đang sử dụng; mặc định `data/app.db`. |
+| `SQLITE_SEED_DB_PATH` | Đường dẫn DB mẫu để khởi tạo; mặc định `data/seed-app.db`. |
+| `AUTH_SECRET` | Khóa bí mật ký token, chỉ backend đọc. Nên tạo chuỗi ngẫu nhiên riêng cho máy chủ. |
+| `VITE_API_BASE` | URL API mà frontend gọi. Để trống nếu WebApp và API cùng origin. |
+
+### Lưu ý bảo mật và triển khai
+
+- Chỉ backend được đọc `AUTH_SECRET` và đường dẫn SQLite. Không đổi chúng thành biến `VITE_*`: các biến có tiền tố này sẽ được đưa vào bundle trình duyệt.
+- `.env` đã bị Git ignore; chỉ commit `.env.example`, tuyệt đối không commit file `.env` thực tế.
+- Có thể tạo khóa bằng lệnh: `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Nếu thay `AUTH_SECRET`, token hiện tại mất hiệu lực và người dùng cần đăng nhập lại.
+- Máy chủ LAN: đặt `API_HOST=0.0.0.0`, `LOCAL_ONLY=0`, giới hạn `CORS_ORIGINS` theo đúng origin WebApp và chỉ mở cổng API trên firewall cho mạng nội bộ cần thiết. Không mở cổng SQLite ra mạng.
+- Nếu Express phục vụ cả frontend và API cùng origin, để `VITE_API_BASE=` trống. Nếu frontend ở máy/địa chỉ khác, đặt `VITE_API_BASE` trước khi build frontend; đây là cấu hình công khai ở thời điểm build, không phải bí mật.
+- Bản Tauri hiện khởi chạy backend SQLite loopback riêng và tự truyền đường dẫn DB an toàn từ Rust; `.env` của Web/LAN không được dùng để chuyển DB desktop sang máy khác.
+
+Chạy backend sau khi tạo `.env`:
+```powershell
+npm run server
+```
+## 5. Chạy ứng dụng trong môi trường phát triển
 
 ```powershell
 npm run tauri:dev
@@ -85,7 +118,7 @@ npm run tauri:dev
 
 Lệnh này khởi động giao diện Vite và backend cục bộ để chạy ứng dụng Tauri.
 
-## 5. Đóng gói ứng dụng Windows
+## 6. Đóng gói ứng dụng Windows
 
 Chạy tại thư mục gốc dự án:
 
@@ -108,13 +141,13 @@ src-tauri/target/release/bundle/
 
 **Lưu ý:** Script `prepare-tauri-runtime.mjs` hiện chỉ hỗ trợ build trên Windows và sẽ kiểm tra `data/seed-app.db` trước khi đóng gói. Không xóa file `src-tauri/binaries/node.exe` sau khi đã chuẩn bị runtime nếu chưa hiểu rõ quy trình build.
 
-## 6. Máy người dùng cuối cần cài gì?
+## 7. Máy người dùng cuối cần cài gì?
 
 Nếu chỉ cài và sử dụng bộ cài đã build, người dùng **không cần** cài Node.js, npm, Rust, Git hay Visual Studio Build Tools. Ứng dụng đã đóng gói backend và Node.js runtime riêng.
 
 Thành phần hệ thống cần lưu ý là **Microsoft Edge WebView2 Runtime**. Windows 10/11 thường đã có sẵn; nếu thiếu, cài từ trang chính thức ở mục 2.2.
 
-## 7. Kiểm tra nhanh khi gặp lỗi
+## 8. Kiểm tra nhanh khi gặp lỗi
 
 | Hiện tượng | Cần kiểm tra |
 | --- | --- |
@@ -125,7 +158,7 @@ Thành phần hệ thống cần lưu ý là **Microsoft Edge WebView2 Runtime**
 | Không tìm thấy `data/seed-app.db` | Kiểm tra file seed database trong source trước khi build. |
 | Ứng dụng không hiển thị giao diện hoặc báo thiếu WebView2 | Cài Microsoft Edge WebView2 Runtime. |
 
-## 8. Liên kết tải chính thức
+## 9. Liên kết tải chính thức
 
 - [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
