@@ -1,3 +1,16 @@
+/** Chuẩn hóa tên đơn vị để đối chiếu dữ liệu nhập Excel, không dùng để đổi tên dữ liệu đang lưu. */
+export function normalizeOrgUnitLookupName(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLocaleLowerCase('vi-VN')
+    .replace(/\bki\b/g, 'ky')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
 export function capitalizeSentence(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return '';
