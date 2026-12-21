@@ -174,19 +174,10 @@ export function createApiRouter(): Router {
       res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thay đổi giao diện đăng nhập.' });
       return;
     }
-    const payload = (req.body ?? {}) as { title?: unknown; background?: unknown };
-    const title = String(payload.title ?? '').trim();
+    const payload = (req.body ?? {}) as { background?: unknown };
     const background = String(payload.background ?? '');
-    if (!title) {
-      res.status(400).json({ ok: false, error: 'Tiêu đề đăng nhập không được để trống.' });
-      return;
-    }
-    if (Array.from(title).length > 120) {
-      res.status(400).json({ ok: false, error: 'Tiêu đề không được vượt quá 120 ký tự.' });
-      return;
-    }
     try {
-      saveLoginSettingsDb(title, background);
+      saveLoginSettingsDb(background);
       res.json({ ok: true, ...readLoginSettingsDb() });
     } catch (error) {
       res.status(400).json({ ok: false, error: error instanceof Error ? error.message : 'Không thể lưu giao diện đăng nhập.' });
