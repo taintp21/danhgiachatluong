@@ -47,17 +47,45 @@ const DB_PATH = process.env.SQLITE_DB_PATH
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
-// Khi triển khai máy chủ mới, khởi tạo app.db từ seed-app.db đã được làm sạch.
-// Nếu không có seed snapshot, SQLite sẽ tự tạo DB rỗng và INITIAL_CRITERIA vẫn được nạp bên dưới.
-const SEED_DB_PATH = path.join(DATA_DIR, 'seed-app.db');
-if (!fs.existsSync(DB_PATH) && fs.existsSync(SEED_DB_PATH)) {
-  fs.copyFileSync(SEED_DB_PATH, DB_PATH);
+// The app database contains no user data during this setup phase.
+// If the runtime file is missing or corrupt, recreate it from the clean seed when available.
+const SEED_DB_PATH = process.env.SQLITE_SEED_DB_PATH
+  ? path.resolve(process.env.SQLITE_SEED_DB_PATH)
+  : path.join(DATA_DIR, 'seed-app.db');
+
+function isHealthySqliteDatabase(filePath: string): boolean {
+  if (!fs.existsSync(filePath)) return false;
+  let probe: DatabaseSync | undefined;
+  try {
+    probe = new DatabaseSync(filePath, { readOnly: true });
+    const result = probe.prepare('PRAGMA quick_check(1)').get() as Record<string, unknown> | undefined;
+    return result ? Object.values(result)[0] === 'ok' : false;
+  } catch {
+    return false;
+  } finally {
+    probe?.close();
+  }
 }
 
+function removeDatabaseFiles(filePath: string): void {
+  for (const suffix of ['', '-wal', '-shm']) {
+    fs.rmSync(`${filePath}${suffix}`, { force: true });
+  }
+}
+
+if (!isHealthySqliteDatabase(DB_PATH)) {
+  if (fs.existsSync(DB_PATH)) {
+    console.warn(`[SQLite] Database is corrupt; recreating it: ${DB_PATH}`);
+  }
+  removeDatabaseFiles(DB_PATH);
+  if (isHealthySqliteDatabase(SEED_DB_PATH)) {
+    fs.copyFileSync(SEED_DB_PATH, DB_PATH);
+  }
+}
 export const db = new DatabaseSync(DB_PATH);
+db.exec('PRAGMA busy_timeout = 10000;');
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
-db.exec('PRAGMA busy_timeout = 5000;');
 
 /**
  * Băm của một chuỗi ngẫu nhiên không ai biết: dùng khi tài khoản chưa có mật khẩu.
