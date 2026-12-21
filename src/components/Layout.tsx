@@ -722,7 +722,7 @@ export function Layout({
           role="status"
           onMouseEnter={pauseToast}
           onMouseLeave={resumeToast}
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-lg font-body text-[13.5px] flex items-start gap-2.5 sm:max-w-md no-print border border-outline-variant/20"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-[200] bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-lg font-body text-[13.5px] flex items-start gap-2.5 sm:max-w-md no-print border border-outline-variant/20"
         >
           <CheckCircle2
             className={`w-[18px] h-[18px] shrink-0 mt-0.5 ${
