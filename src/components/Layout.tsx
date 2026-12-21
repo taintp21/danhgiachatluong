@@ -12,7 +12,7 @@ import {
   ListChecks,
   Loader2,
   LogOut,
-  Menu,
+  PanelLeftOpen,
   Moon,
   ScrollText,
   Settings,
@@ -393,7 +393,7 @@ export function Layout({
                 aria-expanded={mobileNavOpen}
                 className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
               >
-                <Menu className="w-[18px] h-[18px]" />
+                <PanelLeftOpen className="w-[18px] h-[18px]" />
               </button>
             )}
 
