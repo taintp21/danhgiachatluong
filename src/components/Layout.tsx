@@ -59,7 +59,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     id: 'personnel',
     label: 'Danh sách quân nhân',
     icon: IdCard,
-    matchRoutes: ['personnel', 'personnel-detail', 'subject-detail', 'subjects'],
+    matchRoutes: ['personnel', 'personnel-detail', 'personnel-form', 'subject-detail', 'subjects'],
   },
   { id: 'scoring', label: 'Chấm điểm thi đua', icon: FileEdit, matchRoutes: ['scoring', 'history'] },
   {
@@ -68,8 +68,8 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     icon: Award,
     matchRoutes: ['classification', 'report'],
   },
-  { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria'], criteriaScopeOnly: true },
-  { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users'], adminOnly: true },
+  { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria', 'criterion-form'], criteriaScopeOnly: true },
+  { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users', 'user-form'], adminOnly: true },
 ];
 
 const SYSTEM_NAV_ITEMS: NavItem[] = [
