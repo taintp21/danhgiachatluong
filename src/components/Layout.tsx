@@ -417,26 +417,6 @@ export function Layout({
 
                   return (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isDirectDashboardPage) goBack('dashboard');
-                          else navigate('dashboard', { clearHistory: true });
-                        }}
-                        title={isDirectDashboardPage ? 'Quay lại Tổng quan' : 'Về Trang chủ (Tổng quan)'}
-                        aria-label={isDirectDashboardPage ? 'Quay lại Tổng quan' : 'Về Trang chủ'}
-                        className={`inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors shrink-0 ${
-                          currentRoute === 'dashboard'
-                            ? 'text-primary bg-primary/10'
-                            : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
-                        }`}
-                      >
-                        {isDirectDashboardPage ? (
-                          <ArrowLeft className="w-4 h-4" />
-                        ) : (
-                          <LayoutDashboard className="w-4 h-4" />
-                        )}
-                      </button>
                       {currentRoute !== 'dashboard' &&
                         currentRoute !== 'login' &&
                         !isDirectDashboardPage && (
@@ -686,6 +666,19 @@ export function Layout({
           </>
         )}
       </AnimatePresence>
+
+      {/* Home shortcut */}
+      {currentRoute !== 'dashboard' && currentRoute !== 'login' && (
+        <button
+          type="button"
+          onClick={() => navigate('dashboard', { clearHistory: true })}
+          title="Về trang chủ"
+          aria-label="Về trang chủ"
+          className="fixed bottom-4 left-4 z-40 inline-flex items-center justify-center w-11 h-11 rounded-xl border border-outline-variant bg-surface-container-lowest/95 backdrop-blur-md text-on-surface-variant hover:text-primary hover:border-primary/40 shadow-lg transition-colors no-print"
+        >
+          <LayoutDashboard className="w-5 h-5" />
+        </button>
+      )}
 
       {/* Scroll to Top */}
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 no-print">
