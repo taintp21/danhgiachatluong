@@ -110,13 +110,18 @@ export function getApiBase(): string {
     return normalizeApiBase(import.meta.env.VITE_API_BASE ?? '') || 'http://127.0.0.1:3001';
   }
 
+  // Deployment-time VITE_API_BASE is authoritative for all browser clients.
+  const configuredBase = normalizeApiBase(import.meta.env.VITE_API_BASE ?? '');
+  if (configuredBase) return configuredBase;
+
+  // Per-browser override is retained only when no environment value is configured.
   try {
     const saved = localStorage.getItem(API_BASE_KEY);
-    if (saved) return saved;
+    if (saved) return normalizeApiBase(saved);
   } catch {
     // ignore storage errors
   }
-  return normalizeApiBase(import.meta.env.VITE_API_BASE ?? '');
+  return '';
 }
 
 export function setApiBase(url: string | null): void {
