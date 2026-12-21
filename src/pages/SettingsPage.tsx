@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Building2,
   Check,
@@ -11,10 +11,12 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Layout } from '../components/Layout';
+import { Modal } from '../components/Modal';
 import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
 import { BackgroundSettings } from '../components/BackgroundSettings';
 import { useAppData } from '../context/AppDataContext';
 import { userHasScope } from '../utils/scopeUtils';
+import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
 export function SettingsPage() {
   const {
@@ -32,10 +34,19 @@ export function SettingsPage() {
 
   const [isUnitsExpanded, setIsUnitsExpanded] = useState(false);
   const [newUnitName, setNewUnitName] = useState('');
+  const [newUnitParent, setNewUnitParent] = useState('');
   const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
+  const [deletePreview, setDeletePreview] = useState<string[]>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
+  useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
+
+  const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
+  const appendChildren = (parentName: string | null, depth: number, visited: Set<string>) => { unitHierarchy.filter((item) => item.parentName === parentName).forEach((item) => { if (visited.has(item.name)) return; visited.add(item.name); orderedOrgUnits.push({ unit: item.name, depth }); appendChildren(item.name, depth + 1, visited); }); };
+  appendChildren(null, 0, new Set());
 
   if (!isAdmin) {
     return (
@@ -73,13 +84,14 @@ export function SettingsPage() {
 
   const handleAddUnit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addOrgUnit(newUnitName);
+    const res = addOrgUnit(newUnitName, newUnitParent || null);
     if (!res.ok) {
       showToast(res.error || 'Không thể thêm đơn vị mới.', 'error');
       return;
     }
     showToast(`Đã thêm "${newUnitName.trim()}" vào danh mục đơn vị.`);
     setNewUnitName('');
+    setNewUnitParent('');
     setIsAddUnitModalOpen(false);
     setIsUnitsExpanded(true);
   };
@@ -101,8 +113,16 @@ export function SettingsPage() {
     setEditingDraft('');
   };
 
+  const openDeletePreview = async (unit: string) => {
+    setConfirmDeleteUnit(unit);
+    setLoadingDeletePreview(true);
+    try { setDeletePreview(await apiGetOrgUnitDescendants(unit)); }
+    catch { setDeletePreview([unit]); showToast('Không tải được đầy đủ cây đơn vị; vui lòng thử lại.', 'error'); }
+    finally { setLoadingDeletePreview(false); }
+  };
+
   const handleDelete = (unit: string) => {
-    const res = deleteOrgUnit(unit);
+    const res = deleteOrgUnit(unit, deletePreview.length ? deletePreview : [unit]);
     if (!res.ok) {
       showToast(res.error || 'Không thể xóa đơn vị này.', 'error');
       setConfirmDeleteUnit(null);
@@ -110,6 +130,7 @@ export function SettingsPage() {
     }
     showToast(`Đã xóa đơn vị "${unit}".`);
     setConfirmDeleteUnit(null);
+    setDeletePreview([]);
   };
 
   return (
@@ -182,7 +203,7 @@ export function SettingsPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => { setNewUnitName(''); setIsAddUnitModalOpen(true); }}
+                  onClick={() => { setNewUnitName(''); setNewUnitParent(''); setIsAddUnitModalOpen(true); }}
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
@@ -209,11 +230,10 @@ export function SettingsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {orgUnits.map((unit, idx) => {
+                    {(orderedOrgUnits.length ? orderedOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       const isEditing = editingUnit === unit;
-                      const isDeleting = confirmDeleteUnit === unit;
 
                       return (
                         <tr key={unit} className="hover:bg-surface-container-low/40 transition-colors">
@@ -239,8 +259,8 @@ export function SettingsPage() {
                                 className="w-full max-w-sm rounded-lg border border-primary bg-surface-container-lowest font-body text-[13.5px] text-on-surface py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20"
                               />
                             ) : (
-                              <span className="font-body text-[13.5px] font-medium text-on-surface">
-                                {unit}
+                              <span className="font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
+                                {depth > 0 ? '└ ' : ''}{unit}
                               </span>
                             )}
                           </td>
@@ -267,23 +287,6 @@ export function SettingsPage() {
                                   <span>Hủy</span>
                                 </button>
                               </div>
-                            ) : isDeleting ? (
-                              <div className="inline-flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(unit)}
-                                  className="px-2.5 py-1 rounded-md bg-error text-on-error font-label text-[12px] font-semibold hover:opacity-90 transition-opacity"
-                                >
-                                  Xác nhận xóa
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteUnit(null)}
-                                  className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-[12px] font-medium hover:text-on-surface"
-                                >
-                                  Hủy
-                                </button>
-                              </div>
                             ) : (
                               <div className="inline-flex items-center justify-end gap-3">
                                 <button
@@ -296,10 +299,7 @@ export function SettingsPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setEditingUnit(null);
-                                    setConfirmDeleteUnit(unit);
-                                  }}
+                                  onClick={() => { setEditingUnit(null); void openDeletePreview(unit); }}
                                   className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -375,6 +375,13 @@ export function SettingsPage() {
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
                 </div>
+                <div>
+                  <label htmlFor="settings-new-unit-parent" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Đơn vị cấp trên</label>
+                  <select id="settings-new-unit-parent" value={newUnitParent} onChange={(e) => setNewUnitParent(e.target.value)} className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5">
+                    <option value="">Không có (đơn vị cấp cao nhất)</option>
+                    {orgUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                  </select>
+                </div>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
@@ -396,6 +403,30 @@ export function SettingsPage() {
           </div>
         )}
       </AnimatePresence>
+
+      <Modal
+        open={confirmDeleteUnit !== null}
+        onClose={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }}
+        title="Xác nhận xóa đơn vị"
+        subtitle="Thao tác này sẽ xóa đơn vị được chọn cùng toàn bộ đơn vị cấp dưới."
+        maxWidthClass="max-w-xl"
+        dismissible={!loadingDeletePreview}
+        footer={<>
+          <button type="button" onClick={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }} className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label text-[13px]">Hủy</button>
+          <button type="button" disabled={loadingDeletePreview || deletePreview.length === 0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }} onClick={(e) => { if (e.detail === 0 || !confirmDeleteUnit) return; handleDelete(confirmDeleteUnit); }} className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-semibold disabled:opacity-50">Xác nhận xóa</button>
+        </>}
+      >
+        {loadingDeletePreview ? <p className="text-sm text-on-surface-variant">Đang tải cây đơn vị...</p> : <>
+          <p className="text-sm text-on-surface mb-3">Danh sách đơn vị sẽ bị xóa:</p>
+          <ul className="space-y-1 max-h-64 overflow-y-auto">
+            {deletePreview.map((item) => {
+              const depth = (() => { let count = 0; let current = unitHierarchy.find((entry) => entry.name === item); const seen = new Set<string>(); while (current?.parentName && !seen.has(current.name)) { seen.add(current.name); count += 1; current = unitHierarchy.find((entry) => entry.name === current?.parentName); } return count; })();
+              return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? '└ ' : '• '}{item}</li>;
+            })}
+          </ul>
+          <p className="mt-4 rounded-lg bg-error/5 border border-error/20 p-3 text-xs text-on-surface-variant">Hồ sơ thuộc các đơn vị trong nhánh và phạm vi phụ trách của tài khoản cũng sẽ được gỡ. Không thể hoàn tác thao tác này.</p>
+        </>}
+      </Modal>
 
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
       <BackgroundSettings />

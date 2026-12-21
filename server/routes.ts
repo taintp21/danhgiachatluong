@@ -4,6 +4,7 @@ import {
   appendSystemLogDb,
   deleteCriterionDb,
   deleteOrgUnitDb,
+  getOrgUnitDescendants,
   deleteSubjectDb,
   deleteSubjectsDb,
   getProcessedScoreRequest,
@@ -17,6 +18,7 @@ import {
   readLoginSettingsDb,
   saveLoginSettingsDb,
   readOrgUnits,
+  readOrgUnitHierarchy,
   readUsers,
   renameOrgUnitDb,
   replaceAllCriteriaDb,
@@ -160,7 +162,7 @@ export function createApiRouter(): Router {
   });
 
   router.get('/public/org-units', (_req, res) => {
-    res.json({ ok: true, orgUnits: readOrgUnits() });
+    res.json({ ok: true, orgUnits: readOrgUnits(), hierarchy: readOrgUnitHierarchy() });
   });
 
   router.get('/public/login-settings', (_req, res) => {
@@ -577,20 +579,29 @@ export function createApiRouter(): Router {
     res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
   });
 
-  router.post('/org-units', requireAuth, (req, res) => {
-    const { name, systemLog } = (req.body ?? {}) as {
+  router.post('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
+    const { name, parentName, systemLog } = (req.body ?? {}) as {
       name?: string;
+      parentName?: string | null;
       systemLog?: SystemLogEntry;
     };
     if (!name?.trim()) {
       res.status(400).json({ ok: false, error: 'Thiếu tên đơn vị.' });
       return;
     }
-    addOrgUnitDb(name.trim(), systemLog);
+    if (parentName?.trim() && !readOrgUnits().includes(parentName.trim())) {
+      res.status(400).json({ ok: false, error: 'Đơn vị cấp trên không tồn tại.' });
+      return;
+    }
+    addOrgUnitDb(name.trim(), systemLog, parentName?.trim() || null);
     res.json({ ok: true });
   });
 
-  router.put('/org-units', requireAuth, (req, res) => {
+  router.put('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
     const { prevName, nextName, systemLog } = (req.body ?? {}) as {
       prevName?: string;
       nextName?: string;
@@ -604,7 +615,14 @@ export function createApiRouter(): Router {
     res.json({ ok: true });
   });
 
-  router.delete('/org-units/:name', requireAuth, (req, res) => {
+  router.get('/org-units/:name/descendants', requireAuth, (req, res) => {
+    const rawName = Array.isArray(req.params.name) ? req.params.name[0] : req.params.name;
+    res.json({ ok: true, units: getOrgUnitDescendants(decodeURIComponent(rawName)) });
+  });
+
+  router.delete('/org-units/:name', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
     const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
     const rawName = Array.isArray(req.params.name) ? req.params.name[0] : req.params.name;
     deleteOrgUnitDb(decodeURIComponent(rawName), systemLog);

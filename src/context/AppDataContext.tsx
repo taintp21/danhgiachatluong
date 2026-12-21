@@ -411,9 +411,9 @@ interface AppDataContextValue {
     avatarUrl?: string;
   }) => { ok: boolean; error?: string };
 
-  addOrgUnit: (name: string) => { ok: boolean; error?: string };
+  addOrgUnit: (name: string, parentName?: string | null) => { ok: boolean; error?: string };
   updateOrgUnit: (prevName: string, nextName: string) => { ok: boolean; error?: string };
-  deleteOrgUnit: (name: string) => { ok: boolean; error?: string };
+  deleteOrgUnit: (name: string, descendants?: string[]) => { ok: boolean; error?: string };
 
   updateThresholdRule: (scope: 'individual' | 'collective', rule: ThresholdRule) => void;
   classifyScore: (
@@ -2398,7 +2398,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addOrgUnit = useCallback(
-    (name: string) => {
+    (name: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
         return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền thêm đơn vị.' };
       }
@@ -2419,7 +2419,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         detail: 'Đồng bộ với danh mục tài khoản và bộ lọc đơn vị',
       });
       if (canSyncApi()) {
-        apiCreateOrgUnit(cleanName, sysLog).catch(() => {});
+        apiCreateOrgUnit(cleanName, sysLog, parentName).catch(() => {});
       }
       return { ok: true };
     },
@@ -2472,35 +2472,29 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const deleteOrgUnit = useCallback(
-    (name: string) => {
+    (name: string, descendants: string[] = [name]) => {
       if (role !== 'reviewer') {
         return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền xóa đơn vị.' };
       }
-      if (orgUnits.length <= 1) {
+      if (orgUnits.length - descendants.length < 1) {
         return { ok: false, error: 'Cần giữ lại ít nhất một đơn vị trong hệ thống.' };
       }
-      const usedByUsers = users.filter((u) => userHasScope(u.scope, name)).length;
-      const usedBySubjects = subjects.filter((s) => s.group === name).length;
-      if (usedByUsers > 0 || usedBySubjects > 0) {
-        return {
-          ok: false,
-          error: `Không thể xóa "${name}" vì đang được gán cho ${usedBySubjects} đối tượng và ${usedByUsers} tài khoản.`,
-        };
-      }
       triggerCrudLoading('Đang xóa đơn vị...');
-      setOrgUnits((prev) => prev.filter((u) => u !== name));
+      setOrgUnits((prev) => prev.filter((u) => !descendants.includes(u)));
+      setSubjects((prev) => prev.filter((subject) => !descendants.includes(subject.group)));
+      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).filter((scope) => !descendants.includes(scope))) })) );
       const sysLog = appendSystemLog({
         category: 'Hệ thống',
         action: 'Xóa đơn vị / phạm vi phụ trách',
         target: name,
-        detail: 'Xóa khỏi danh mục đơn vị hệ thống',
+        detail: `Xóa toàn bộ nhánh: ${descendants.join(' → ')}`,
       });
       if (canSyncApi()) {
         apiDeleteOrgUnit(name, sysLog).catch(() => {});
       }
       return { ok: true };
     },
-    [role, orgUnits, users, subjects, appendSystemLog, canSyncApi],
+    [role, orgUnits, appendSystemLog, canSyncApi],
   );
 
   const value: AppDataContextValue = {
