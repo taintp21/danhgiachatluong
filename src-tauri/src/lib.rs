@@ -201,9 +201,12 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         fallback
     };
     let log_path = log_dir.join("backend-error.log");
+    // Keep only the current launch diagnostics; stale failures from earlier runs
+    // must not be mixed into the startup error shown by the splash screen.
     let mut log_file = OpenOptions::new()
         .create(true)
-        .append(true)
+        .write(true)
+        .truncate(true)
         .open(&log_path)?;
     writeln!(log_file, "\n[STARTUP] Bắt đầu khởi động backend cục bộ...")?;
 
@@ -217,29 +220,36 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
             project_root.join("data"),
         )
     } else {
-        let preferred_data_dir = executable_dir.join("data");
-        let data_dir = if is_writable_directory(&preferred_data_dir) {
-            preferred_data_dir
-        } else {
-            let fallback = app.path().app_local_data_dir()?.join("data");
-            fs::create_dir_all(&fallback)?;
+        // A mutable SQLite database must never live beside the executable or inside
+        // Tauri's resource directory: in target/release those paths can coincide with
+        // the bundled seed database. Keep runtime data in the per-user app data folder.
+        let data_dir = app.path().app_local_data_dir()?.join("data");
+        fs::create_dir_all(&data_dir)?;
 
-            // Preserve databases created by earlier builds that used com.demoo.toolkit.
-            #[cfg(windows)]
-            if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-                let previous_data = PathBuf::from(local_app_data)
-                    .join("com.demoo.toolkit")
-                    .join("data");
-                for filename in ["app.db", "app.db-wal", "app.db-shm"] {
-                    let source = previous_data.join(filename);
-                    let destination = fallback.join(filename);
-                    if !destination.exists() && source.is_file() {
-                        fs::copy(source, destination)?;
-                    }
+        // Migrate databases from older builds that stored data beside the executable.
+        let legacy_data_dir = executable_dir.join("data");
+        for filename in ["app.db", "app.db-wal", "app.db-shm"] {
+            let source = legacy_data_dir.join(filename);
+            let destination = data_dir.join(filename);
+            if !destination.exists() && source.is_file() {
+                fs::copy(source, destination)?;
+            }
+        }
+
+        // Also preserve databases created by the earliest application identifier.
+        #[cfg(windows)]
+        if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+            let previous_data = PathBuf::from(local_app_data)
+                .join("com.demoo.toolkit")
+                .join("data");
+            for filename in ["app.db", "app.db-wal", "app.db-shm"] {
+                let source = previous_data.join(filename);
+                let destination = data_dir.join(filename);
+                if !destination.exists() && source.is_file() {
+                    fs::copy(source, destination)?;
                 }
             }
-            fallback
-        };
+        }
 
         (
             executable_dir.clone(),
