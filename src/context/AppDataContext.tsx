@@ -2398,7 +2398,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addOrgUnit = useCallback(
-    (name: string) => {
+    (name: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
         return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền thêm đơn vị.' };
       }
