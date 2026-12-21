@@ -591,6 +591,10 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Thiếu tên đơn vị.' });
       return;
     }
+    if (parentName?.trim() && !readOrgUnits().includes(parentName.trim())) {
+      res.status(400).json({ ok: false, error: 'Đơn vị cấp trên không tồn tại.' });
+      return;
+    }
     addOrgUnitDb(name.trim(), systemLog, parentName?.trim() || null);
     res.json({ ok: true });
   });
