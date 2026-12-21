@@ -270,7 +270,7 @@ export function ScoringPage() {
   const defaultBreakdown = useMemo(() => {
     const map: CriteriaScoreBreakdown = {};
     allScorableItems.forEach((item) => {
-      map[item.code] = 0;
+      map[item.code] = item.max;
     });
     return map;
   }, [allScorableItems]);
