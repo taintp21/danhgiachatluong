@@ -268,14 +268,20 @@ export function SettingsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
+                    <AnimatePresence initial={false}>
                     {(orderedOrgUnits.length ? visibleOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
                       const hasChildren = (orgUnitChildren.get(unit) ?? 0) > 0;
                       const isCollapsed = collapsedOrgUnits.has(unit);
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       return (
-                        <tr
+                        <motion.tr
                           key={unit}
+                          layout="position"
+                          initial={{ opacity: 0, y: -7 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -5 }}
+                          transition={{ opacity: { duration: 0.16 }, y: { duration: 0.2, ease: [0.22, 1, 0.36, 1] }, layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
@@ -318,9 +324,10 @@ export function SettingsPage() {
                               </button>
                             </div>
                           </td>
-                        </tr>
+                        </motion.tr>
                       );
                     })}
+                    </AnimatePresence>
                   </tbody>
                 </table>
               </div>
