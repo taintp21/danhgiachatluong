@@ -4,7 +4,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  CornerDownRight,
+  GitBranch,
   Pencil,
   Plus,
   ShieldAlert,
@@ -283,7 +283,7 @@ export function SettingsPage() {
                                   <ChevronRight className={`w-[18px] h-[18px] transition-transform duration-200 ${isCollapsed ? '' : 'rotate-90'}`} />
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
-                              {depth > 0 ? <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 mr-1 rounded bg-primary/10 text-primary align-[-4px]"><CornerDownRight className="w-4 h-4" strokeWidth={2.5} /></span> : null}{unit}
+                              {depth > 0 ? <GitBranch className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant align-[-2px]" aria-hidden="true" /> : null}{unit}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
@@ -404,7 +404,7 @@ export function SettingsPage() {
                           className={`w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-[12.5px] transition-colors ${selected ? 'bg-primary/10 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'} disabled:opacity-35 disabled:cursor-not-allowed`}
                         >
                           <span className="w-4 text-center">{selected ? '●' : '○'}</span>
-                          <span className="inline-flex items-center">{depth > 0 ? <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 mr-1 rounded bg-primary/10 text-primary"><CornerDownRight className="w-4 h-4" strokeWidth={2.5} /></span> : null}{unit}</span>
+                          <span className="inline-flex items-center">{depth > 0 ? <GitBranch className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant align-[-2px]" aria-hidden="true" /> : null}{unit}</span>
                           {disabled && <span className="ml-auto text-[10px] text-on-surface-variant">Không thể chọn</span>}
                         </button>
                       );
@@ -451,7 +451,7 @@ export function SettingsPage() {
           <ul className="space-y-1 max-h-64 overflow-y-auto">
             {deletePreview.map((item) => {
               const depth = (() => { let count = 0; let current = unitHierarchy.find((entry) => entry.name === item); const seen = new Set<string>(); while (current?.parentName && !seen.has(current.name)) { seen.add(current.name); count += 1; current = unitHierarchy.find((entry) => entry.name === current?.parentName); } return count; })();
-              return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 mr-1 rounded bg-primary/10 text-primary align-[-4px]"><CornerDownRight className="w-4 h-4" strokeWidth={2.5} /></span> : '• '}{item}</li>;
+              return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? <GitBranch className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant align-[-2px]" aria-hidden="true" /> : '• '}{item}</li>;
             })}
           </ul>
           <p className="mt-4 rounded-lg bg-error/5 border border-error/20 p-3 text-xs text-on-surface-variant">Hồ sơ thuộc các đơn vị trong nhánh và phạm vi phụ trách của tài khoản cũng sẽ được gỡ. Không thể hoàn tác thao tác này.</p>
