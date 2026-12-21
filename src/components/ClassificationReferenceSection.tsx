@@ -105,7 +105,7 @@ export function ClassificationReferenceSection({
                   </td>
                   <td className="px-4 py-3.5 whitespace-nowrap">
                     <span
-                      className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold ${getToneTextClasses(tier.tone)}`}
+                      className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold ${getToneTextClasses(tier.tone)}`} style={{ color: tier.colorHex }}
                     >
                       <ToneIcon className="w-3.5 h-3.5 shrink-0" />
                       <span>{tier.label}</span>
