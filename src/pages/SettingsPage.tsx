@@ -33,11 +33,10 @@ export function SettingsPage() {
   } = useAppData();
 
   const [isUnitsExpanded, setIsUnitsExpanded] = useState(false);
-  const [newUnitName, setNewUnitName] = useState('');
-  const [newUnitParent, setNewUnitParent] = useState('');
-  const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
-  const [editingUnit, setEditingUnit] = useState<string | null>(null);
-  const [editingDraft, setEditingDraft] = useState('');
+  const [unitModalMode, setUnitModalMode] = useState<'add' | 'edit' | null>(null);
+  const [unitDraftName, setUnitDraftName] = useState('');
+  const [unitParentName, setUnitParentName] = useState('');
+  const [editingUnitOriginal, setEditingUnitOriginal] = useState<string | null>(null);
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<string[]>([]);
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
@@ -82,35 +81,55 @@ export function SettingsPage() {
     );
   }
 
-  const handleAddUnit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = addOrgUnit(newUnitName, newUnitParent || null);
-    if (!res.ok) {
-      showToast(res.error || 'Không thể thêm đơn vị mới.', 'error');
-      return;
-    }
-    showToast(`Đã thêm "${newUnitName.trim()}" vào danh mục đơn vị.`);
-    setNewUnitName('');
-    setNewUnitParent('');
-    setIsAddUnitModalOpen(false);
-    setIsUnitsExpanded(true);
+  const openAddUnitModal = () => {
+    setEditingUnitOriginal(null);
+    setUnitDraftName('');
+    setUnitParentName('');
+    setUnitModalMode('add');
   };
 
-  const startEdit = (unit: string) => {
-    setEditingUnit(unit);
-    setEditingDraft(unit);
+  const openEditUnitModal = (unit: string) => {
+    setEditingUnitOriginal(unit);
+    setUnitDraftName(unit);
+    setUnitParentName(unitHierarchy.find((item) => item.name === unit)?.parentName ?? '');
     setConfirmDeleteUnit(null);
+    setUnitModalMode('edit');
   };
 
-  const handleSaveEdit = (prevUnit: string) => {
-    const res = updateOrgUnit(prevUnit, editingDraft);
-    if (!res.ok) {
-      showToast(res.error || 'Không thể cập nhật tên đơn vị.', 'error');
-      return;
+  const getBlockedParentNames = (unit: string | null): Set<string> => {
+    const blocked = new Set<string>();
+    if (!unit) return blocked;
+    const visit = (name: string) => {
+      if (blocked.has(name)) return;
+      blocked.add(name);
+      unitHierarchy.filter((item) => item.parentName === name).forEach((item) => visit(item.name));
+    };
+    visit(unit);
+    return blocked;
+  };
+
+  const handleSaveUnit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (unitModalMode === 'add') {
+      const res = addOrgUnit(unitDraftName, unitParentName || null);
+      if (!res.ok) {
+        showToast(res.error || 'Không thể thêm đơn vị mới.', 'error');
+        return;
+      }
+      showToast(`Đã thêm "${unitDraftName.trim()}" vào danh mục đơn vị.`);
+    } else if (unitModalMode === 'edit' && editingUnitOriginal) {
+      const res = updateOrgUnit(editingUnitOriginal, unitDraftName, unitParentName || null);
+      if (!res.ok) {
+        showToast(res.error || 'Không thể cập nhật đơn vị.', 'error');
+        return;
+      }
+      showToast(`Đã cập nhật đơn vị "${editingUnitOriginal}".`);
     }
-    showToast(`Đã cập nhật "${prevUnit}" thành "${editingDraft.trim()}".`);
-    setEditingUnit(null);
-    setEditingDraft('');
+    setUnitModalMode(null);
+    setEditingUnitOriginal(null);
+    setUnitDraftName('');
+    setUnitParentName('');
+    setIsUnitsExpanded(true);
   };
 
   const openDeletePreview = async (unit: string) => {
@@ -203,7 +222,7 @@ export function SettingsPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => { setNewUnitName(''); setNewUnitParent(''); setIsAddUnitModalOpen(true); }}
+                  onClick={openAddUnitModal}
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
@@ -233,80 +252,38 @@ export function SettingsPage() {
                     {(orderedOrgUnits.length ? orderedOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
-                      const isEditing = editingUnit === unit;
-
                       return (
                         <tr key={unit} className="hover:bg-surface-container-low/40 transition-colors">
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
                             {idx + 1}
                           </td>
                           <td className="px-4 py-3.5">
-                            {isEditing ? (
-                              <input
-                                type="text"
-                                value={editingDraft}
-                                onChange={(e) => setEditingDraft(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleSaveEdit(unit);
-                                  } else if (e.key === 'Escape') {
-                                    setEditingUnit(null);
-                                  }
-                                }}
-                                autoFocus
-                                aria-label="Tên đơn vị mới"
-                                className="w-full max-w-sm rounded-lg border border-primary bg-surface-container-lowest font-body text-[13.5px] text-on-surface py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                              />
-                            ) : (
-                              <span className="font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
-                                {depth > 0 ? '└ ' : ''}{unit}
-                              </span>
-                            )}
+                            <span className="font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
+                              {depth > 0 ? '└ ' : ''}{unit}
+                            </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
                             {subjectCount} đối tượng · {userCount} tài khoản
                           </td>
                           <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                            {isEditing ? (
-                              <div className="inline-flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleSaveEdit(unit)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary font-label text-[12px] font-semibold hover:opacity-90 transition-opacity"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Lưu</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingUnit(null)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-[12px] font-medium hover:text-on-surface"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                  <span>Hủy</span>
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="inline-flex items-center justify-end gap-3">
-                                <button
-                                  type="button"
-                                  onClick={() => startEdit(unit)}
-                                  className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-primary hover:underline whitespace-nowrap"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span>Sửa</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => { setEditingUnit(null); void openDeletePreview(unit); }}
-                                  className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Xóa</span>
-                                </button>
-                              </div>
-                            )}
+                            <div className="inline-flex items-center justify-end gap-3">
+                              <button
+                                type="button"
+                                onClick={() => openEditUnitModal(unit)}
+                                className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-primary hover:underline whitespace-nowrap"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Sửa</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { void openDeletePreview(unit); }}
+                                className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Xóa</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -320,7 +297,7 @@ export function SettingsPage() {
       </section>
 
       <AnimatePresence>
-        {isAddUnitModalOpen && (
+        {unitModalMode && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.button
               type="button"
@@ -329,46 +306,46 @@ export function SettingsPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsAddUnitModalOpen(false)}
+              onClick={() => setUnitModalMode(null)}
             />
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-labelledby="add-unit-modal-title"
+              aria-labelledby="unit-modal-title"
               initial={{ opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.18 }}
-              className="relative z-10 w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl"
+              className="relative z-10 w-full max-w-lg rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl"
             >
               <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-outline-variant">
                 <div>
-                  <h3 id="add-unit-modal-title" className="font-title text-[17px] font-semibold text-on-surface">
-                    Thêm đơn vị / phạm vi phụ trách
+                  <h3 id="unit-modal-title" className="font-title text-[17px] font-semibold text-on-surface">
+                    {unitModalMode === 'add' ? 'Thêm đơn vị / phạm vi phụ trách' : 'Sửa đơn vị / phạm vi phụ trách'}
                   </h3>
                   <p className="mt-1 font-body text-[12.5px] text-on-surface-variant">
-                    Đơn vị mới sẽ được dùng trong danh sách đối tượng và phạm vi tài khoản.
+                    {unitModalMode === 'add' ? 'Chọn vị trí của đơn vị mới trong cây đơn vị.' : 'Cập nhật tên và vị trí của đơn vị trong cây đơn vị.'}
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsAddUnitModalOpen(false)}
+                  onClick={() => setUnitModalMode(null)}
                   aria-label="Đóng"
                   className="p-1.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <form onSubmit={handleAddUnit} className="p-5 space-y-4">
+              <form onSubmit={handleSaveUnit} className="p-5 space-y-4">
                 <div>
-                  <label htmlFor="settings-new-unit" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
-                    Tên đơn vị / phạm vi phụ trách mới
+                  <label htmlFor="settings-unit-name" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
+                    Tên đơn vị / phạm vi phụ trách
                   </label>
                   <input
-                    id="settings-new-unit"
+                    id="settings-unit-name"
                     type="text"
-                    value={newUnitName}
-                    onChange={(e) => setNewUnitName(e.target.value)}
+                    value={unitDraftName}
+                    onChange={(e) => setUnitDraftName(e.target.value)}
                     placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
                     autoFocus
                     required
@@ -376,16 +353,45 @@ export function SettingsPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="settings-new-unit-parent" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Đơn vị cấp trên</label>
-                  <select id="settings-new-unit-parent" value={newUnitParent} onChange={(e) => setNewUnitParent(e.target.value)} className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5">
-                    <option value="">Không có (đơn vị cấp cao nhất)</option>
-                    {orgUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
-                  </select>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="font-label text-[12.5px] font-medium text-on-surface-variant">Chọn đơn vị cấp trên</span>
+                    <span className="text-[11px] text-on-surface-variant">Chọn trực tiếp trên cây</span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface-container-low/30 p-2 max-h-64 overflow-y-auto">
+                    <button
+                      type="button"
+                      onClick={() => setUnitParentName('')}
+                      className={`w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-[12.5px] transition-colors ${!unitParentName ? 'bg-primary/10 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'}`}
+                    >
+                      <span className="w-4 text-center">{!unitParentName ? '●' : '○'}</span>
+                      Không có đơn vị cấp trên
+                    </button>
+                    {orderedOrgUnits.map(({ unit, depth }) => {
+                      const blocked = getBlockedParentNames(editingUnitOriginal);
+                      const disabled = blocked.has(unit);
+                      const selected = unitParentName === unit;
+                      return (
+                        <button
+                          key={unit}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setUnitParentName(unit)}
+                          style={{ paddingLeft: 12 + depth * 18 }}
+                          className={`w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-[12.5px] transition-colors ${selected ? 'bg-primary/10 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'} disabled:opacity-35 disabled:cursor-not-allowed`}
+                        >
+                          <span className="w-4 text-center">{selected ? '●' : '○'}</span>
+                          <span>{depth > 0 ? '└ ' : ''}{unit}</span>
+                          {disabled && <span className="ml-auto text-[10px] text-on-surface-variant">Không thể chọn</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-on-surface-variant">Cây đơn vị giúp chọn đúng cấp cha/con; không thể đặt đơn vị làm cấp trên của chính nó hoặc đơn vị cấp dưới.</p>
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setIsAddUnitModalOpen(false)}
+                    onClick={() => setUnitModalMode(null)}
                     className="px-3.5 py-2 rounded-lg border border-outline-variant text-on-surface-variant font-label text-[13px] font-medium hover:bg-surface-container-low"
                   >
                     Hủy
@@ -394,8 +400,8 @@ export function SettingsPage() {
                     type="submit"
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90"
                   >
-                    <Plus className="w-4 h-4" />
-                    Thêm đơn vị
+                    {unitModalMode === 'add' ? <Plus className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+                    {unitModalMode === 'add' ? 'Thêm đơn vị' : 'Lưu thay đổi'}
                   </button>
                 </div>
               </form>

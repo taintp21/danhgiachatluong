@@ -412,7 +412,7 @@ interface AppDataContextValue {
   }) => { ok: boolean; error?: string };
 
   addOrgUnit: (name: string, parentName?: string | null) => { ok: boolean; error?: string };
-  updateOrgUnit: (prevName: string, nextName: string) => { ok: boolean; error?: string };
+  updateOrgUnit: (prevName: string, nextName: string, parentName?: string | null) => { ok: boolean; error?: string };
   deleteOrgUnit: (name: string, descendants?: string[]) => { ok: boolean; error?: string };
 
   updateThresholdRule: (scope: 'individual' | 'collective', rule: ThresholdRule) => void;
@@ -2428,7 +2428,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateOrgUnit = useCallback(
-    (prevName: string, nextName: string) => {
+    (prevName: string, nextName: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
         return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền sửa đơn vị.' };
       }
@@ -2465,7 +2465,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         detail: `${prevName} → ${cleanNext}`,
       });
       if (canSyncApi()) {
-        apiRenameOrgUnit(prevName, cleanNext, sysLog).catch(() => {});
+        apiRenameOrgUnit(prevName, cleanNext, sysLog, parentName).catch(() => {});
       }
       return { ok: true };
     },

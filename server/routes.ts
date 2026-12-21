@@ -602,16 +602,28 @@ export function createApiRouter(): Router {
   router.put('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
     if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
-    const { prevName, nextName, systemLog } = (req.body ?? {}) as {
+    const { prevName, nextName, parentName, systemLog } = (req.body ?? {}) as {
       prevName?: string;
       nextName?: string;
+      parentName?: string | null;
       systemLog?: SystemLogEntry;
     };
     if (!prevName?.trim() || !nextName?.trim()) {
       res.status(400).json({ ok: false, error: 'Thiếu tên đơn vị.' });
       return;
     }
-    renameOrgUnitDb(prevName.trim(), nextName.trim(), systemLog);
+    const cleanPrev = prevName.trim();
+    const cleanNext = nextName.trim();
+    const cleanParent = parentName?.trim() || null;
+    if (cleanParent && !readOrgUnits().includes(cleanParent)) {
+      res.status(400).json({ ok: false, error: 'Đơn vị cấp trên không tồn tại.' });
+      return;
+    }
+    if (cleanParent && (cleanParent === cleanPrev || getOrgUnitDescendants(cleanPrev).includes(cleanParent))) {
+      res.status(400).json({ ok: false, error: 'Không thể chọn chính đơn vị này hoặc đơn vị cấp dưới làm đơn vị cấp trên.' });
+      return;
+    }
+    renameOrgUnitDb(cleanPrev, cleanNext, systemLog, cleanParent);
     res.json({ ok: true });
   });
 

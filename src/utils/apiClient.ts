@@ -392,10 +392,11 @@ export async function apiRenameOrgUnit(
   prevName: string,
   nextName: string,
   systemLog?: SystemLogEntry,
+  parentName: string | null = null,
 ): Promise<void> {
   await apiFetch<{ ok: boolean }>('/api/org-units', {
     method: 'PUT',
-    body: JSON.stringify({ prevName, nextName, systemLog }),
+    body: JSON.stringify({ prevName, nextName, parentName, systemLog }),
   });
 }
 
