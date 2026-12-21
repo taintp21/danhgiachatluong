@@ -192,9 +192,9 @@ export function describeThresholdChanges(
         `Điểm sàn: ${formatScoreNumber(prevTier.minScore)} → ${formatScoreNumber(nextTier.minScore)}`,
       );
     }
-    if (prevTier.tone !== nextTier.tone) {
+    if (prevTier.tone !== nextTier.tone || (prevTier.colorHex ?? '') !== (nextTier.colorHex ?? '')) {
       parts.push(
-        `Màu hiển thị: ${THRESHOLD_TONE_LABELS[prevTier.tone]} → ${THRESHOLD_TONE_LABELS[nextTier.tone]}`,
+        `Màu hiển thị: ${prevTier.colorHex ?? THRESHOLD_TONE_LABELS[prevTier.tone]} → ${nextTier.colorHex ?? THRESHOLD_TONE_LABELS[nextTier.tone]}`,
       );
     }
     const prevReq = prevTier.requirement.trim();
