@@ -391,7 +391,7 @@ export function Layout({
                 title="Mở menu điều hướng"
                 aria-label="Mở menu điều hướng"
                 aria-expanded={mobileNavOpen}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
               >
                 <PanelLeftOpen className="w-[18px] h-[18px]" />
               </button>
@@ -471,7 +471,7 @@ export function Layout({
 
                   return (
                     <React.Fragment key={`${segment}-${idx}`}>
-                      <ChevronRight className="w-4 h-4 text-outline shrink-0" />
+                      {idx > 0 && <ChevronRight className="w-4 h-4 text-outline shrink-0" />}
                       {canNavigate ? (
                         <button
                           type="button"
@@ -675,7 +675,7 @@ export function Layout({
               initial={{ x: -320, opacity: 0.96 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -320, opacity: 0.96 }}
-              transition={{ type: 'tween', duration: 0.22, ease: 'easeOut' }}
+              transition={{ type: 'tween', duration: 0.14, ease: 'easeOut' }}
               role="dialog"
               aria-modal="true"
               aria-label="Menu điều hướng"
