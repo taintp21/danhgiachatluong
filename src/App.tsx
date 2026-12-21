@@ -22,7 +22,7 @@ function AppLoadingScreen() {
       aria-live="polite"
     >
       <img
-        src="/assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
+        src="/images/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
         alt="Biểu trưng Quyết thắng"
         className="h-32 w-32 object-contain"
       />
