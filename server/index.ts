@@ -25,9 +25,9 @@ function getVietnamDateParts(): Record<string, string> {
 
 function runMonthlyScoreFinalization(): void {
   const parts = getVietnamDateParts();
-  // 00:00 ngày đầu tháng là thời điểm kết thúc 24h cuối của tháng trước.
-  // Chạy trong toàn bộ ngày đầu tháng để tự bù nếu máy chủ vừa khởi động lại.
-  if (parts.day !== '01') return;
+  // Luôn kiểm tra kỳ đã kết thúc gần nhất khi backend khởi động và định kỳ.
+  // Marker trong DB bảo đảm chỉ chốt một lần; nếu máy chủ tắt lúc 00:00,
+  // lần khởi động tiếp theo vẫn tự bù mà không phụ thuộc ngày trong tháng.
   const year = Number(parts.year);
   const month = Number(parts.month);
   const previous = new Date(Date.UTC(year, month - 2, 1));
@@ -43,7 +43,8 @@ function runMonthlyScoreFinalization(): void {
 async function startServer(): Promise<void> {
   await initDatabase();
   runMonthlyScoreFinalization();
-  setInterval(runMonthlyScoreFinalization, 30_000);
+  // Kiểm tra lại mỗi giờ; lần kiểm tra ngay khi khởi động vẫn được giữ để tự bù nếu cần.
+  setInterval(runMonthlyScoreFinalization, 60 * 60 * 1000);
 
 const app = express();
 

@@ -12,10 +12,8 @@ import {
   ListChecks,
   Loader2,
   LogOut,
-  Menu,
-  Moon,
-  PanelLeftClose,
   PanelLeftOpen,
+  Moon,
   ScrollText,
   Settings,
   Sun,
@@ -135,13 +133,6 @@ export function Layout({
   }, [title, currentRoute, selectedSubjectId]);
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('td_sidebar_collapsed') === '1';
-    } catch {
-      return false;
-    }
-  });
   const [notifOpen, setNotifOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -161,18 +152,6 @@ export function Layout({
   useEffect(() => {
     hasMountedMainContent.current = true;
   }, []);
-
-  const toggleSidebarCollapsed = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('td_sidebar_collapsed', next ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const unreadSystemLogCount = systemLogs.filter((log) => !seenSystemLogIds.includes(log.id)).length;
@@ -338,20 +317,6 @@ export function Layout({
 
           <button
             type="button"
-            onClick={toggleSidebarCollapsed}
-            title={isCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-            aria-label={isCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-            className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors shrink-0"
-          >
-            {isCollapsed ? (
-              <PanelLeftOpen className="w-[18px] h-[18px]" />
-            ) : (
-              <PanelLeftClose className="w-[18px] h-[18px]" />
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setMobileNavOpen(false)}
             className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low"
             aria-label="Đóng menu"
@@ -419,16 +384,18 @@ export function Layout({
         {/* Top Header */}
         <header className="h-16 sticky top-0 z-20 bg-surface-container-lowest/85 backdrop-blur-md border-b border-outline-variant px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              title="Mở menu điều hướng"
-              aria-label="Mở menu điều hướng"
-              aria-expanded={mobileNavOpen}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
-            >
-              <Menu className="w-[18px] h-[18px]" />
-            </button>
+            {currentRoute !== 'dashboard' && (
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                title="Mở menu điều hướng"
+                aria-label="Mở menu điều hướng"
+                aria-expanded={mobileNavOpen}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
+              >
+                <PanelLeftOpen className="w-[18px] h-[18px]" />
+              </button>
+            )}
 
             <div className="min-w-0 flex items-baseline gap-2.5">
               <h1 className="font-headline text-[15px] sm:text-[17px] leading-6 tracking-tight flex items-center gap-1.5 min-w-0">
