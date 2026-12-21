@@ -2476,9 +2476,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (role !== 'reviewer') {
         return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền xóa đơn vị.' };
       }
-      if (orgUnits.length - descendants.length < 1) {
-        return { ok: false, error: 'Cần giữ lại ít nhất một đơn vị trong hệ thống.' };
-      }
       triggerCrudLoading('Đang xóa đơn vị...');
       setOrgUnits((prev) => prev.filter((u) => !descendants.includes(u)));
       setSubjects((prev) => prev.filter((subject) => !descendants.includes(subject.group)));
