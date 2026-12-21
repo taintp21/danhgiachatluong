@@ -35,13 +35,13 @@ interface DraftTier {
   isBaseFloor: boolean;
 }
 
-const TONE_OPTIONS: Array<{ value: ThresholdTone; label: string }> = [
-  { value: 'success', label: 'Xanh lá' },
-  { value: 'primary', label: 'Đỏ' },
-  { value: 'info', label: 'Xanh ngọc' },
-  { value: 'warning', label: 'Vàng cam' },
-  { value: 'neutral', label: 'Xám' },
-  { value: 'error', label: 'Đỏ cảnh báo' },
+const TONE_OPTIONS: Array<{ value: ThresholdTone; label: string; color: string }> = [
+  { value: 'success', label: 'Xanh lá', color: '#16a34a' },
+  { value: 'primary', label: 'Đỏ', color: '#dc2626' },
+  { value: 'info', label: 'Xanh ngọc', color: '#0891b2' },
+  { value: 'warning', label: 'Vàng cam', color: '#d97706' },
+  { value: 'neutral', label: 'Xám', color: '#64748b' },
+  { value: 'error', label: 'Đỏ đậm', color: '#991b1b' },
 ];
 
 function getToneIcon(tone: ThresholdTone) {
@@ -391,18 +391,25 @@ export function ThresholdConfigSection({
                                 autoFocus
                                 className="flex-1 min-w-[160px] rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[13px] py-1.5 px-3 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                               />
-                              <select
-                                value={editTone}
-                                onChange={(e) => setEditTone(e.target.value as ThresholdTone)}
-                                aria-label="Màu hiển thị"
-                                className="rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[13px] py-1.5 px-2.5 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                              >
-                                {TONE_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
+                              <div className="flex flex-col gap-1.5 min-w-[190px]">
+                                <span className="font-label text-[11px] font-medium text-on-surface-variant">Bảng màu hiển thị</span>
+                                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chọn màu hiển thị">
+                                  {TONE_OPTIONS.map((opt) => (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      onClick={() => setEditTone(opt.value)}
+                                      aria-label={`Chọn màu ${opt.label}`}
+                                      aria-pressed={editTone === opt.value}
+                                      title={opt.label}
+                                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${editTone === opt.value ? 'ring-2 ring-primary ring-offset-2 scale-110' : 'hover:scale-110'}`}
+                                      style={{ backgroundColor: opt.color }}
+                                    >
+                                      {editTone === opt.value && <Check className="w-4 h-4 text-white drop-shadow" />}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
                             </div>
                             <textarea
                               rows={3}
