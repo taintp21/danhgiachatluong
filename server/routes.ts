@@ -4,6 +4,7 @@ import {
   appendSystemLogDb,
   deleteCriterionDb,
   deleteOrgUnitDb,
+  getOrgUnitDescendants,
   deleteSubjectDb,
   deleteSubjectsDb,
   getProcessedScoreRequest,
@@ -578,15 +579,16 @@ export function createApiRouter(): Router {
   });
 
   router.post('/org-units', requireAuth, (req, res) => {
-    const { name, systemLog } = (req.body ?? {}) as {
+    const { name, parentName, systemLog } = (req.body ?? {}) as {
       name?: string;
+      parentName?: string | null;
       systemLog?: SystemLogEntry;
     };
     if (!name?.trim()) {
       res.status(400).json({ ok: false, error: 'Thiếu tên đơn vị.' });
       return;
     }
-    addOrgUnitDb(name.trim(), systemLog);
+    addOrgUnitDb(name.trim(), systemLog, parentName?.trim() || null);
     res.json({ ok: true });
   });
 
@@ -602,6 +604,11 @@ export function createApiRouter(): Router {
     }
     renameOrgUnitDb(prevName.trim(), nextName.trim(), systemLog);
     res.json({ ok: true });
+  });
+
+  router.get('/org-units/:name/descendants', requireAuth, (req, res) => {
+    const rawName = Array.isArray(req.params.name) ? req.params.name[0] : req.params.name;
+    res.json({ ok: true, units: getOrgUnitDescendants(decodeURIComponent(rawName)) });
   });
 
   router.delete('/org-units/:name', requireAuth, (req, res) => {
