@@ -303,7 +303,7 @@ export function Layout({
               >
                 <div className="w-11 h-8 flex items-center justify-center shrink-0">
                   <img
-                    src="./assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
+                    src="/assets/aistudio/a_clean_vector_style_emblem_logo_on_a_transparent_19fb10b1.png"
                     alt="Biểu trưng Quyết thắng"
                     className="w-full h-full object-contain"
                   />
