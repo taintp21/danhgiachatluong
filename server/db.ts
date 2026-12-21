@@ -1185,10 +1185,12 @@ export function renameOrgUnitDb(
   prevName: string,
   nextName: string,
   systemLog?: SystemLogEntry,
+  parentName: string | null = null,
 ): void {
   runInTx(() => {
     db.prepare('UPDATE org_units SET name = ?, version = version + 1 WHERE name = ?').run(nextName, prevName);
     db.prepare('UPDATE org_units SET parent_name = ? WHERE parent_name = ?').run(nextName, prevName);
+    db.prepare('UPDATE org_units SET parent_name = ? WHERE name = ?').run(parentName && parentName !== nextName ? parentName : null, nextName);
     db.prepare('UPDATE subjects SET version = version + 1 WHERE group_name = ?').run(prevName);
     db.prepare('UPDATE subjects SET group_name = ? WHERE group_name = ?').run(nextName, prevName);
     const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{
