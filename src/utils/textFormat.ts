@@ -2,13 +2,13 @@
 export function normalizeOrgUnitLookupName(value: unknown): string {
   return String(value ?? '')
     .normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/gi, 'd')
     .toLocaleLowerCase('vi-VN')
-    .replace(/\\bki\\b/g, 'ky')
+    .replace(/\bki\b/g, 'ky')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
 }
 
 export function capitalizeSentence(value: string): string {
