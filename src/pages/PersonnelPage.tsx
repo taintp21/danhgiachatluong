@@ -78,15 +78,18 @@ export function PersonnelPage() {
       setIsSearchLoading(false);
       return;
     }
+    let loadingTimer: number | undefined;
     const debounceTimer = window.setTimeout(() => {
       setIsSearchLoading(true);
-      const loadingTimer = window.setTimeout(() => {
+      loadingTimer = window.setTimeout(() => {
         setDebouncedSearch(search);
         setIsSearchLoading(false);
       }, 180);
-      return () => window.clearTimeout(loadingTimer);
     }, 350);
-    return () => window.clearTimeout(debounceTimer);
+    return () => {
+      window.clearTimeout(debounceTimer);
+      if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
+    };
   }, [search, debouncedSearch]);
   const [typeFilter, setTypeFilter] = useState('all');
   const [codeFilter, setCodeFilter] = useState('all');
