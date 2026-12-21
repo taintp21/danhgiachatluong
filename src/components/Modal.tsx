@@ -7,6 +7,7 @@ interface ModalProps {
   title: string;
   subtitle?: string;
   maxWidthClass?: string;
+  maxHeightClass?: string;
   dismissible?: boolean;
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -18,6 +19,7 @@ export function Modal({
   title,
   subtitle,
   maxWidthClass = 'max-w-lg',
+  maxHeightClass = 'max-h-[90vh]',
   dismissible = true,
   footer,
   children,
@@ -44,7 +46,7 @@ export function Modal({
       }}
     >
       <div
-        className={`w-full ${maxWidthClass} rounded-xl bg-surface-container-lowest border border-outline-variant shadow-xl overflow-hidden flex flex-col max-h-[90vh]`}
+        className={`w-full ${maxWidthClass} rounded-xl bg-surface-container-lowest border border-outline-variant shadow-xl overflow-hidden flex flex-col ${maxHeightClass}`}
       >
         <header className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 border-b border-outline-variant shrink-0">
           <div className="min-w-0">
