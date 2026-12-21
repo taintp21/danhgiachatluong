@@ -369,7 +369,7 @@ export function ClassificationPage() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold ${getToneTextClasses(clsInfo.tone)}`}
+                          className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold ${getToneTextClasses(clsInfo.tone)}`} style={{ color: clsInfo.colorHex }}
                         >
                           <ToneIcon className="w-3.5 h-3.5 shrink-0" />
                           <span>{clsInfo.label}</span>

@@ -128,6 +128,7 @@ export interface ThresholdTier {
   minScore: number;
   requirement: string;
   tone: ThresholdTone;
+  colorHex?: string;
 }
 
 export interface ThresholdRule {
@@ -162,6 +163,7 @@ export interface ClassificationResult {
   key: 'xs' | 'tot' | 'kha' | 'ht' | 'kht';
   label: string;
   tone: ThresholdTone;
+  colorHex?: string;
 }
 
 export type SystemLogCategory =

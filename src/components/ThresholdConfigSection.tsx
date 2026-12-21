@@ -32,6 +32,7 @@ interface DraftTier {
   minScoreStr: string;
   requirement: string;
   tone: ThresholdTone;
+  colorHex: string;
   isBaseFloor: boolean;
 }
 
@@ -61,6 +62,7 @@ function toDraftTiers(tiersDesc: ThresholdTier[]): DraftTier[] {
     minScoreStr: String(t.minScore),
     requirement: t.requirement,
     tone: t.tone,
+    colorHex: t.colorHex ?? TONE_OPTIONS.find((option) => option.value === t.tone)?.color ?? '#64748b',
     isBaseFloor: idx === lowestIdx && t.minScore === 0,
   }));
 }
@@ -92,6 +94,7 @@ export function ThresholdConfigSection({
   const [editLabel, setEditLabel] = useState('');
   const [editMinScore, setEditMinScore] = useState('');
   const [editTone, setEditTone] = useState<ThresholdTone>('primary');
+  const [editColorHex, setEditColorHex] = useState('#dc2626');
   const [editRequirement, setEditRequirement] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -154,6 +157,7 @@ export function ThresholdConfigSection({
         minScore: num,
         requirement: item.requirement.trim(),
         tone: item.tone,
+        colorHex: item.colorHex,
       });
     }
 
@@ -208,6 +212,7 @@ export function ThresholdConfigSection({
     setEditLabel(tier.label);
     setEditMinScore(tier.isBaseFloor ? '0' : tier.minScoreStr);
     setEditTone(tier.tone);
+    setEditColorHex(tier.colorHex);
     setEditRequirement(tier.requirement);
     setError('');
   };
@@ -229,6 +234,11 @@ export function ThresholdConfigSection({
       return;
     }
 
+    if (!/^#[0-9a-fA-F]{6}$/.test(editColorHex)) {
+      setError('Mã màu không hợp lệ. Vui lòng nhập mã HEX dạng #RRGGBB.');
+      return;
+    }
+
     const updatedList = draftTiers.map((item) =>
       item.id === tier.id
         ? {
@@ -236,6 +246,7 @@ export function ThresholdConfigSection({
             label: cleanLabel,
             minScoreStr: tier.isBaseFloor ? '0' : String(parsedScore),
             tone: editTone,
+            colorHex: editColorHex,
             key: toneToClassificationKey(editTone),
             requirement: editRequirement.trim(),
           }
@@ -391,25 +402,31 @@ export function ThresholdConfigSection({
                                 autoFocus
                                 className="flex-1 min-w-[160px] rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[13px] py-1.5 px-3 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                               />
-                              <div className="flex flex-col gap-1.5 min-w-[190px]">
-                                <span className="font-label text-[11px] font-medium text-on-surface-variant">Bảng màu hiển thị</span>
-                                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chọn màu hiển thị">
-                                  {TONE_OPTIONS.map((opt) => (
-                                    <button
-                                      key={opt.value}
-                                      type="button"
-                                      onClick={() => setEditTone(opt.value)}
-                                      aria-label={`Chọn màu ${opt.label}`}
-                                      aria-pressed={editTone === opt.value}
-                                      title={opt.label}
-                                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${editTone === opt.value ? 'ring-2 ring-primary ring-offset-2 scale-110' : 'hover:scale-110'}`}
-                                      style={{ backgroundColor: opt.color }}
-                                    >
-                                      {editTone === opt.value && <Check className="w-4 h-4 text-white drop-shadow" />}
-                                    </button>
-                                  ))}
+                              <div className="flex flex-col gap-1.5 min-w-[230px]">
+                                <span className="font-label text-[11px] font-medium text-on-surface-variant">Tùy chỉnh mã màu</span>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    value={/^#[0-9a-fA-F]{6}$/.test(editColorHex) ? editColorHex : '#64748b'}
+                                    onChange={(e) => setEditColorHex(e.target.value.toUpperCase())}
+                                    aria-label="Chọn màu"
+                                    className="w-10 h-9 p-0.5 rounded-md border border-outline-variant bg-surface-container-lowest cursor-pointer"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={editColorHex}
+                                    onChange={(e) => setEditColorHex(e.target.value.toUpperCase())}
+                                    placeholder="#RRGGBB"
+                                    aria-label="Mã màu HEX"
+                                    maxLength={7}
+                                    spellCheck={false}
+                                    className="w-28 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                                  />
+                                  <span className="w-7 h-7 rounded-md border border-outline-variant shrink-0" style={{ backgroundColor: editColorHex }} aria-label="Xem trước màu" />
                                 </div>
+                                <span className="font-body text-[10.5px] text-on-surface-variant">Nhập mã HEX gồm 6 ký tự, ví dụ #FF5733.</span>
                               </div>
+
                             </div>
                             <textarea
                               rows={3}
@@ -471,7 +488,7 @@ export function ThresholdConfigSection({
                       <td className="px-4 py-3.5 align-middle">
                         <div className="flex flex-col gap-1 min-w-0">
                           <span
-                            className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold ${getToneTextClasses(tier.tone)}`}
+                            className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold ${getToneTextClasses(tier.tone)}`} style={{ color: tier.colorHex }}
                           >
                             <ToneIcon className="w-3.5 h-3.5 shrink-0" />
                             <span>{tier.label}</span>
