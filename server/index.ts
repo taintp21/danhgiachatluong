@@ -13,6 +13,18 @@ async function startServer(): Promise<void> {
 
 const app = express();
 
+// Baseline security headers for production web and Tauri's local API.
+// CSP is configured in Tauri separately; Vite dev uses its own development server.
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  next();
+});
+
 // CORS cho app Tauri (webview có origin riêng, khác với máy chủ API).
 // Có thể bổ sung origin khác qua biến môi trường CORS_ORIGINS (phân tách bằng dấu phẩy).
 const ALLOWED_ORIGINS = new Set([
