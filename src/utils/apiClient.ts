@@ -370,10 +370,11 @@ export async function apiUpdateUser(
 export async function apiCreateOrgUnit(
   name: string,
   systemLog?: SystemLogEntry,
+  parentName: string | null = null,
 ): Promise<void> {
   await apiFetch<{ ok: boolean }>('/api/org-units', {
     method: 'POST',
-    body: JSON.stringify({ name, systemLog }),
+    body: JSON.stringify({ name, parentName, systemLog }),
   });
 }
 
