@@ -353,7 +353,7 @@ export function Layout({
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low"
+            className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low"
             aria-label="Đóng menu"
           >
             <X className="w-5 h-5" />
