@@ -1298,10 +1298,9 @@ export function saveLoginSettingsDb(background: string): void {
     throw new Error('Ảnh nền không hợp lệ. Vui lòng chọn ảnh PNG, JPEG hoặc WebP.');
   }
   if (background.length > 8 * 1024 * 1024) throw new Error('Ảnh nền sau xử lý vượt quá dung lượng cho phép.');
-  const save = db.transaction(() => {
+  runInTx(() => {
     writeAppSettingValue('login_background', background);
   });
-  save();
 }
 
 
