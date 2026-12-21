@@ -236,7 +236,8 @@ export async function initDatabase(): Promise<void> {
     CREATE TABLE IF NOT EXISTS org_units (
       name TEXT PRIMARY KEY,
       sort_order INTEGER NOT NULL DEFAULT 0,
-      version INTEGER NOT NULL DEFAULT 1
+      version INTEGER NOT NULL DEFAULT 1,
+      parent_name TEXT
     );
 
     CREATE TABLE IF NOT EXISTS user_sessions (
@@ -378,6 +379,8 @@ export async function initDatabase(): Promise<void> {
   ensureColumn('criteria', 'version');
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
+  const orgUnitColumns = db.prepare('PRAGMA table_info(org_units)').all() as Array<{ name: string }>;
+  if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
@@ -1164,15 +1167,12 @@ export async function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): P
   });
 }
 
-export function addOrgUnitDb(name: string, systemLog?: SystemLogEntry): void {
+export function addOrgUnitDb(name: string, systemLog?: SystemLogEntry, parentName: string | null = null): void {
   runInTx(() => {
     const maxOrder = (
       db.prepare('SELECT COALESCE(MAX(sort_order), -1) as m FROM org_units').get() as { m: number }
     ).m;
-    db.prepare('INSERT OR IGNORE INTO org_units (name, sort_order) VALUES (?, ?)').run(
-      name,
-      maxOrder + 1,
-    );
+    db.prepare('INSERT OR IGNORE INTO org_units (name, sort_order, parent_name) VALUES (?, ?, ?)').run(name, maxOrder + 1, parentName && parentName !== name ? parentName : null);
     appendSystemLogDb(systemLog);
   });
 }
@@ -1184,6 +1184,7 @@ export function renameOrgUnitDb(
 ): void {
   runInTx(() => {
     db.prepare('UPDATE org_units SET name = ?, version = version + 1 WHERE name = ?').run(nextName, prevName);
+    db.prepare('UPDATE org_units SET parent_name = ? WHERE parent_name = ?').run(nextName, prevName);
     db.prepare('UPDATE subjects SET version = version + 1 WHERE group_name = ?').run(prevName);
     db.prepare('UPDATE subjects SET group_name = ? WHERE group_name = ?').run(nextName, prevName);
     const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{
@@ -1205,9 +1206,31 @@ export function renameOrgUnitDb(
   });
 }
 
+export function getOrgUnitDescendants(name: string): string[] {
+  const rows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
+  const children = new Map<string, string[]>();
+  for (const row of rows) if (row.parent_name) children.set(row.parent_name, [...(children.get(row.parent_name) ?? []), row.name]);
+  const result: string[] = [];
+  const visit = (current: string) => { result.push(current); for (const child of children.get(current) ?? []) visit(child); };
+  visit(name);
+  return result;
+}
+
 export function deleteOrgUnitDb(name: string, systemLog?: SystemLogEntry): void {
   runInTx(() => {
-    db.prepare('DELETE FROM org_units WHERE name = ?').run(name);
+    const descendants = getOrgUnitDescendants(name);
+    if (descendants.length) {
+      const placeholders = descendants.map(() => '?').join(', ');
+      db.prepare('DELETE FROM org_units WHERE name IN (' + placeholders + ')').run(...descendants);
+      db.prepare('DELETE FROM subjects WHERE group_name IN (' + placeholders + ')').run(...descendants);
+      const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
+      const update = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
+      for (const user of allUsers) {
+        const parts = user.scope.split(',').map((part) => part.trim()).filter(Boolean);
+        const kept = parts.filter((part) => !descendants.includes(part));
+        if (kept.length !== parts.length) update.run(kept.join(', '), user.id);
+      }
+    }
     appendSystemLogDb(systemLog);
   });
 }
