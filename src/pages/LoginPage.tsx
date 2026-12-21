@@ -18,7 +18,7 @@ const LAST_LOGIN_UNIT_KEY = 'td_last_login_unit';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
 export function LoginPage() {
-  const { login, orgUnits, theme, toggleTheme } = useAppData();
+  const { login, orgUnits, users, theme, toggleTheme } = useAppData();
 
   useEffect(() => {
     let active = true;
@@ -53,9 +53,13 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
 
-  const selectedUnits = units.filter((value) =>
-    value === MAIN_ADMIN_SCOPE || value === SYSTEM_ADMIN_SCOPE || orgUnits.includes(value),
-  );
+  const onlyMainAdminAccount = users.filter((user) => user.scope === MAIN_ADMIN_SCOPE).length === 1;
+  const availableLoginUnits = onlyMainAdminAccount
+    ? [MAIN_ADMIN_SCOPE]
+    : [MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE, ...orgUnits];
+  const selectedUnits = onlyMainAdminAccount
+    ? [MAIN_ADMIN_SCOPE]
+    : units.filter((value) => availableLoginUnits.includes(value));
   const selectedUnit = selectedUnits.join(', ');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -159,14 +163,15 @@ export function LoginPage() {
                       <span className="text-[12px] text-on-surface-variant">Chọn một hoặc nhiều đơn vị</span>
                       <span className="text-[12px] font-semibold text-primary">Đã chọn {selectedUnits.length}</span>
                     </div>
-                    {[MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE, ...orgUnits].map((orgUnit) => (
+                    {availableLoginUnits.map((orgUnit) => (
                       <label key={orgUnit} className="flex items-center gap-2.5 rounded-md px-2 py-2 text-[13px] text-on-surface cursor-pointer hover:bg-surface-container-low">
                         <input
                           type="checkbox"
                           checked={selectedUnits.includes(orgUnit)}
                           disabled={
-                            selectedUnits.some((item) => item === MAIN_ADMIN_SCOPE || item === SYSTEM_ADMIN_SCOPE) &&
-                            !selectedUnits.includes(orgUnit)
+                            onlyMainAdminAccount ||
+                            (selectedUnits.some((item) => item === MAIN_ADMIN_SCOPE || item === SYSTEM_ADMIN_SCOPE) &&
+                              !selectedUnits.includes(orgUnit))
                           }
                           onChange={(e) => setUnits((prev) => {
                             const isSpecial = orgUnit === MAIN_ADMIN_SCOPE || orgUnit === SYSTEM_ADMIN_SCOPE;
