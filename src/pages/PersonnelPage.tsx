@@ -426,6 +426,9 @@ export function PersonnelPage() {
     setImportLoading('reading');
     setImportHelpOpen(true);
     try {
+      const importHierarchy = unitHierarchy.length
+        ? unitHierarchy
+        : await apiGetOrgUnitHierarchy().catch(() => []);
       const ExcelJS = (await import('exceljs')).default;
       const buffer = await file.arrayBuffer();
       const wb = new ExcelJS.Workbook();
@@ -476,11 +479,11 @@ export function PersonnelPage() {
         } else {
           // Chấp nhận đường dẫn cha/con như "Tiểu đoàn 93 / Đại đội 1".
           // Chuẩn hóa dấu phân cách và tên để không phụ thuộc khoảng trắng, dấu câu hay kiểu chữ.
-          const pathParts = group.split(/\\s*(?:\\/|>|›|→|\\\\)\\s*/).map((part) => part.trim()).filter(Boolean);
+          const pathParts = group.split(/\s*(?:\/|>|›|→)\s*/).map((part) => part.trim()).filter(Boolean);
           const normalizedParts = pathParts.map(normalizeOrgUnitLookupName);
           const hierarchyByName = new Map<string, { name: string; parentName: string | null }[]>();
-          const hierarchySource = unitHierarchy.length
-            ? unitHierarchy
+          const hierarchySource = importHierarchy.length
+            ? importHierarchy
             : orgUnits.map((name) => ({ name, parentName: null as string | null }));
           hierarchySource.forEach((unit) => {
             const key = normalizeOrgUnitLookupName(unit.name);
