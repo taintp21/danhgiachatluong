@@ -124,22 +124,28 @@ fn wait_for_local_api(child: &mut Child, log_path: &Path) -> io::Result<()> {
 
 fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std::error::Error>> {
     update_startup_status(app, 8, "Đang xác định thư mục dữ liệu...");
-    // Keep diagnostics in a stable per-user location, independent of the MSI install folder.
-    // On Windows this resolves under %LOCALAPPDATA%\\<bundle identifier>\\logs.
-    let log_dir = app.path().app_local_data_dir()?.join("logs");
-    fs::create_dir_all(&log_dir)?;
+    let resource_dir = app.path().resource_dir()?;
+    let executable_dir = std::env::current_exe()?
+        .parent()
+        .ok_or_else(|| io::Error::other("Không xác định được thư mục ứng dụng."))?
+        .to_path_buf();
+
+    // Prefer a logs folder beside the installed executable when it is writable.
+    // Program Files is normally protected, so fall back to the per-user AppLocalData folder.
+    let preferred_log_dir = executable_dir.join("logs");
+    let log_dir = if is_writable_directory(&preferred_log_dir) {
+        preferred_log_dir
+    } else {
+        let fallback = app.path().app_local_data_dir()?.join("logs");
+        fs::create_dir_all(&fallback)?;
+        fallback
+    };
     let log_path = log_dir.join("backend-error.log");
     let mut log_file = OpenOptions::new()
         .create(true)
         .append(true)
         .open(&log_path)?;
     writeln!(log_file, "\n[STARTUP] Bắt đầu khởi động backend cục bộ...")?;
-
-    let resource_dir = app.path().resource_dir()?;
-    let executable_dir = std::env::current_exe()?
-        .parent()
-        .ok_or_else(|| io::Error::other("Không xác định được thư mục ứng dụng."))?
-        .to_path_buf();
 
     let (working_dir, server_script, node_executable, data_dir) = if cfg!(debug_assertions) {
         let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -157,6 +163,21 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         } else {
             let fallback = app.path().app_local_data_dir()?.join("data");
             fs::create_dir_all(&fallback)?;
+
+            // Preserve databases created by earlier builds that used com.demoo.toolkit.
+            #[cfg(windows)]
+            if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+                let previous_data = PathBuf::from(local_app_data)
+                    .join("com.demoo.toolkit")
+                    .join("data");
+                for filename in ["app.db", "app.db-wal", "app.db-shm"] {
+                    let source = previous_data.join(filename);
+                    let destination = fallback.join(filename);
+                    if !destination.exists() && source.is_file() {
+                        fs::copy(source, destination)?;
+                    }
+                }
+            }
             fallback
         };
 
