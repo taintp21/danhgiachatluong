@@ -1298,7 +1298,7 @@ export function PersonnelPage() {
               </div>
             </div>
             <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
-              <table className="w-max min-w-[1050px] text-left text-[12px]">
+              <table className="w-max min-w-[1150px] text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
                   <tr>{['Dòng Excel','Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
                 </thead>
