@@ -368,7 +368,7 @@ export async function apiUpdateUser(
 }
 
 export async function apiGetOrgUnitHierarchy(): Promise<Array<{ name: string; parentName: string | null }>> {
-  const res = await apiFetch<{ ok: boolean; hierarchy: Array<{ name: string; parentName: string | null }> }>('/api/public/org-units');
+  const res = await apiFetch<{ ok: boolean; orgUnits: string[]; hierarchy?: Array<{ name: string; parentName: string | null }> }>('/api/public/org-units');
   return res.hierarchy ?? res.orgUnits?.map((name: string) => ({ name, parentName: null })) ?? [];
 }
 
