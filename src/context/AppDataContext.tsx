@@ -413,7 +413,7 @@ interface AppDataContextValue {
 
   addOrgUnit: (name: string, parentName?: string | null) => { ok: boolean; error?: string };
   updateOrgUnit: (prevName: string, nextName: string) => { ok: boolean; error?: string };
-  deleteOrgUnit: (name: string) => { ok: boolean; error?: string };
+  deleteOrgUnit: (name: string, descendants?: string[]) => { ok: boolean; error?: string };
 
   updateThresholdRule: (scope: 'individual' | 'collective', rule: ThresholdRule) => void;
   classifyScore: (
