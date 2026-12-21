@@ -1,6 +1,6 @@
 use std::{
     fs::{self, OpenOptions},
-    io,
+    io::{self, Read, Write},
     net::{SocketAddr, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -83,35 +83,45 @@ fn is_writable_directory(path: &Path) -> bool {
     }
 }
 
-fn wait_for_local_api(child: &mut Child) -> io::Result<()> {
+fn local_api_health_check() -> io::Result<bool> {
     let address: SocketAddr = "127.0.0.1:3001".parse().expect("valid loopback address");
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let mut stream = match TcpStream::connect_timeout(&address, Duration::from_millis(300)) {
+        Ok(stream) => stream,
+        Err(error) if error.kind() == io::ErrorKind::ConnectionRefused || error.kind() == io::ErrorKind::TimedOut => return Ok(false),
+        Err(error) => return Err(error),
+    };
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    stream.write_all(b"GET /api/health HTTP/1.1\r\nHost: 127.0.0.1:3001\r\nConnection: close\r\n\r\n")?;
+    let mut response = String::new();
+    stream.read_to_string(&mut response)?;
+    Ok(response.starts_with("HTTP/1.1 200") && response.contains("\"service\":\"emulation-backend\""))
+}
 
+fn wait_for_local_api(child: &mut Child) -> io::Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(20);
     loop {
         if let Some(status) = child.try_wait()? {
             return Err(io::Error::other(format!(
-                "Dịch vụ SQLite cục bộ đã dừng khi khởi động (mã thoát: {status})."
+                "Dịch vụ SQLite cục bộ đã dừng khi khởi động (mã thoát: {status}). Xem data/backend-error.log để biết chi tiết."
             )));
         }
-
-        if TcpStream::connect_timeout(&address, Duration::from_millis(250)).is_ok() {
+        if local_api_health_check()? {
             return Ok(());
         }
-
         if Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                "Không thể khởi động dịch vụ SQLite cục bộ tại 127.0.0.1:3001 trong 15 giây.",
+                "Không thể khởi động API SQLite tại 127.0.0.1:3001 trong 20 giây. Xem data/backend-error.log.",
             ));
         }
-
         thread::sleep(Duration::from_millis(150));
     }
 }
 
-fn start_local_api(app: &tauri::AppHandle) -> Result<Child, Box<dyn std::error::Error>> {
+fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std::error::Error>> {
     update_startup_status(app, 8, "Đang xác định thư mục dữ liệu...");
     let resource_dir = app.path().resource_dir()?;
     let executable_dir = std::env::current_exe()?
@@ -148,6 +158,19 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Child, Box<dyn std::error::
 
     update_startup_status(app, 20, "Đang kiểm tra thư mục lưu trữ...");
 
+    // Reuse only this application's API; never spawn a duplicate process on port 3001.
+    if local_api_health_check()? {
+        update_startup_status(app, 78, "Dịch vụ dữ liệu đang chạy. Đang kết nối...");
+        return Ok(None);
+    }
+    let address: SocketAddr = "127.0.0.1:3001".parse().expect("valid loopback address");
+    if TcpStream::connect_timeout(&address, Duration::from_millis(200)).is_ok() {
+        return Err(io::Error::new(
+            io::ErrorKind::AddrInUse,
+            "Cổng 3001 đang được một dịch vụ khác sử dụng, không phải backend của ứng dụng. Hãy đóng dịch vụ đang chiếm cổng rồi mở lại ứng dụng.",
+        ).into());
+    }
+
     if !server_script.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
@@ -159,6 +182,11 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Child, Box<dyn std::error::
     fs::create_dir_all(&data_dir)?;
     update_startup_status(app, 32, "Đang kiểm tra cơ sở dữ liệu SQLite...");
     let database_path = data_dir.join("app.db");
+    let seed_database_path = if cfg!(debug_assertions) {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("data").join("seed-app.db")
+    } else {
+        resource_dir.join("data").join("app.db")
+    };
 
     // On a fresh installation, copy the clean SQLite snapshot bundled with the app.
     // Existing local data is never overwritten.
@@ -188,6 +216,7 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Child, Box<dyn std::error::
         .env("API_HOST", "127.0.0.1")
         .env("PORT", "3001")
         .env("SQLITE_DB_PATH", &database_path)
+        .env("SQLITE_SEED_DB_PATH", &seed_database_path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(log_file));
@@ -208,7 +237,7 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Child, Box<dyn std::error::
     }
 
     update_startup_status(app, 78, "Dịch vụ dữ liệu đã sẵn sàng. Đang tải giao diện...");
-    Ok(child)
+    Ok(Some(child))
 }
 
 
@@ -347,22 +376,26 @@ pub fn run() {
                 .name("local-api-startup".into())
                 .spawn(move || {
                     match start_local_api(&app_handle) {
-                        Ok(mut child) => {
+                        Ok(child) => {
                             let state = app_handle.state::<LocalApiProcess>();
                             if state.shutting_down.load(Ordering::SeqCst) {
-                                let _ = child.kill();
-                                let _ = child.wait();
+                                if let Some(mut child) = child {
+                                    let _ = child.kill();
+                                    let _ = child.wait();
+                                }
                                 return;
                             }
                             match state.child.lock() {
                                 Ok(mut slot) => {
-                                    *slot = Some(child);
+                                    *slot = child;
                                     drop(slot);
                                     mark_backend_ready(&app_handle);
                                 }
                                 Err(_) => {
-                                    let _ = child.kill();
-                                    let _ = child.wait();
+                                    if let Some(mut child) = child {
+                                        let _ = child.kill();
+                                        let _ = child.wait();
+                                    }
                                 }
                             }
                         }
