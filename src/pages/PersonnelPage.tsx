@@ -31,6 +31,7 @@ import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { INDIVIDUAL_SUBJECT_CODES, MILITARY_RANKS } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus, SubjectType } from '../types/emulation';
+import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 
 function formatDateVN(iso: string): string {
   if (!iso || !iso.includes('-')) return iso || '';
@@ -336,7 +337,8 @@ export function PersonnelPage() {
         .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
       const duplicateKey = (subject: Pick<SubjectRecord, 'type' | 'subjectCode' | 'name' | 'rank' | 'position' | 'collectiveLead' | 'group'>) =>
         [subject.type, subject.subjectCode, subject.name, subject.rank,
-          subject.type === 'Cá nhân' ? subject.position : subject.collectiveLead, subject.group]
+          subject.type === 'Cá nhân' ? subject.position : subject.collectiveLead,
+          normalizeOrgUnitLookupName(subject.group)]
           .map(normalizeDuplicateField).join('|');
       const existingKeys = new Set(subjects.map(duplicateKey));
       const importedKeys = new Set<string>();
@@ -362,10 +364,19 @@ export function PersonnelPage() {
         if (!name) rowErrors.push('Thiếu Họ và tên');
         if (!subjectCode || (type === 'Cá nhân' && !['SQ','QNCN','HSQ-BS'].includes(subjectCode)) || (type === 'Tập thể' && subjectCode !== 'TT')) rowErrors.push('Đối tượng không đúng danh mục');
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
+        let resolvedGroup = group;
         if (!group) {
           rowErrors.push('Thiếu thông tin đơn vị');
-        } else if (!orgUnits.includes(group)) {
-          rowErrors.push(`Không tồn tại đơn vị trong hệ thống: “${group}”`);
+        } else {
+          const normalizedGroup = normalizeOrgUnitLookupName(group);
+          const matchingUnits = orgUnits.filter((unit) => normalizeOrgUnitLookupName(unit) === normalizedGroup);
+          if (matchingUnits.length === 1) {
+            resolvedGroup = matchingUnits[0];
+          } else if (matchingUnits.length > 1) {
+            rowErrors.push(`Tên đơn vị “${group}” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ tên đơn vị.`);
+          } else {
+            rowErrors.push(`Không tồn tại đơn vị trong hệ thống: “${group}”`);
+          }
         }
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
         const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
@@ -373,7 +384,7 @@ export function PersonnelPage() {
           rank: type === 'Cá nhân' ? level : '', orgLevel: '',
           position: type === 'Cá nhân' ? posOrLead || '—' : '—',
           collectiveLead: type === 'Tập thể' ? posOrLead : '',
-          group, joined: '', status, note,
+          group: resolvedGroup, joined: '', status, note,
         };
         if (!rowErrors.length) {
           const key = duplicateKey(candidate);
