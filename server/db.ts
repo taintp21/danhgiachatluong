@@ -67,19 +67,30 @@ function isHealthySqliteDatabase(filePath: string): boolean {
   }
 }
 
-function removeDatabaseFiles(filePath: string): void {
-  for (const suffix of ['', '-wal', '-shm']) {
-    fs.rmSync(`${filePath}${suffix}`, { force: true });
+function quarantineCorruptDatabase(filePath: string): string | null {
+  if (!fs.existsSync(filePath)) return null;
+
+  const suffix = `.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  const backupPath = `${filePath}${suffix}`;
+  for (const fileSuffix of ['', '-wal', '-shm']) {
+    const source = `${filePath}${fileSuffix}`;
+    if (!fs.existsSync(source)) continue;
+    fs.renameSync(source, `${backupPath}${fileSuffix}`);
   }
+  return backupPath;
 }
 
 if (!isHealthySqliteDatabase(DB_PATH)) {
-  if (fs.existsSync(DB_PATH)) {
-    console.warn(`[SQLite] Database is corrupt; recreating it: ${DB_PATH}`);
+  const quarantinedPath = quarantineCorruptDatabase(DB_PATH);
+  if (quarantinedPath) {
+    console.error(`[SQLite] Database failed integrity check and was preserved for diagnosis: ${quarantinedPath}`);
   }
-  removeDatabaseFiles(DB_PATH);
+
   if (isHealthySqliteDatabase(SEED_DB_PATH)) {
     fs.copyFileSync(SEED_DB_PATH, DB_PATH);
+    console.warn(`[SQLite] Created a fresh database from the bundled seed: ${DB_PATH}`);
+  } else {
+    console.warn(`[SQLite] No valid seed database found at ${SEED_DB_PATH}; initializing an empty database.`);
   }
 }
 export const db = new DatabaseSync(DB_PATH);
