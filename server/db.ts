@@ -1312,7 +1312,7 @@ export function saveLoginSettingsDb(background: string): void {
  * Những bản ghi đã được người dùng lưu trong tháng luôn được giữ nguyên.
  */
 export function autoSaveUnscoredSubjectsForMonth(period: string): number {
-  if (!/^\\d{4}-\\d{2}$/.test(period)) throw new Error('Kỳ chấm điểm không hợp lệ.');
+  if (!/^\d{4}-\d{2}$/.test(period)) throw new Error('Kỳ chấm điểm không hợp lệ.');
   const markerKey = `monthly_auto_save:${period}`;
   if (readAppSettingValue<boolean>(markerKey)) return 0;
 
@@ -1325,12 +1325,21 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
     const allSubCriteria = db.prepare(
       "SELECT code, parent_code, max_score, active FROM criteria WHERE cat = 'Tiêu chí phụ'",
     ).all() as Array<{ code: string; parent_code: string | null; max_score: number; active: number }>;
-    const selectedCriteria = mainCriteria.flatMap((main) => {
-      const definedChildren = allSubCriteria.filter((item) => item.parent_code === main.code);
-      return definedChildren.length
-        ? definedChildren.filter((item) => item.active === 1)
-        : [{ code: main.code, max_score: main.max_score }];
-    });
+    const knownMainCodes = new Set(
+      (db.prepare("SELECT code FROM criteria WHERE cat = 'Tiêu chí chính'").all() as Array<{ code: string }>)
+        .map((item) => item.code),
+    );
+    const selectedCriteria = [
+      ...mainCriteria.flatMap((main) => {
+        const definedChildren = allSubCriteria.filter((item) => item.parent_code === main.code);
+        return definedChildren.length
+          ? definedChildren.filter((item) => item.active === 1)
+          : [{ code: main.code, max_score: main.max_score }];
+      }),
+      ...allSubCriteria.filter(
+        (item) => item.active === 1 && (!item.parent_code || !knownMainCodes.has(item.parent_code)),
+      ),
+    ];
     const criteriaBreakdown = Object.fromEntries(
       selectedCriteria.map((item) => [item.code, item.max_score]),
     );
