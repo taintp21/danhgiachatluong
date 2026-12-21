@@ -476,7 +476,7 @@ export function sanitizeUser(user: SystemUser): SystemUser {
 }
 
 export function readOrgUnitHierarchy(): Array<{ name: string; parentName: string | null }> {
-  return db.prepare('SELECT name, parent_name FROM org_units ORDER BY sort_order ASC, name ASC').all() as Array<{ name: string; parentName: string | null }>;
+  return (db.prepare('SELECT name, parent_name AS parentName FROM org_units ORDER BY sort_order ASC, name ASC').all() as Array<{ name: string; parentName: string | null }>);
 }
 
 export function readOrgUnits(): string[] {
