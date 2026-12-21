@@ -5,7 +5,8 @@ import {
   ChevronDown,
   ChevronRight,
   CornerDownRight,
-  Minus,
+  FolderMinus,
+  FolderPlus,
   Pencil,
   Plus,
   ShieldAlert,
@@ -280,8 +281,8 @@ export function SettingsPage() {
                           <td className="px-4 py-3.5">
                             <span className="inline-flex items-center font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
                               {hasChildren ? (
-                                <button type="button" onClick={() => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; })} aria-label={isCollapsed ? `Mở rộng ${unit}` : `Thu gọn ${unit}`} title={isCollapsed ? 'Mở rộng đơn vị con' : 'Thu gọn đơn vị con'} className="inline-flex items-center justify-center w-6 h-6 mr-1 rounded hover:bg-surface-container-high text-on-surface-variant">
-                                  {isCollapsed ? <Plus className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+                                <button type="button" onClick={() => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; })} aria-label={isCollapsed ? `Mở rộng ${unit}` : `Thu gọn ${unit}`} title={isCollapsed ? 'Mở rộng đơn vị con' : 'Thu gọn đơn vị con'} className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-md hover:bg-surface-container-high text-on-surface-variant transition-colors">
+                                  {isCollapsed ? <FolderPlus className="w-5 h-5" /> : <FolderMinus className="w-5 h-5" />}
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
                               {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit}
