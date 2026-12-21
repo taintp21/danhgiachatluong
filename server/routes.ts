@@ -156,7 +156,7 @@ export function createApiRouter(): Router {
   // Public liveness probe: expose no database, queue, path or configuration details.
   router.get('/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ ok: true });
+    res.json({ ok: true, service: 'emulation-backend' });
   });
 
   router.get('/public/org-units', (_req, res) => {
