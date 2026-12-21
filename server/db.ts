@@ -475,6 +475,10 @@ export function sanitizeUser(user: SystemUser): SystemUser {
   return rest;
 }
 
+export function readOrgUnitHierarchy(): Array<{ name: string; parentName: string | null }> {
+  return db.prepare('SELECT name, parent_name FROM org_units ORDER BY sort_order ASC, name ASC').all() as Array<{ name: string; parentName: string | null }>;
+}
+
 export function readOrgUnits(): string[] {
   const rows = db
     .prepare('SELECT name FROM org_units ORDER BY sort_order ASC, name ASC')
