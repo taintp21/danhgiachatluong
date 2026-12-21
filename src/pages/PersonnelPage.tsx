@@ -491,19 +491,18 @@ export function PersonnelPage() {
             entries.push(unit);
             hierarchyByName.set(key, entries);
           });
-          const getUnitPath = (unitName: string): string[] => {
+          const getUnitPath = (unit: { name: string; parentName: string | null }): string[] => {
             const path: string[] = [];
             const seen = new Set<string>();
-            let currentName: string | null = unitName;
-            while (currentName) {
-              const key = normalizeOrgUnitLookupName(currentName);
+            let current: { name: string; parentName: string | null } | undefined = unit;
+            while (current) {
+              const key = normalizeOrgUnitLookupName(current.name);
               if (seen.has(key)) break;
               seen.add(key);
-              path.unshift(currentName);
-              const currentEntries = hierarchyByName.get(key) ?? [];
-              const current = currentEntries.find((entry) => entry.name === currentName) ?? currentEntries[0];
-              if (!current?.parentName) break;
-              currentName = current.parentName;
+              path.unshift(current.name);
+              if (!current.parentName) break;
+              const parentEntries = hierarchyByName.get(normalizeOrgUnitLookupName(current.parentName)) ?? [];
+              current = parentEntries.find((entry) => entry.name === current?.parentName) ?? parentEntries[0];
             }
             return path;
           };
@@ -511,17 +510,17 @@ export function PersonnelPage() {
           const leafCandidates = hierarchySource.filter((unit) => normalizeOrgUnitLookupName(unit.name) === leafKey);
           const matchingUnits = leafCandidates.filter((unit) => {
             if (normalizedParts.length === 1) return true;
-            const candidatePath = getUnitPath(unit.name).map(normalizeOrgUnitLookupName);
+            const candidatePath = getUnitPath(unit).map(normalizeOrgUnitLookupName);
             return candidatePath.length === normalizedParts.length
               && candidatePath.every((part, index) => part === normalizedParts[index]);
           });
           if (matchingUnits.length === 1) {
             resolvedGroup = matchingUnits[0].name;
-            unitDisplay = getUnitPath(resolvedGroup).join(' / ');
+            unitDisplay = getUnitPath(matchingUnits[0]).join(' / ');
           } else if (matchingUnits.length > 1) {
             rowErrors.push(`Đường dẫn đơn vị “${group}” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.`);
           } else if (leafCandidates.length > 0 && normalizedParts.length > 1) {
-            const availablePaths = leafCandidates.map((unit) => getUnitPath(unit.name).join(' / '));
+            const availablePaths = leafCandidates.map((unit) => getUnitPath(unit).join(' / '));
             rowErrors.push(`Đường dẫn “${group}” không khớp cây đơn vị. Đường dẫn hiện có: ${availablePaths.join('; ')}.`);
           } else {
             rowErrors.push(`Không tồn tại đơn vị trong hệ thống: “${group}”`);
