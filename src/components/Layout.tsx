@@ -5,6 +5,7 @@ import {
   Award,
   Bell,
   CheckCircle2,
+  ChevronRight,
   FileEdit,
   IdCard,
   LayoutDashboard,
@@ -470,6 +471,7 @@ export function Layout({
 
                   return (
                     <React.Fragment key={`${segment}-${idx}`}>
+                      {idx > 0 && <ChevronRight className="w-4 h-4 text-outline shrink-0" />}
                       {canNavigate ? (
                         <button
                           type="button"
