@@ -411,7 +411,7 @@ interface AppDataContextValue {
     avatarUrl?: string;
   }) => { ok: boolean; error?: string };
 
-  addOrgUnit: (name: string) => { ok: boolean; error?: string };
+  addOrgUnit: (name: string, parentName: string | null = null) => { ok: boolean; error?: string };
   updateOrgUnit: (prevName: string, nextName: string) => { ok: boolean; error?: string };
   deleteOrgUnit: (name: string) => { ok: boolean; error?: string };
 
@@ -2419,7 +2419,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         detail: 'Đồng bộ với danh mục tài khoản và bộ lọc đơn vị',
       });
       if (canSyncApi()) {
-        apiCreateOrgUnit(cleanName, sysLog).catch(() => {});
+        apiCreateOrgUnit(cleanName, sysLog, parentName).catch(() => {});
       }
       return { ok: true };
     },
