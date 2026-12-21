@@ -385,7 +385,7 @@ interface AppDataContextValue {
     finalScore: number;
   }) => { ok: boolean; error?: string };
 
-  addSubject: (record: Omit<SubjectRecord, 'id' | 'changes'>) => Promise<{ ok: boolean; error?: string }>;
+  addSubject: (record: Omit<SubjectRecord, 'id' | 'changes'>, options?: { suppressLoading?: boolean }) => Promise<{ ok: boolean; error?: string }>;
   updateSubject: (id: string, record: Partial<SubjectRecord>) => void;
   transferSubject: (id: string, dateVN: string, dest: string, reason: string) => void;
   archiveSubject: (id: string) => void;
@@ -1671,7 +1671,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addSubject = useCallback(
-    async (record: Omit<SubjectRecord, 'id' | 'changes'>) => {
+    async (record: Omit<SubjectRecord, 'id' | 'changes'>, options?: { suppressLoading?: boolean }) => {
       const incomingDisplayCode = (record.militaryCode ?? '').trim();
       if (incomingDisplayCode && subjects.some((s) =>
         (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
@@ -1694,7 +1694,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         ...formattedRecord,
         changes: [`${formattedRecord.joined}: Thêm mới đối tượng (${formattedRecord.type}) vào ${formattedRecord.group}`],
       };
-      triggerCrudLoading('Đang lưu đối tượng...');
+      if (!options?.suppressLoading) triggerCrudLoading('Đang lưu đối tượng...');
       try {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
