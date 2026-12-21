@@ -139,7 +139,7 @@ export function SystemLogPage() {
             htmlFor="syslog-category"
             className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
           >
-            Phân hệ
+            Danh mục
           </label>
           <select
             id="syslog-category"
@@ -150,7 +150,7 @@ export function SystemLogPage() {
             }}
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
-            <option value="all">Tất cả phân hệ</option>
+            <option value="all">Tất cả danh mục</option>
             {CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -195,7 +195,7 @@ export function SystemLogPage() {
                   Thời gian
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Phân hệ
+                  Danh mục
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
                   Thao tác
