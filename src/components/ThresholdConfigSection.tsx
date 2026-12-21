@@ -420,9 +420,9 @@ export function ThresholdConfigSection({
                                     aria-label="Mã màu HEX"
                                     maxLength={7}
                                     spellCheck={false}
+                                    style={{ color: /^#[0-9a-fA-F]{6}$/.test(editColorHex) ? editColorHex : undefined }}
                                     className="w-28 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                                   />
-                                  <span className="w-7 h-7 rounded-md border border-outline-variant shrink-0" style={{ backgroundColor: editColorHex }} aria-label="Xem trước màu" />
                                 </div>
                                 <span className="font-body text-[10.5px] text-on-surface-variant">Nhập mã HEX gồm 6 ký tự, ví dụ #FF5733.</span>
                               </div>
