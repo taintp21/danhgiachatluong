@@ -119,7 +119,7 @@ export function PersonnelPage() {
   const [importProgress, setImportProgress] = useState<{ current: number; total: number; imported: number; failed: number } | null>(null);
   const [pendingImport, setPendingImport] = useState<Array<Omit<SubjectRecord, 'id' | 'changes'>>>([]);
   const [importFileName, setImportFileName] = useState('');
-  const [importRows, setImportRows] = useState<Array<{ rowNumber: number; cells: string[]; errors: string[] }>>([]);
+  const [importRows, setImportRows] = useState<Array<{ rowNumber: number; cells: string[]; errors: string[]; unitDisplay?: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -470,15 +470,56 @@ export function PersonnelPage() {
         if (!subjectCode || (type === 'Cá nhân' && !['SQ','QNCN','HSQ-BS'].includes(subjectCode)) || (type === 'Tập thể' && subjectCode !== 'TT')) rowErrors.push('Đối tượng không đúng danh mục');
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         let resolvedGroup = group;
+        let unitDisplay = group;
         if (!group) {
           rowErrors.push('Thiếu thông tin đơn vị');
         } else {
-          const normalizedGroup = normalizeOrgUnitLookupName(group);
-          const matchingUnits = orgUnits.filter((unit) => normalizeOrgUnitLookupName(unit) === normalizedGroup);
+          // Chấp nhận đường dẫn cha/con như "Tiểu đoàn 93 / Đại đội 1".
+          // Chuẩn hóa dấu phân cách và tên để không phụ thuộc khoảng trắng, dấu câu hay kiểu chữ.
+          const pathParts = group.split(/\\s*(?:\\/|>|›|→|\\\\)\\s*/).map((part) => part.trim()).filter(Boolean);
+          const normalizedParts = pathParts.map(normalizeOrgUnitLookupName);
+          const hierarchyByName = new Map<string, { name: string; parentName: string | null }[]>();
+          const hierarchySource = unitHierarchy.length
+            ? unitHierarchy
+            : orgUnits.map((name) => ({ name, parentName: null as string | null }));
+          hierarchySource.forEach((unit) => {
+            const key = normalizeOrgUnitLookupName(unit.name);
+            const entries = hierarchyByName.get(key) ?? [];
+            entries.push(unit);
+            hierarchyByName.set(key, entries);
+          });
+          const getUnitPath = (unitName: string): string[] => {
+            const path: string[] = [];
+            const seen = new Set<string>();
+            let currentName: string | null = unitName;
+            while (currentName) {
+              const key = normalizeOrgUnitLookupName(currentName);
+              if (seen.has(key)) break;
+              seen.add(key);
+              path.unshift(currentName);
+              const currentEntries = hierarchyByName.get(key) ?? [];
+              const current = currentEntries.find((entry) => entry.name === currentName) ?? currentEntries[0];
+              if (!current?.parentName) break;
+              currentName = current.parentName;
+            }
+            return path;
+          };
+          const leafKey = normalizedParts[normalizedParts.length - 1] ?? '';
+          const leafCandidates = hierarchySource.filter((unit) => normalizeOrgUnitLookupName(unit.name) === leafKey);
+          const matchingUnits = leafCandidates.filter((unit) => {
+            if (normalizedParts.length === 1) return true;
+            const candidatePath = getUnitPath(unit.name).map(normalizeOrgUnitLookupName);
+            return candidatePath.length === normalizedParts.length
+              && candidatePath.every((part, index) => part === normalizedParts[index]);
+          });
           if (matchingUnits.length === 1) {
-            resolvedGroup = matchingUnits[0];
+            resolvedGroup = matchingUnits[0].name;
+            unitDisplay = getUnitPath(resolvedGroup).join(' / ');
           } else if (matchingUnits.length > 1) {
-            rowErrors.push(`Tên đơn vị “${group}” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ tên đơn vị.`);
+            rowErrors.push(`Đường dẫn đơn vị “${group}” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.`);
+          } else if (leafCandidates.length > 0 && normalizedParts.length > 1) {
+            const availablePaths = leafCandidates.map((unit) => getUnitPath(unit.name).join(' / '));
+            rowErrors.push(`Đường dẫn “${group}” không khớp cây đơn vị. Đường dẫn hiện có: ${availablePaths.join('; ')}.`);
           } else {
             rowErrors.push(`Không tồn tại đơn vị trong hệ thống: “${group}”`);
           }
@@ -501,7 +542,7 @@ export function PersonnelPage() {
             importedKeys.add(key);
           }
         }
-        rows.push({ rowNumber, cells, errors: rowErrors });
+        rows.push({ rowNumber, cells, errors: rowErrors, unitDisplay });
         if (rowErrors.length) return;
         preview.push(candidate);
       });
@@ -1307,7 +1348,7 @@ export function PersonnelPage() {
                   {importRows.map((row) => (
                     <tr key={row.rowNumber} className={row.errors.length ? 'bg-error/5' : ''}>
                       <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
-                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{cell || '—'}</td>)}
+                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{index === 5 ? (row.unitDisplay || cell || '—') : (cell || '—')}</td>)}
                       <td className="px-3 py-2 min-w-[220px]">
                         {row.errors.length ? (
                           <ul className="space-y-1 text-error">
@@ -1351,7 +1392,7 @@ export function PersonnelPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Đơn vị trực thuộc phải trùng tên một đơn vị đang có trong hệ thống.</p>
+            <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Có thể nhập tên đơn vị hoặc đường dẫn đầy đủ từ đơn vị cha đến đơn vị con, ví dụ: Tiểu đoàn 93 / Đại đội 1. Hệ thống sẽ kiểm tra đúng quan hệ cha–con và hiển thị đường dẫn trong bảng xem trước.</p>
           </div>
         )}
       </Modal>
