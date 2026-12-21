@@ -43,7 +43,8 @@ function runMonthlyScoreFinalization(): void {
 async function startServer(): Promise<void> {
   await initDatabase();
   runMonthlyScoreFinalization();
-  setInterval(runMonthlyScoreFinalization, 30_000);
+  // Kiểm tra lại mỗi ngày; lần kiểm tra ngay khi khởi động vẫn được giữ để tự bù nếu cần.
+  setInterval(runMonthlyScoreFinalization, 24 * 60 * 60 * 1000);
 
 const app = express();
 
