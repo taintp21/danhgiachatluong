@@ -83,6 +83,7 @@ export function PersonnelPage() {
   const [draftStatusFilter, setDraftStatusFilter] = useState('all');
   const [importHelpOpen, setImportHelpOpen] = useState(false);
   const [importLoading, setImportLoading] = useState<'reading' | 'saving' | null>(null);
+  const [importProgress, setImportProgress] = useState<{ current: number; total: number; imported: number; failed: number } | null>(null);
   const [pendingImport, setPendingImport] = useState<Array<Omit<SubjectRecord, 'id' | 'changes'>>>([]);
   const [importFileName, setImportFileName] = useState('');
   const [importRows, setImportRows] = useState<Array<{ rowNumber: number; cells: string[]; errors: string[] }>>([]);
@@ -422,14 +423,17 @@ export function PersonnelPage() {
   };
 
   const confirmImportExcel = async () => {
+    const total = pendingImport.length;
     setImportLoading('saving');
+    setImportProgress({ current: 0, total, imported: 0, failed: 0 });
     let imported = 0;
     let failed = 0;
     try {
-      for (const subject of pendingImport) {
-        const res = await addSubject(subject);
+      for (let index = 0; index < total; index += 1) {
+        const res = await addSubject(pendingImport[index]);
         if (res.ok) imported += 1;
         else failed += 1;
+        setImportProgress({ current: index + 1, total, imported, failed });
       }
       const summary = imported
         ? 'Đã nhập ' + imported + ' đối tượng từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
@@ -441,6 +445,7 @@ export function PersonnelPage() {
       setImportHelpOpen(false);
     } finally {
       setImportLoading(null);
+      setImportProgress(null);
     }
   };
 
@@ -1142,11 +1147,31 @@ export function PersonnelPage() {
           </>
         }
       >
-        {importLoading ? (
+        {importLoading === 'saving' && importProgress ? (
+          <div className="min-h-64 flex flex-col items-center justify-center gap-5 px-4 text-center" role="status" aria-live="polite">
+            <div className="w-full max-w-md space-y-3">
+              <div className="flex items-end justify-between gap-3">
+                <div className="text-left space-y-1">
+                  <p className="text-[14px] font-semibold text-on-surface">Đang nhập dữ liệu vào hệ thống…</p>
+                  <p className="text-[12.5px] text-on-surface-variant">Đang xử lý từng bản ghi, vui lòng không đóng cửa sổ.</p>
+                </div>
+                <span className="shrink-0 font-mono text-[20px] font-bold tabular-nums text-primary">{importProgress.current}/{importProgress.total}</span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container-high" role="progressbar" aria-valuemin={0} aria-valuemax={importProgress.total} aria-valuenow={importProgress.current}>
+                <div className="h-full rounded-full bg-primary transition-[width] duration-150 ease-out" style={{ width: `${importProgress.total ? (importProgress.current / importProgress.total) * 100 : 0}%` }} />
+              </div>
+              <div className="flex items-center justify-between gap-3 text-[12px]">
+                <span className="text-success">Thành công: {importProgress.imported}</span>
+                <span className="text-error">Thất bại: {importProgress.failed}</span>
+                <span className="text-on-surface-variant tabular-nums">{importProgress.total ? Math.round((importProgress.current / importProgress.total) * 100) : 0}%</span>
+              </div>
+            </div>
+          </div>
+        ) : importLoading === 'reading' ? (
           <div className="min-h-64 flex flex-col items-center justify-center gap-4 text-center" role="status" aria-live="polite">
             <LoaderCircle className="w-9 h-9 text-primary animate-spin" />
             <div className="space-y-1">
-              <p className="text-[14px] font-semibold text-on-surface">{importLoading === 'reading' ? 'Đang đọc và kiểm tra file Excel…' : 'Đang nhập dữ liệu vào hệ thống…'}</p>
+              <p className="text-[14px] font-semibold text-on-surface">Đang đọc và kiểm tra file Excel…</p>
               <p className="text-[12.5px] text-on-surface-variant">Vui lòng giữ cửa sổ này mở trong khi xử lý.</p>
             </div>
           </div>
