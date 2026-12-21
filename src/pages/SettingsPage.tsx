@@ -44,18 +44,19 @@ export function SettingsPage() {
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<string[]>([]);
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
-  const [collapsedOrgUnits, setCollapsedOrgUnits] = useState<Set<string>>(() => new Set());
+  const [collapsedOrgUnits, setCollapsedOrgUnits] = useState<Set<string> | null>(null);
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
   useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
 
   const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
   const appendChildren = (parentName: string | null, depth: number, visited: Set<string>) => { unitHierarchy.filter((item) => item.parentName === parentName).forEach((item) => { if (visited.has(item.name)) return; visited.add(item.name); orderedOrgUnits.push({ unit: item.name, depth }); appendChildren(item.name, depth + 1, visited); }); };
   appendChildren(null, 0, new Set());
+  const effectiveCollapsedOrgUnits = collapsedOrgUnits ?? new Set(unitHierarchy.filter(({ name }) => unitHierarchy.some((item) => item.parentName === name)).map(({ name }) => name));
   const visibleOrgUnits = orderedOrgUnits.filter(({ unit }) => {
     let parentName = unitHierarchy.find((item) => item.name === unit)?.parentName ?? null;
     const seen = new Set<string>();
     while (parentName && !seen.has(parentName)) {
-      if (collapsedOrgUnits.has(parentName)) return false;
+      if (effectiveCollapsedOrgUnits.has(parentName)) return false;
       seen.add(parentName);
       parentName = unitHierarchy.find((item) => item.name === parentName)?.parentName ?? null;
     }
@@ -271,7 +272,7 @@ export function SettingsPage() {
                     <AnimatePresence initial={false}>
                     {(orderedOrgUnits.length ? visibleOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
                       const hasChildren = (orgUnitChildren.get(unit) ?? 0) > 0;
-                      const isCollapsed = collapsedOrgUnits.has(unit);
+                      const isCollapsed = effectiveCollapsedOrgUnits.has(unit);
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       return (
@@ -281,10 +282,10 @@ export function SettingsPage() {
                           initial={{ opacity: 0, y: -7 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -5 }}
-                          transition={{ opacity: { duration: 0.16 }, y: { duration: 0.2, ease: [0.22, 1, 0.36, 1] }, layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
+                          transition={{ opacity: { duration: 0.1 }, y: { duration: 0.12, ease: [0.22, 1, 0.36, 1] }, layout: { duration: 0.14, ease: [0.22, 1, 0.36, 1] } }}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
-                          onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
+                          onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
                           onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
                           className={`hover:bg-surface-container-low/40 transition-colors ${hasChildren ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
                         >
