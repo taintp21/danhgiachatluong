@@ -331,6 +331,15 @@ export function PersonnelPage() {
       }
       const preview: Array<Omit<SubjectRecord, 'id' | 'changes'>> = [];
       const rows: Array<{ rowNumber: number; cells: string[]; errors: string[] }> = [];
+      // So sánh theo thông tin nhận diện nghiệp vụ, không dùng ID Excel hoặc ID DB.
+      const normalizeDuplicateField = (value: unknown) => String(value ?? '')
+        .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
+      const duplicateKey = (subject: Pick<SubjectRecord, 'type' | 'subjectCode' | 'name' | 'rank' | 'position' | 'collectiveLead' | 'group'>) =>
+        [subject.type, subject.subjectCode, subject.name, subject.rank,
+          subject.type === 'Cá nhân' ? subject.position : subject.collectiveLead, subject.group]
+          .map(normalizeDuplicateField).join('|');
+      const existingKeys = new Set(subjects.map(duplicateKey));
+      const importedKeys = new Set<string>();
       const allowedTypes = ['Cá nhân', 'Tập thể'];
       const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
       const codeMap: Record<string, string> = {
@@ -355,15 +364,26 @@ export function PersonnelPage() {
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         if (!orgUnits.includes(group)) rowErrors.push('Đơn vị trực thuộc không tồn tại trong hệ thống');
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
-        rows.push({ rowNumber, cells, errors: rowErrors });
-        if (rowErrors.length) return;
-        preview.push({
+        const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
           subjectCode, militaryCode: '', type: type!, name,
           rank: type === 'Cá nhân' ? level : '', orgLevel: '',
           position: type === 'Cá nhân' ? posOrLead || '—' : '—',
           collectiveLead: type === 'Tập thể' ? posOrLead : '',
           group, joined: '', status, note,
-        });
+        };
+        if (!rowErrors.length) {
+          const key = duplicateKey(candidate);
+          if (existingKeys.has(key)) {
+            rowErrors.push('Đối tượng đã tồn tại trong hệ thống (trùng loại đối tượng, tên, cấp bậc, chức vụ và đơn vị)');
+          } else if (importedKeys.has(key)) {
+            rowErrors.push('Bị trùng với một dòng khác trong file Excel');
+          } else {
+            importedKeys.add(key);
+          }
+        }
+        rows.push({ rowNumber, cells, errors: rowErrors });
+        if (rowErrors.length) return;
+        preview.push(candidate);
       });
       setImportFileName(file.name);
       setImportRows(rows);
