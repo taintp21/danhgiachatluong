@@ -2481,6 +2481,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       }
       triggerCrudLoading('Đang xóa đơn vị...');
       setOrgUnits((prev) => prev.filter((u) => !descendants.includes(u)));
+      setSubjects((prev) => prev.filter((subject) => !descendants.includes(subject.group)));
+      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).filter((scope) => !descendants.includes(scope))) })) );
       const sysLog = appendSystemLog({
         category: 'Hệ thống',
         action: 'Xóa đơn vị / phạm vi phụ trách',
