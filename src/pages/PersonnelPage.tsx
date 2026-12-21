@@ -362,7 +362,11 @@ export function PersonnelPage() {
         if (!name) rowErrors.push('Thiếu Họ và tên');
         if (!subjectCode || (type === 'Cá nhân' && !['SQ','QNCN','HSQ-BS'].includes(subjectCode)) || (type === 'Tập thể' && subjectCode !== 'TT')) rowErrors.push('Đối tượng không đúng danh mục');
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
-        if (!orgUnits.includes(group)) rowErrors.push('Đơn vị trực thuộc không tồn tại trong hệ thống');
+        if (!group) {
+          rowErrors.push('Thiếu thông tin đơn vị');
+        } else if (!orgUnits.includes(group)) {
+          rowErrors.push(`Không tồn tại đơn vị trong hệ thống: “${group}”`);
+        }
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
         const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
           subjectCode, militaryCode: '', type: type!, name,
@@ -1151,7 +1155,21 @@ export function PersonnelPage() {
                       <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
                       {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{cell || '—'}</td>)}
                       <td className="px-3 py-2 min-w-[220px]">
-                        {row.errors.length ? <span className="text-error">{row.errors.join('; ')}</span> : <span className="text-success">Hợp lệ</span>}
+                        {row.errors.length ? (
+                          <ul className="space-y-1 text-error">
+                            {row.errors.map((error, index) => (
+                              <li key={index} className="flex items-start gap-1.5 leading-4">
+                                <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                <span>{error}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-success">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Hợp lệ
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
