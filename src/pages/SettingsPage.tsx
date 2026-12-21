@@ -250,9 +250,9 @@ export function SettingsPage() {
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="max-h-[420px] overflow-auto">
                 <table className="w-full min-w-[540px] text-left border-collapse">
-                  <thead className="bg-surface-container-low/40 border-b border-outline-variant">
+                  <thead className="sticky top-0 z-10 bg-surface-container-low/40 border-b border-outline-variant">
                     <tr>
                       <th className="px-5 py-3 w-14 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant whitespace-nowrap">
                         TT
