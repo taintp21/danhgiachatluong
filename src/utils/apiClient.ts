@@ -367,6 +367,11 @@ export async function apiUpdateUser(
   user.version = res.version;
 }
 
+export async function apiGetOrgUnitHierarchy(): Promise<Array<{ name: string; parentName: string | null }>> {
+  const res = await apiFetch<{ ok: boolean; hierarchy: Array<{ name: string; parentName: string | null }> }>('/api/public/org-units');
+  return res.hierarchy ?? res.orgUnits?.map((name: string) => ({ name, parentName: null })) ?? [];
+}
+
 export async function apiGetOrgUnitDescendants(name: string): Promise<string[]> {
   const res = await apiFetch<{ ok: boolean; units: string[] }>(`/api/org-units/${encodeURIComponent(name)}/descendants`);
   return res.units;
