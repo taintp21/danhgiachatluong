@@ -246,7 +246,7 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         let message = if recent_details.trim().is_empty() {
             format!("{error} Nhật ký: {}", log_path.display())
         } else {
-            format!("{error}\nChi tiết backend:\n{recent_details}")
+            format!("{error}\nNhật ký: {}\nChi tiết backend:\n{recent_details}", log_path.display())
         };
         return Err(io::Error::other(message).into());
     }
