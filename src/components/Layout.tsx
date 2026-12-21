@@ -647,7 +647,7 @@ export function Layout({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
+              transition={{ duration: 0.12 }}
               onClick={() => setMobileNavOpen(false)}
               className="fixed inset-0 z-[80] bg-black/40 backdrop-blur-[1px] no-print"
             />
@@ -655,7 +655,7 @@ export function Layout({
               initial={{ x: -320, opacity: 0.96 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -320, opacity: 0.96 }}
-              transition={{ type: 'tween', duration: 0.14, ease: 'easeOut' }}
+              transition={{ type: 'tween', duration: 0.11, ease: 'easeOut' }}
               role="dialog"
               aria-modal="true"
               aria-label="Menu điều hướng"
