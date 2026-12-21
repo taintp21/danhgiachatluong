@@ -236,11 +236,11 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         let log_path = data_dir.join("backend-error.log");
         let details = fs::read_to_string(&log_path).unwrap_or_default();
         let recent_lines = details.lines().rev().take(12).collect::<Vec<_>>();
-        let recent_details = recent_lines.into_iter().rev().collect::<Vec<_>>().join("\\n");
+        let recent_details = recent_lines.into_iter().rev().collect::<Vec<_>>().join("\n");
         let message = if recent_details.trim().is_empty() {
             format!("{error} Nhật ký: {}", log_path.display())
         } else {
-            format!("{error}\\nChi tiết backend:\\n{recent_details}")
+            format!("{error}\nChi tiết backend:\n{recent_details}")
         };
         return Err(io::Error::other(message).into());
     }
