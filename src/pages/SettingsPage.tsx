@@ -32,6 +32,7 @@ export function SettingsPage() {
 
   const [isUnitsExpanded, setIsUnitsExpanded] = useState(false);
   const [newUnitName, setNewUnitName] = useState('');
+  const [newUnitParent, setNewUnitParent] = useState('');
   const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
@@ -73,13 +74,14 @@ export function SettingsPage() {
 
   const handleAddUnit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addOrgUnit(newUnitName);
+    const res = addOrgUnit(newUnitName, newUnitParent || null);
     if (!res.ok) {
       showToast(res.error || 'Không thể thêm đơn vị mới.', 'error');
       return;
     }
     showToast(`Đã thêm "${newUnitName.trim()}" vào danh mục đơn vị.`);
     setNewUnitName('');
+    setNewUnitParent('');
     setIsAddUnitModalOpen(false);
     setIsUnitsExpanded(true);
   };
@@ -182,7 +184,7 @@ export function SettingsPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => { setNewUnitName(''); setIsAddUnitModalOpen(true); }}
+                  onClick={() => { setNewUnitName(''); setNewUnitParent(''); setIsAddUnitModalOpen(true); }}
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
@@ -374,6 +376,13 @@ export function SettingsPage() {
                     required
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
+                </div>
+                <div>
+                  <label htmlFor="settings-new-unit-parent" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Đơn vị cấp trên</label>
+                  <select id="settings-new-unit-parent" value={newUnitParent} onChange={(e) => setNewUnitParent(e.target.value)} className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5">
+                    <option value="">Không có (đơn vị cấp cao nhất)</option>
+                    {orgUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                  </select>
                 </div>
                 <div className="flex justify-end gap-2">
                   <button
