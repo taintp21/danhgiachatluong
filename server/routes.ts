@@ -7,6 +7,9 @@ import {
   deleteSubjectDb,
   deleteSubjectsDb,
   getProcessedScoreRequest,
+  getLoginAttemptStatus,
+  recordFailedLogin,
+  clearFailedLogins,
   getResourceVersion,
   getScoreVersion,
   markAllNotificationsReadDb,
@@ -150,13 +153,10 @@ export function createApiRouter(): Router {
     });
   });
 
+  // Public liveness probe: expose no database, queue, path or configuration details.
   router.get('/health', (_req, res) => {
-    res.json({
-      ok: true,
-      service: 'emulation-backend',
-      database: 'sqlite',
-      writeQueue: writeQueue.stats,
-    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true });
   });
 
   router.get('/public/org-units', (_req, res) => {
@@ -208,11 +208,25 @@ export function createApiRouter(): Router {
       return;
     }
 
+    const clientAddress = req.ip || req.socket.remoteAddress || 'unknown';
+    const attemptStatus = getLoginAttemptStatus(cleanUsername, clientAddress);
+    if (attemptStatus.blocked) {
+      res.setHeader('Retry-After', String(attemptStatus.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.', code: 'LOGIN_RATE_LIMITED', retryAfterSeconds: attemptStatus.retryAfterSeconds });
+      return;
+    }
+
     const users = readUsers(true);
     const matched = users.find((u) => u.username.trim().toLowerCase() === cleanUsername);
 
     if (!matched) {
-      res.status(401).json({ ok: false, error: 'Tên đăng nhập không tồn tại trong hệ thống.' });
+      const status = recordFailedLogin(cleanUsername, clientAddress);
+      if (status.blocked) {
+        res.setHeader('Retry-After', String(status.retryAfterSeconds));
+        res.status(429).json({ ok: false, error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.', code: 'LOGIN_RATE_LIMITED', retryAfterSeconds: status.retryAfterSeconds });
+        return;
+      }
+      res.status(401).json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không chính xác.' });
       return;
     }
 
@@ -261,10 +275,17 @@ export function createApiRouter(): Router {
     }
 
     if (!matched.passwordHash || !(await verifyPassword(rawPassword, matched.passwordHash))) {
-      res.status(401).json({ ok: false, error: 'Mật khẩu không chính xác. Vui lòng thử lại.' });
+      const status = recordFailedLogin(cleanUsername, clientAddress);
+      if (status.blocked) {
+        res.setHeader('Retry-After', String(status.retryAfterSeconds));
+        res.status(429).json({ ok: false, error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.', code: 'LOGIN_RATE_LIMITED', retryAfterSeconds: status.retryAfterSeconds });
+        return;
+      }
+      res.status(401).json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không chính xác.' });
       return;
     }
 
+    clearFailedLogins(cleanUsername, clientAddress);
     const token = signToken(matched);
     const { passwordHash: _pw, ...safeUser } = matched;
 
