@@ -353,7 +353,7 @@ export function Layout({
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low"
+            className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low"
             aria-label="Đóng menu"
           >
             <X className="w-5 h-5" />
@@ -419,6 +419,16 @@ export function Layout({
         {/* Top Header */}
         <header className="h-16 sticky top-0 z-20 bg-surface-container-lowest/85 backdrop-blur-md border-b border-outline-variant px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              title="Mở menu điều hướng"
+              aria-label="Mở menu điều hướng"
+              aria-expanded={mobileNavOpen}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
+            >
+              <Menu className="w-[18px] h-[18px]" />
+            </button>
 
             <div className="min-w-0 flex items-baseline gap-2.5">
               <h1 className="font-headline text-[15px] sm:text-[17px] leading-6 tracking-tight flex items-center gap-1.5 min-w-0">
@@ -680,6 +690,35 @@ export function Layout({
           {isNavigating || isAppBooting ? <PageSkeleton route={currentRoute} /> : children}
         </motion.main>
       </div>
+
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Đóng menu điều hướng"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setMobileNavOpen(false)}
+              className="fixed inset-0 z-[80] bg-black/40 backdrop-blur-[1px] no-print"
+            />
+            <motion.aside
+              initial={{ x: -320, opacity: 0.96 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -320, opacity: 0.96 }}
+              transition={{ type: 'tween', duration: 0.22, ease: 'easeOut' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu điều hướng"
+              className="fixed inset-y-0 left-0 z-[90] w-[min(20rem,calc(100vw-2.5rem))] border-r border-outline-variant bg-surface-container-lowest shadow-2xl no-print"
+            >
+              {renderSidebarContent(false, 'mobile')}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Scroll to Top */}
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 no-print">
