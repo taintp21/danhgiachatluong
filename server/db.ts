@@ -75,9 +75,9 @@ function removeDatabaseFiles(filePath: string): void {
 
 if (!isHealthySqliteDatabase(DB_PATH)) {
   if (fs.existsSync(DB_PATH)) {
-    console.warn(`[SQLite] Database is missing or corrupt; recreating it: ${DB_PATH}`);
-    removeDatabaseFiles(DB_PATH);
+    console.warn(`[SQLite] Database is corrupt; recreating it: ${DB_PATH}`);
   }
+  removeDatabaseFiles(DB_PATH);
   if (isHealthySqliteDatabase(SEED_DB_PATH)) {
     fs.copyFileSync(SEED_DB_PATH, DB_PATH);
   }
