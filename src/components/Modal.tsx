@@ -7,6 +7,7 @@ interface ModalProps {
   title: string;
   subtitle?: string;
   maxWidthClass?: string;
+  dismissible?: boolean;
   footer?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -17,17 +18,18 @@ export function Modal({
   title,
   subtitle,
   maxWidthClass = 'max-w-lg',
+  dismissible = true,
   footer,
   children,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (dismissible && e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, onClose, dismissible]);
 
   if (!open) return null;
 
@@ -38,7 +40,7 @@ export function Modal({
       aria-modal="true"
       aria-labelledby="modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (dismissible && e.target === e.currentTarget) onClose();
       }}
     >
       <div
@@ -55,14 +57,14 @@ export function Modal({
               </p>
             )}
           </div>
-          <button
+          {dismissible && <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
             className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
-          </button>
+          </button>}
         </header>
 
         <div className="p-5 sm:p-6 overflow-y-auto flex-1">{children}</div>
