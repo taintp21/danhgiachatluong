@@ -1035,7 +1035,9 @@ export function PersonnelPage() {
             <button type="button" onClick={() => setBulkDeleteOpen(false)} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors">Hủy</button>
             <button
               type="button"
-              onClick={async () => {
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }}
+              onClick={async (e) => {
+                if (e.detail === 0) return;
                 const ids = [...selectedSubjectIds];
                 const result = await deleteSubjects(ids);
                 if (result.ok) {
@@ -1081,8 +1083,9 @@ export function PersonnelPage() {
             <button type="button" onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors">Hủy</button>
             <button
               type="button"
-              onClick={async () => {
-                if (!deleteTarget) return;
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }}
+              onClick={async (e) => {
+                if (e.detail === 0 || !deleteTarget) return;
                 const target = deleteTarget;
                 const result = await deleteSubject(target.id);
                 if (result.ok) {
