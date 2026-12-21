@@ -15,7 +15,7 @@ import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
 import { BackgroundSettings } from '../components/BackgroundSettings';
 import { useAppData } from '../context/AppDataContext';
 import { userHasScope } from '../utils/scopeUtils';
-import { apiGetOrgUnitDescendants } from '../utils/apiClient';
+import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
 export function SettingsPage() {
   const {
@@ -39,7 +39,13 @@ export function SettingsPage() {
   const [editingDraft, setEditingDraft] = useState('');
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<string[]>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
+  useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits.length]);
+
+  const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
+  const appendChildren = (parentName: string | null, depth: number, visited: Set<string>) => { unitHierarchy.filter((item) => item.parentName === parentName).forEach((item) => { if (visited.has(item.name)) return; visited.add(item.name); orderedOrgUnits.push({ unit: item.name, depth }); appendChildren(item.name, depth + 1, visited); }); };
+  appendChildren(null, 0, new Set());
 
   if (!isAdmin) {
     return (
@@ -223,7 +229,7 @@ export function SettingsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {orgUnits.map((unit, idx) => {
+                    {(orderedOrgUnits.length ? orderedOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       const isEditing = editingUnit === unit;
@@ -253,8 +259,8 @@ export function SettingsPage() {
                                 className="w-full max-w-sm rounded-lg border border-primary bg-surface-container-lowest font-body text-[13.5px] text-on-surface py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20"
                               />
                             ) : (
-                              <span className="font-body text-[13.5px] font-medium text-on-surface">
-                                {unit}
+                              <span className="font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
+                                {depth > 0 ? '└ ' : ''}{unit}
                               </span>
                             )}
                           </td>
