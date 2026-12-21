@@ -9,6 +9,7 @@ import {
   FileEdit,
   IdCard,
   LayoutDashboard,
+  House,
   ListChecks,
   Loader2,
   LogOut,
@@ -400,26 +401,10 @@ export function Layout({
             <div className="min-w-0 flex items-baseline gap-2.5">
               <h1 className="font-headline text-[15px] sm:text-[17px] leading-6 tracking-tight flex items-center gap-1.5 min-w-0">
                 {(() => {
-                  // These routes are the first-level pages opened from the dashboard.
-                  // Use route identity rather than previousRoute: navigation history can
-                  // be cleared or changed independently of the page's navigation depth.
-                  const firstLevelRoutes: RouteId[] = [
-                    'personnel',
-                    'scoring',
-                    'classification',
-                    'criteria',
-                    'users',
-                    'system-log',
-                    'settings',
-                    'profile',
-                  ];
-                  const isDirectDashboardPage = firstLevelRoutes.includes(currentRoute);
-
                   return (
                     <>
                       {currentRoute !== 'dashboard' &&
-                        currentRoute !== 'login' &&
-                        !isDirectDashboardPage && (
+                        currentRoute !== 'login' && (
                           <button
                             type="button"
                             onClick={() => goBack('dashboard')}
@@ -676,7 +661,7 @@ export function Layout({
           aria-label="Về trang chủ"
           className="fixed bottom-4 left-4 z-40 inline-flex items-center justify-center w-11 h-11 rounded-xl border border-outline-variant bg-surface-container-lowest/95 backdrop-blur-md text-on-surface-variant hover:text-primary hover:border-primary/40 shadow-lg transition-colors no-print"
         >
-          <LayoutDashboard className="w-5 h-5" />
+          <House className="w-5 h-5" />
         </button>
       )}
 
