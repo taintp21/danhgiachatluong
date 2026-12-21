@@ -400,6 +400,7 @@ export function ThresholdConfigSection({
                                 placeholder="Tên mức xếp loại *"
                                 aria-label="Tên mức xếp loại"
                                 autoFocus
+                                style={{ color: /^#[0-9a-fA-F]{6}$/.test(editColorHex) ? editColorHex : undefined }}
                                 className="flex-1 min-w-[160px] rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[13px] py-1.5 px-3 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                               />
                               <div className="flex flex-col gap-1.5 min-w-[230px]">
@@ -424,7 +425,6 @@ export function ThresholdConfigSection({
                                     className="w-28 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                                   />
                                 </div>
-                                <span className="font-body text-[10.5px] text-on-surface-variant">Nhập mã HEX gồm 6 ký tự, ví dụ #FF5733.</span>
                               </div>
 
                             </div>
