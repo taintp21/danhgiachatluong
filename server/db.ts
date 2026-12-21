@@ -401,7 +401,6 @@ export async function initDatabase(): Promise<void> {
   // Không phụ thuộc việc đã có tài khoản admin hay chưa:
   // DB triển khai mới/DB nâng cấp bị thiếu tiêu chí đều được bổ sung bộ tiêu chí chuẩn.
   seedMissingDefaultCriteria();
-  await warnIfDefaultAdminPassword();
 }
 
 /** Bổ sung tiêu chí chuẩn còn thiếu mà không ghi đè các tiêu chí đã được quản trị viên tùy chỉnh. */
@@ -450,19 +449,6 @@ async function ensureInitialAdminAccount(): Promise<void> {
     db.prepare('UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?')
       .run(passwordHash, row.id);
     db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(row.id);
-    console.warn("[CẢNH BÁO] Đã đặt lại mật khẩu tài khoản admin về 'admin' khi chuyển sang Argon2id.");
-  }
-}
-
-/** DB tạo từ bản cũ có thể còn tài khoản admin/admin: nhắc đổi mật khẩu. */
-async function warnIfDefaultAdminPassword(): Promise<void> {
-  const row = db
-    .prepare("SELECT password_hash FROM users WHERE lower(username) = 'admin'")
-    .get() as { password_hash: string } | undefined;
-  if (row && await verifyPassword('admin', row.password_hash)) {
-    console.warn(
-      "[CẢNH BÁO] Tài khoản 'admin' đang dùng mật khẩu mặc định 'admin'. Hãy đăng nhập và đổi mật khẩu ngay.",
-    );
   }
 }
 
@@ -479,7 +465,6 @@ export async function seedInitialData(): Promise<void> {
     notifications: INITIAL_NOTIFICATIONS,
     systemLogs: INITIAL_SYSTEM_LOGS,
   });
-  console.warn("[CẢNH BÁO] Tài khoản ban đầu là admin/admin. Hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên.");
 }
 
 export function sanitizeUser(user: SystemUser): SystemUser {
