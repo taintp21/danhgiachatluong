@@ -98,12 +98,13 @@ fn local_api_health_check() -> io::Result<bool> {
     Ok(response.starts_with("HTTP/1.1 200") && response.contains("\"service\":\"emulation-backend\""))
 }
 
-fn wait_for_local_api(child: &mut Child) -> io::Result<()> {
+fn wait_for_local_api(child: &mut Child, log_path: &Path) -> io::Result<()> {
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
         if let Some(status) = child.try_wait()? {
             return Err(io::Error::other(format!(
-                "Dịch vụ SQLite cục bộ đã dừng khi khởi động (mã thoát: {status}). Xem data/backend-error.log để biết chi tiết."
+                "Dịch vụ SQLite cục bộ đã dừng khi khởi động (mã thoát: {status}). Nhật ký: {}",
+                log_path.display()
             )));
         }
         if local_api_health_check()? {
@@ -114,7 +115,7 @@ fn wait_for_local_api(child: &mut Child) -> io::Result<()> {
             let _ = child.wait();
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                "Không thể khởi động API SQLite tại 127.0.0.1:3001 trong 20 giây. Xem data/backend-error.log.",
+                format!("Không thể khởi động API SQLite tại 127.0.0.1:3001 trong 20 giây. Nhật ký: {}", log_path.display()),
             ));
         }
         thread::sleep(Duration::from_millis(150));
@@ -128,6 +129,23 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         .parent()
         .ok_or_else(|| io::Error::other("Không xác định được thư mục ứng dụng."))?
         .to_path_buf();
+
+    // Prefer a logs folder beside the installed executable when it is writable.
+    // Program Files is normally protected, so fall back to the per-user AppLocalData folder.
+    let preferred_log_dir = executable_dir.join("logs");
+    let log_dir = if is_writable_directory(&preferred_log_dir) {
+        preferred_log_dir
+    } else {
+        let fallback = app.path().app_local_data_dir()?.join("logs");
+        fs::create_dir_all(&fallback)?;
+        fallback
+    };
+    let log_path = log_dir.join("backend-error.log");
+    let mut log_file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)?;
+    writeln!(log_file, "\n[STARTUP] Bắt đầu khởi động backend cục bộ...")?;
 
     let (working_dir, server_script, node_executable, data_dir) = if cfg!(debug_assertions) {
         let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -145,6 +163,21 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         } else {
             let fallback = app.path().app_local_data_dir()?.join("data");
             fs::create_dir_all(&fallback)?;
+
+            // Preserve databases created by earlier builds that used com.demoo.toolkit.
+            #[cfg(windows)]
+            if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+                let previous_data = PathBuf::from(local_app_data)
+                    .join("com.demoo.toolkit")
+                    .join("data");
+                for filename in ["app.db", "app.db-wal", "app.db-shm"] {
+                    let source = previous_data.join(filename);
+                    let destination = fallback.join(filename);
+                    if !destination.exists() && source.is_file() {
+                        fs::copy(source, destination)?;
+                    }
+                }
+            }
             fallback
         };
 
@@ -167,14 +200,14 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
     if TcpStream::connect_timeout(&address, Duration::from_millis(200)).is_ok() {
         return Err(io::Error::new(
             io::ErrorKind::AddrInUse,
-            "Cổng 3001 đang được một dịch vụ khác sử dụng, không phải backend của ứng dụng. Hãy đóng dịch vụ đang chiếm cổng rồi mở lại ứng dụng.",
+            format!("Cổng 3001 đang được một dịch vụ khác sử dụng, không phải backend của ứng dụng. Hãy đóng dịch vụ đang chiếm cổng rồi mở lại ứng dụng. Nhật ký: {}", log_path.display()),
         ).into());
     }
 
     if !server_script.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
-            format!("Không tìm thấy backend: {}", server_script.display()),
+            format!("Không tìm thấy backend: {}. Nhật ký: {}", server_script.display(), log_path.display()),
         )
         .into());
     }
@@ -198,11 +231,6 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
     }
 
     update_startup_status(app, 45, "Đang chuẩn bị dịch vụ dữ liệu cục bộ...");
-
-    let log_file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(data_dir.join("backend-error.log"))?;
 
     let mut command = Command::new(&node_executable);
     command
@@ -230,17 +258,16 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
     update_startup_status(app, 58, "Đang khởi chạy Node.js và API nội bộ...");
     let mut child = command.spawn()?;
     update_startup_status(app, 68, "Đang chờ API kết nối với SQLite...");
-    if let Err(error) = wait_for_local_api(&mut child) {
+    if let Err(error) = wait_for_local_api(&mut child, &log_path) {
         let _ = child.kill();
         let _ = child.wait();
-        let log_path = data_dir.join("backend-error.log");
         let details = fs::read_to_string(&log_path).unwrap_or_default();
         let recent_lines = details.lines().rev().take(12).collect::<Vec<_>>();
         let recent_details = recent_lines.into_iter().rev().collect::<Vec<_>>().join("\n");
         let message = if recent_details.trim().is_empty() {
             format!("{error} Nhật ký: {}", log_path.display())
         } else {
-            format!("{error}\nChi tiết backend:\n{recent_details}")
+            format!("{error}\nNhật ký: {}\nChi tiết backend:\n{recent_details}", log_path.display())
         };
         return Err(io::Error::other(message).into());
     }
