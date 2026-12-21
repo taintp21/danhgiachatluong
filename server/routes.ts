@@ -18,6 +18,7 @@ import {
   readLoginSettingsDb,
   saveLoginSettingsDb,
   readOrgUnits,
+  readOrgUnitHierarchy,
   readUsers,
   renameOrgUnitDb,
   replaceAllCriteriaDb,
@@ -161,7 +162,7 @@ export function createApiRouter(): Router {
   });
 
   router.get('/public/org-units', (_req, res) => {
-    res.json({ ok: true, orgUnits: readOrgUnits() });
+    res.json({ ok: true, orgUnits: readOrgUnits(), hierarchy: readOrgUnitHierarchy() });
   });
 
   router.get('/public/login-settings', (_req, res) => {
