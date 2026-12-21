@@ -41,12 +41,27 @@ export function SettingsPage() {
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<string[]>([]);
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [collapsedOrgUnits, setCollapsedOrgUnits] = useState<Set<string>>(() => new Set());
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
   useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
 
   const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
   const appendChildren = (parentName: string | null, depth: number, visited: Set<string>) => { unitHierarchy.filter((item) => item.parentName === parentName).forEach((item) => { if (visited.has(item.name)) return; visited.add(item.name); orderedOrgUnits.push({ unit: item.name, depth }); appendChildren(item.name, depth + 1, visited); }); };
   appendChildren(null, 0, new Set());
+  const visibleOrgUnits = orderedOrgUnits.filter(({ unit }) => {
+    let parentName = unitHierarchy.find((item) => item.name === unit)?.parentName ?? null;
+    const seen = new Set<string>();
+    while (parentName && !seen.has(parentName)) {
+      if (collapsedOrgUnits.has(parentName)) return false;
+      seen.add(parentName);
+      parentName = unitHierarchy.find((item) => item.name === parentName)?.parentName ?? null;
+    }
+    return true;
+  });
+  const orgUnitChildren = new Map<string, number>();
+  unitHierarchy.forEach(({ parentName }) => {
+    if (parentName) orgUnitChildren.set(parentName, (orgUnitChildren.get(parentName) ?? 0) + 1);
+  });
 
   if (!isAdmin) {
     return (
@@ -250,7 +265,9 @@ export function SettingsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {(orderedOrgUnits.length ? orderedOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
+                    {(orderedOrgUnits.length ? visibleOrgUnits : orgUnits.map((unit) => ({ unit, depth: 0 }))).map(({ unit, depth }, idx) => {
+                      const hasChildren = (orgUnitChildren.get(unit) ?? 0) > 0;
+                      const isCollapsed = collapsedOrgUnits.has(unit);
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       return (
@@ -259,7 +276,12 @@ export function SettingsPage() {
                             {idx + 1}
                           </td>
                           <td className="px-4 py-3.5">
-                            <span className="font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
+                            <span className="inline-flex items-center font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
+                              {hasChildren ? (
+                                <button type="button" onClick={() => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; })} aria-label={isCollapsed ? `Mở rộng ${unit}` : `Thu gọn ${unit}`} title={isCollapsed ? 'Mở rộng đơn vị con' : 'Thu gọn đơn vị con'} className="inline-flex items-center justify-center w-6 h-6 mr-1 rounded hover:bg-surface-container-high text-on-surface-variant">
+                                  <ChevronDown className={`w-4 h-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}`} />
+                                </button>
+                              ) : <span className="inline-block w-6 mr-1" />}
                               {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" /> : null}{unit}
                             </span>
                           </td>
