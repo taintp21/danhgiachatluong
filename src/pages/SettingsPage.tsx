@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Layout } from '../components/Layout';
+import { Modal } from '../components/Modal';
 import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
 import { BackgroundSettings } from '../components/BackgroundSettings';
 import { useAppData } from '../context/AppDataContext';
@@ -233,7 +234,6 @@ export function SettingsPage() {
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       const isEditing = editingUnit === unit;
-                      const isDeleting = confirmDeleteUnit === unit;
 
                       return (
                         <tr key={unit} className="hover:bg-surface-container-low/40 transition-colors">
@@ -287,20 +287,6 @@ export function SettingsPage() {
                                   <span>Hủy</span>
                                 </button>
                               </div>
-                            ) : isDeleting ? (
-                              <div className="text-left min-w-64 rounded-lg border border-error/30 bg-error/5 p-3 space-y-2">
-                                <p className="font-label text-[12px] font-semibold text-error">Xác nhận xóa toàn bộ nhánh</p>
-                                {loadingDeletePreview ? <p className="text-xs text-on-surface-variant">Đang tải cây đơn vị...</p> : (
-                                  <ul className="max-h-40 overflow-y-auto text-xs text-on-surface space-y-1">
-                                    {deletePreview.map((item, index) => <li key={item} style={{ paddingLeft: Math.max(0, item === unit ? 0 : 12) }}>{index === 0 ? '• ' : '└ '} {item}</li>)}
-                                  </ul>
-                                )}
-                                <p className="text-[11px] text-on-surface-variant">Các hồ sơ thuộc những đơn vị trong nhánh và phạm vi tài khoản tương ứng cũng sẽ bị gỡ.</p>
-                                <div className="flex gap-2">
-                                  <button type="button" disabled={loadingDeletePreview || deletePreview.length === 0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }} onClick={(e) => { if (e.detail === 0) return; handleDelete(unit); }} className="px-2.5 py-1 rounded-md bg-error text-on-error font-label text-[12px] font-semibold disabled:opacity-50">Xác nhận xóa</button>
-                                  <button type="button" onClick={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }} className="px-2.5 py-1 rounded-md border border-outline-variant text-on-surface-variant text-xs">Hủy</button>
-                                </div>
-                              </div>
                             ) : (
                               <div className="inline-flex items-center justify-end gap-3">
                                 <button
@@ -313,10 +299,7 @@ export function SettingsPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setEditingUnit(null);
-                                    void openDeletePreview(unit);
-                                  }}
+                                  onClick={() => { setEditingUnit(null); void openDeletePreview(unit); }}
                                   className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -420,6 +403,30 @@ export function SettingsPage() {
           </div>
         )}
       </AnimatePresence>
+
+      <Modal
+        open={confirmDeleteUnit !== null}
+        onClose={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }}
+        title="Xác nhận xóa đơn vị"
+        subtitle="Thao tác này sẽ xóa đơn vị được chọn cùng toàn bộ đơn vị cấp dưới."
+        maxWidthClass="max-w-xl"
+        dismissible={!loadingDeletePreview}
+        footer={<>
+          <button type="button" onClick={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }} className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label text-[13px]">Hủy</button>
+          <button type="button" disabled={loadingDeletePreview || deletePreview.length === 0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }} onClick={(e) => { if (e.detail === 0 || !confirmDeleteUnit) return; handleDelete(confirmDeleteUnit); }} className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-semibold disabled:opacity-50">Xác nhận xóa</button>
+        </>}
+      >
+        {loadingDeletePreview ? <p className="text-sm text-on-surface-variant">Đang tải cây đơn vị...</p> : <>
+          <p className="text-sm text-on-surface mb-3">Danh sách đơn vị sẽ bị xóa:</p>
+          <ul className="space-y-1 max-h-64 overflow-y-auto">
+            {deletePreview.map((item) => {
+              const depth = (() => { let count = 0; let current = unitHierarchy.find((entry) => entry.name === item); const seen = new Set<string>(); while (current?.parentName && !seen.has(current.name)) { seen.add(current.name); count += 1; current = unitHierarchy.find((entry) => entry.name === current?.parentName); } return count; })();
+              return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? '└ ' : '• '}{item}</li>;
+            })}
+          </ul>
+          <p className="mt-4 rounded-lg bg-error/5 border border-error/20 p-3 text-xs text-on-surface-variant">Hồ sơ thuộc các đơn vị trong nhánh và phạm vi phụ trách của tài khoản cũng sẽ được gỡ. Không thể hoàn tác thao tác này.</p>
+        </>}
+      </Modal>
 
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
       <BackgroundSettings />
