@@ -584,7 +584,7 @@ export function PersonnelPage() {
     let failed = 0;
     try {
       for (let index = 0; index < total; index += 1) {
-        const res = await addSubject(pendingImport[index]);
+        const res = await addSubject(pendingImport[index], { suppressLoading: true });
         if (res.ok) imported += 1;
         else failed += 1;
         setImportProgress({ current: index + 1, total, imported, failed });
