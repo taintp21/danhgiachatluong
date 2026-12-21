@@ -115,7 +115,7 @@ export function SettingsPage() {
   };
 
   const handleDelete = (unit: string) => {
-    const res = deleteOrgUnit(unit);
+    const res = deleteOrgUnit(unit, deletePreview.length ? deletePreview : [unit]);
     if (!res.ok) {
       showToast(res.error || 'Không thể xóa đơn vị này.', 'error');
       setConfirmDeleteUnit(null);
