@@ -2,14 +2,48 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { initDatabase } from './db';
+import { autoSaveUnscoredSubjectsForMonth, initDatabase } from './db';
 import { createApiRouter } from './routes';
 
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.LOCAL_ONLY === '1' ? '127.0.0.1' : (process.env.API_HOST || '0.0.0.0');
 
+
+function getVietnamDateParts(): Record<string, string> {
+  return Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date()).map((part) => [part.type, part.value]),
+  );
+}
+
+function runMonthlyScoreFinalization(): void {
+  const parts = getVietnamDateParts();
+  // 00:00 ngày đầu tháng là thời điểm kết thúc 24h cuối của tháng trước.
+  // Chạy trong toàn bộ ngày đầu tháng để tự bù nếu máy chủ vừa khởi động lại.
+  if (parts.day !== '01') return;
+  const year = Number(parts.year);
+  const month = Number(parts.month);
+  const previous = new Date(Date.UTC(year, month - 2, 1));
+  const period = `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`;
+  try {
+    const saved = autoSaveUnscoredSubjectsForMonth(period);
+    if (saved > 0) console.log(`[API] Automatically saved ${saved} missing scores for ${period}.`);
+  } catch (error) {
+    console.error(`[API] Monthly score finalization failed for ${period}:`, error);
+  }
+}
+
 async function startServer(): Promise<void> {
   await initDatabase();
+  runMonthlyScoreFinalization();
+  setInterval(runMonthlyScoreFinalization, 30_000);
 
 const app = express();
 
