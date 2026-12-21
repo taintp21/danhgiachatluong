@@ -367,6 +367,11 @@ export async function apiUpdateUser(
   user.version = res.version;
 }
 
+export async function apiGetOrgUnitDescendants(name: string): Promise<string[]> {
+  const res = await apiFetch<{ ok: boolean; units: string[] }>(`/api/org-units/${encodeURIComponent(name)}/descendants`);
+  return res.units;
+}
+
 export async function apiCreateOrgUnit(
   name: string,
   systemLog?: SystemLogEntry,
