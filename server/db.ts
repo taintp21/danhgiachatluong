@@ -1274,6 +1274,97 @@ export function saveLoginSettingsDb(background: string): void {
 }
 
 
+
+/**
+ * Chốt điểm cuối tháng cho các đối tượng đang hoạt động chưa có kết quả.
+ * Những bản ghi đã được người dùng lưu trong tháng luôn được giữ nguyên.
+ */
+export function autoSaveUnscoredSubjectsForMonth(period: string): number {
+  if (!/^\\d{4}-\\d{2}$/.test(period)) throw new Error('Kỳ chấm điểm không hợp lệ.');
+  const markerKey = `monthly_auto_save:${period}`;
+  if (readAppSettingValue<boolean>(markerKey)) return 0;
+
+  return runInTx(() => {
+    if (readAppSettingValue<boolean>(markerKey)) return 0;
+
+    const mainCriteria = db.prepare(
+      "SELECT code, max_score FROM criteria WHERE cat = 'Tiêu chí chính' AND active = 1",
+    ).all() as Array<{ code: string; max_score: number }>;
+    const allSubCriteria = db.prepare(
+      "SELECT code, parent_code, max_score, active FROM criteria WHERE cat = 'Tiêu chí phụ'",
+    ).all() as Array<{ code: string; parent_code: string | null; max_score: number; active: number }>;
+    const selectedCriteria = mainCriteria.flatMap((main) => {
+      const definedChildren = allSubCriteria.filter((item) => item.parent_code === main.code);
+      return definedChildren.length
+        ? definedChildren.filter((item) => item.active === 1)
+        : [{ code: main.code, max_score: main.max_score }];
+    });
+    const criteriaBreakdown = Object.fromEntries(
+      selectedCriteria.map((item) => [item.code, item.max_score]),
+    );
+    const finalScore = Math.round(
+      selectedCriteria.reduce((sum, item) => sum + item.max_score, 0) * 10,
+    ) / 10;
+
+    const subjects = db.prepare(
+      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận')",
+    ).all() as Array<{ id: string; name: string }>;
+    const existingScore = db.prepare(
+      'SELECT 1 AS found FROM scores WHERE subject_id = ? AND period = ?',
+    );
+    const insertScore = db.prepare(`
+      INSERT INTO scores (
+        subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
+        article14_violation, article14_items_json, events_json, manual_adjust,
+        reason, final_score, status, updated, updated_by, version
+      ) VALUES (?, ?, ?, NULL, NULL, 0, NULL, '[]', 0, ?, ?, 'Đã lưu', ?, 'Hệ thống tự động', 1)
+    `);
+    const insertAudit = db.prepare(`
+      INSERT INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status)
+      VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'Hệ thống tự động', 'Đã lưu')
+    `);
+    const insertNotification = db.prepare(
+      'INSERT INTO notifications (id, message, time, read) VALUES (?, ?, ?, 0)',
+    );
+    const now = new Date();
+    const dateParts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(now);
+    const part = (type: string) => dateParts.find((item) => item.type === type)?.value ?? '';
+    const dateText = `${part('day')}/${part('month')}/${part('year')}`;
+    const timeText = `${dateText} ${part('hour')}:${part('minute')}`;
+    const monthText = `${period.slice(5, 7)}/${period.slice(0, 4)}`;
+    let saved = 0;
+
+    for (const subject of subjects) {
+      if (existingScore.get(subject.id, period)) continue;
+      const reason = 'Tự động chốt điểm cuối tháng';
+      insertScore.run(subject.id, period, JSON.stringify(criteriaBreakdown), reason, finalScore, dateText);
+      insertAudit.run(crypto.randomUUID(), timeText, monthText, subject.id, subject.name, finalScore, reason);
+      appendSystemLogDb({
+        id: crypto.randomUUID(),
+        time: timeText,
+        category: 'Chấm điểm',
+        action: 'Tự động lưu kết quả chấm điểm cuối tháng',
+        target: `${subject.name} (${monthText})`,
+        detail: `Tổng điểm tự động: ${finalScore.toFixed(1)}`,
+        actor: 'Hệ thống tự động',
+        actorRole: 'Hệ thống',
+      });
+      insertNotification.run(
+        crypto.randomUUID(),
+        `Hệ thống đã tự động lưu điểm thi đua ${subject.name} (${finalScore.toFixed(1)}) cho tháng ${monthText}.`,
+        'Vừa xong',
+      );
+      saved += 1;
+    }
+
+    writeAppSettingValue(markerKey, { completedAt: now.toISOString(), saved });
+    return saved;
+  });
+}
+
 export function markAllNotificationsReadDb(): void {
   db.prepare('UPDATE notifications SET read = 1').run();
 }

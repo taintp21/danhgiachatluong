@@ -103,7 +103,6 @@ export function BackgroundSettings() {
                 <div className="relative w-full overflow-hidden rounded-md">
                   <img src={background} alt="Xem trước toàn bộ ảnh nền đăng nhập" className="block w-full h-auto object-contain" />
                   <div className="absolute left-1/2 -translate-x-1/2 w-[72%] text-center font-banner font-bold uppercase tracking-wide text-white leading-tight drop-shadow-[0_1px_3px_rgba(60,10,5,0.95)]" style={{ top: '3.2%', fontSize: 'clamp(7px, 1.35vw, 18px)' }}>
-                    {'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN'}
                   </div>
                 </div>
               </div>
