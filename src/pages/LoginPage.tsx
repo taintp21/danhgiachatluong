@@ -19,13 +19,11 @@ const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ,
 
 export function LoginPage() {
   const { login, orgUnits, theme, toggleTheme } = useAppData();
-  const [loginTitle, setLoginTitle] = useState(DEFAULT_LOGIN_TITLE);
 
   useEffect(() => {
     let active = true;
     fetchPublicLoginSettings().then((settings) => {
       if (!active) return;
-      if (settings.title.trim()) setLoginTitle(settings.title);
       if (settings.background) {
         document.documentElement.style.setProperty('--td-login-background', `url("${settings.background}")`);
       }
@@ -95,7 +93,7 @@ export function LoginPage() {
       <div className="relative z-20 w-full shrink-0 overflow-hidden bg-transparent px-3 sm:px-6 py-2 grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4" style={{ height: "max(5.208333vw, 9.259259vh)" }}>
         <div className="w-20 sm:w-28 md:w-36 lg:w-44 shrink-0" aria-hidden="true" />
         <h1 className="relative z-10 min-w-0 font-banner text-[13px] sm:text-[17px] md:text-[21px] leading-snug py-1 font-bold not-italic no-underline tracking-wide uppercase text-white text-center drop-shadow-[0_1px_2px_rgba(80,20,10,0.75)]">
-          {loginTitle}
+          {DEFAULT_LOGIN_TITLE}
         </h1>
         <div className="relative z-10 sm:w-28 md:w-36 lg:w-44 flex items-center justify-end shrink-0">
           <button
