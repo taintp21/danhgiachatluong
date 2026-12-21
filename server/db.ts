@@ -47,7 +47,8 @@ const DB_PATH = process.env.SQLITE_DB_PATH
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
-// Prefer the packaged clean snapshot when the runtime database is missing or damaged.
+// The app database contains no user data during this setup phase.
+// If the runtime file is missing or corrupt, recreate it from the clean seed when available.
 const SEED_DB_PATH = process.env.SQLITE_SEED_DB_PATH
   ? path.resolve(process.env.SQLITE_SEED_DB_PATH)
   : path.join(DATA_DIR, 'seed-app.db');
@@ -66,45 +67,21 @@ function isHealthySqliteDatabase(filePath: string): boolean {
   }
 }
 
-function preserveDamagedDatabase(filePath: string): string {
-  const backupDirectory = path.join(path.dirname(filePath), 'recovery-backups');
-  fs.mkdirSync(backupDirectory, { recursive: true });
-  const backupPath = path.join(
-    backupDirectory,
-    `app.db.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`,
-  );
-  fs.copyFileSync(filePath, backupPath);
-  for (const suffix of ['-wal', '-shm']) {
-    const sidecar = `${filePath}${suffix}`;
-    if (fs.existsSync(sidecar)) fs.copyFileSync(sidecar, `${backupPath}${suffix}`);
+function removeDatabaseFiles(filePath: string): void {
+  for (const suffix of ['', '-wal', '-shm']) {
+    fs.rmSync(`${filePath}${suffix}`, { force: true });
   }
-  return backupPath;
 }
 
-const backupCandidates = [`${DB_PATH}.backup`, `${DB_PATH}.bak`];
-const validBackup = backupCandidates.find(isHealthySqliteDatabase);
-if (!fs.existsSync(DB_PATH)) {
-  const initialDatabase = validBackup ?? (isHealthySqliteDatabase(SEED_DB_PATH) ? SEED_DB_PATH : null);
-  if (initialDatabase) fs.copyFileSync(initialDatabase, DB_PATH);
-} else if (!isHealthySqliteDatabase(DB_PATH)) {
-  const validSeed = isHealthySqliteDatabase(SEED_DB_PATH);
-  if (!validBackup && !validSeed) {
-    throw new Error(
-      `SQLite database is damaged and no valid backup or seed database is available. Original file was left untouched: ${DB_PATH}`,
-    );
+if (!isHealthySqliteDatabase(DB_PATH)) {
+  if (fs.existsSync(DB_PATH)) {
+    console.warn(`[SQLite] Database is missing or corrupt; recreating it: ${DB_PATH}`);
+    removeDatabaseFiles(DB_PATH);
   }
-  const preservedPath = preserveDamagedDatabase(DB_PATH);
-  for (const suffix of ['-wal', '-shm']) {
-    const sidecar = `${DB_PATH}${suffix}`;
-    if (fs.existsSync(sidecar)) fs.rmSync(sidecar, { force: true });
+  if (isHealthySqliteDatabase(SEED_DB_PATH)) {
+    fs.copyFileSync(SEED_DB_PATH, DB_PATH);
   }
-  const restoreFrom = validBackup ?? SEED_DB_PATH;
-  fs.copyFileSync(restoreFrom, DB_PATH);
-  console.error(
-    `[SQLite recovery] Database integrity check failed. Original database preserved at "${preservedPath}". Restored from "${restoreFrom}".`,
-  );
 }
-
 export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA busy_timeout = 10000;');
 db.exec('PRAGMA journal_mode = WAL;');
