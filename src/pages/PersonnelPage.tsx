@@ -480,11 +480,18 @@ export function PersonnelPage() {
           // Chấp nhận đường dẫn cha/con như "Tiểu đoàn 93 / Đại đội 1".
           // Chuẩn hóa dấu phân cách và tên để không phụ thuộc khoảng trắng, dấu câu hay kiểu chữ.
           const pathParts = group.split(/\s*(?:\/|>|›|→)\s*/).map((part) => part.trim()).filter(Boolean);
-          const normalizedParts = pathParts.map(normalizeOrgUnitLookupName);
-          const hierarchyByName = new Map<string, { name: string; parentName: string | null }[]>();
           const hierarchySource = importHierarchy.length
             ? importHierarchy
             : orgUnits.map((name) => ({ name, parentName: null as string | null }));
+          // Nếu toàn hệ thống chỉ có một gốc cây, cho phép người dùng bỏ qua tên đơn vị cấp cao nhất.
+          const rootUnits = hierarchySource.filter((unit) => !unit.parentName);
+          const singleRoot = rootUnits.length === 1 ? rootUnits[0] : null;
+          const normalizedParts = pathParts.map(normalizeOrgUnitLookupName);
+          const normalizedRoot = singleRoot ? normalizeOrgUnitLookupName(singleRoot.name) : '';
+          const lookupParts = singleRoot && normalizedParts[0] !== normalizedRoot
+            ? [normalizedRoot, ...normalizedParts]
+            : normalizedParts;
+          const hierarchyByName = new Map<string, { name: string; parentName: string | null }[]>();
           hierarchySource.forEach((unit) => {
             const key = normalizeOrgUnitLookupName(unit.name);
             const entries = hierarchyByName.get(key) ?? [];
@@ -506,13 +513,13 @@ export function PersonnelPage() {
             }
             return path;
           };
-          const leafKey = normalizedParts[normalizedParts.length - 1] ?? '';
+          const leafKey = lookupParts[lookupParts.length - 1] ?? '';
           const leafCandidates = hierarchySource.filter((unit) => normalizeOrgUnitLookupName(unit.name) === leafKey);
           const matchingUnits = leafCandidates.filter((unit) => {
-            if (normalizedParts.length === 1) return true;
+            if (lookupParts.length === 1) return true;
             const candidatePath = getUnitPath(unit).map(normalizeOrgUnitLookupName);
-            return candidatePath.length === normalizedParts.length
-              && candidatePath.every((part, index) => part === normalizedParts[index]);
+            return candidatePath.length === lookupParts.length
+              && candidatePath.every((part, index) => part === lookupParts[index]);
           });
           if (matchingUnits.length === 1) {
             resolvedGroup = matchingUnits[0].name;
@@ -1394,7 +1401,7 @@ export function PersonnelPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Có thể nhập tên đơn vị hoặc đường dẫn đầy đủ từ đơn vị cha đến đơn vị con, ví dụ: Tiểu đoàn 93 / Đại đội 1. Hệ thống sẽ kiểm tra đúng quan hệ cha–con và hiển thị đường dẫn trong bảng xem trước.</p>
+            <p className="text-[12px] text-on-surface-variant">Các trường phải dùng đúng giá trị trong danh mục giới hạn ở trên. Có thể nhập tên đơn vị hoặc đường dẫn từ đơn vị cha đến đơn vị con, ví dụ: Tiểu đoàn 93 / Đại đội 1. Nếu hệ thống chỉ có một đơn vị cấp cao nhất, không cần nhập tên đơn vị đó ở đầu đường dẫn; hệ thống sẽ tự bổ sung và hiển thị đường dẫn đầy đủ trong bảng xem trước. Nếu có nhiều đơn vị cấp cao nhất, cần nhập rõ đường dẫn để tránh nhầm lẫn.</p>
           </div>
         )}
       </Modal>
