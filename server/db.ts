@@ -186,6 +186,40 @@ export function verifyToken(token: string): TokenClaims | null {
   }
 }
 
+export interface LoginAttemptStatus { blocked: boolean; retryAfterSeconds: number; }
+
+export function getLoginAttemptStatus(username: string, address: string): LoginAttemptStatus {
+  const now = Date.now();
+  const key = crypto.createHash('sha256').update(`${username.toLowerCase()}|${address}`).digest('hex');
+  const row = db.prepare('SELECT window_started_at, attempts FROM login_attempts WHERE attempt_key = ?')
+    .get(key) as { window_started_at: number; attempts: number } | undefined;
+  if (!row || now - row.window_started_at >= 15 * 60 * 1000) {
+    if (row) db.prepare('DELETE FROM login_attempts WHERE attempt_key = ?').run(key);
+    return { blocked: false, retryAfterSeconds: 0 };
+  }
+  return row.attempts >= 10
+    ? { blocked: true, retryAfterSeconds: Math.max(1, Math.ceil((15 * 60 * 1000 - (now - row.window_started_at)) / 1000)) }
+    : { blocked: false, retryAfterSeconds: 0 };
+}
+
+export function recordFailedLogin(username: string, address: string): LoginAttemptStatus {
+  const now = Date.now();
+  const key = crypto.createHash('sha256').update(`${username.toLowerCase()}|${address}`).digest('hex');
+  db.prepare('DELETE FROM login_attempts WHERE window_started_at <= ?').run(now - 15 * 60 * 1000);
+  db.prepare(`INSERT INTO login_attempts (attempt_key, window_started_at, attempts)
+    VALUES (?, ?, 1)
+    ON CONFLICT(attempt_key) DO UPDATE SET
+      attempts = CASE WHEN ? - window_started_at >= 900000 THEN 1 ELSE attempts + 1 END,
+      window_started_at = CASE WHEN ? - window_started_at >= 900000 THEN ? ELSE window_started_at END`)
+    .run(key, now, now, now, now);
+  return getLoginAttemptStatus(username, address);
+}
+
+export function clearFailedLogins(username: string, address: string): void {
+  const key = crypto.createHash('sha256').update(`${username.toLowerCase()}|${address}`).digest('hex');
+  db.prepare('DELETE FROM login_attempts WHERE attempt_key = ?').run(key);
+}
+
 export async function initDatabase(): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS org_units (
@@ -197,6 +231,13 @@ export async function initDatabase(): Promise<void> {
     CREATE TABLE IF NOT EXISTS user_sessions (
       user_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS login_attempts (
+      attempt_key TEXT PRIMARY KEY,
+      window_started_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_login_attempts_window ON login_attempts(window_started_at);
 
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
