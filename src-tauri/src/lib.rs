@@ -133,7 +133,7 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
         .create(true)
         .append(true)
         .open(&log_path)?;
-    writeln!(log_file, "\\n[STARTUP] Bắt đầu khởi động backend cục bộ...")?;
+    writeln!(log_file, "\n[STARTUP] Bắt đầu khởi động backend cục bộ...")?;
 
     let resource_dir = app.path().resource_dir()?;
     let executable_dir = std::env::current_exe()?
