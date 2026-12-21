@@ -1226,7 +1226,11 @@ export function deleteOrgUnitDb(name: string, systemLog?: SystemLogEntry): void 
     if (descendants.length) {
       const placeholders = descendants.map(() => '?').join(', ');
       db.prepare('DELETE FROM org_units WHERE name IN (' + placeholders + ')').run(...descendants);
-      db.prepare('DELETE FROM subjects WHERE group_name IN (' + placeholders + ')').run(...descendants);
+      const affectedSubjects = db.prepare('SELECT id FROM subjects WHERE group_name IN (' + placeholders + ')').all(...descendants) as Array<{ id: string }>;
+      const removeScores = db.prepare('DELETE FROM scores WHERE subject_id = ?');
+      const removeAudits = db.prepare('DELETE FROM audit_logs WHERE subject_id = ?');
+      const removeSubject = db.prepare('DELETE FROM subjects WHERE id = ?');
+      for (const subject of affectedSubjects) { removeScores.run(subject.id); removeAudits.run(subject.id); removeSubject.run(subject.id); }
       const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
       const update = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
       for (const user of allUsers) {
