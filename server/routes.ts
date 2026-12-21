@@ -579,7 +579,9 @@ export function createApiRouter(): Router {
     res.json({ ok: true, user: sanitizeUser({ ...normalizedUser, version }), version });
   });
 
-  router.post('/org-units', requireAuth, (req, res) => {
+  router.post('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
     const { name, parentName, systemLog } = (req.body ?? {}) as {
       name?: string;
       parentName?: string | null;
@@ -593,7 +595,9 @@ export function createApiRouter(): Router {
     res.json({ ok: true });
   });
 
-  router.put('/org-units', requireAuth, (req, res) => {
+  router.put('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
     const { prevName, nextName, systemLog } = (req.body ?? {}) as {
       prevName?: string;
       nextName?: string;
@@ -612,7 +616,9 @@ export function createApiRouter(): Router {
     res.json({ ok: true, units: getOrgUnitDescendants(decodeURIComponent(rawName)) });
   });
 
-  router.delete('/org-units/:name', requireAuth, (req, res) => {
+  router.delete('/org-units/:name', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
     const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
     const rawName = Array.isArray(req.params.name) ? req.params.name[0] : req.params.name;
     deleteOrgUnitDb(decodeURIComponent(rawName), systemLog);
