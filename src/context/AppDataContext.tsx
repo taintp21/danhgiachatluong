@@ -411,7 +411,7 @@ interface AppDataContextValue {
     avatarUrl?: string;
   }) => { ok: boolean; error?: string };
 
-  addOrgUnit: (name: string, parentName: string | null = null) => { ok: boolean; error?: string };
+  addOrgUnit: (name: string, parentName?: string | null) => { ok: boolean; error?: string };
   updateOrgUnit: (prevName: string, nextName: string) => { ok: boolean; error?: string };
   deleteOrgUnit: (name: string) => { ok: boolean; error?: string };
 
