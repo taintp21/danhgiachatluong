@@ -1241,7 +1241,7 @@ export function PersonnelPage() {
         onClose={() => { setImportHelpOpen(false); clearSelectedImportFile(); }}
         title={importRows.length ? 'Xem trước dữ liệu Excel' : 'Hướng dẫn nhập file Excel'}
         subtitle={importRows.length ? importFileName : 'File .xlsx cần có đúng thứ tự cột như mẫu dưới đây. Dòng đầu tiên là tiêu đề.'}
-        maxWidthClass="max-w-6xl"
+        maxWidthClass="max-w-7xl"
         dismissible={!importLoading}
         footer={
           importLoading ? null : <>
