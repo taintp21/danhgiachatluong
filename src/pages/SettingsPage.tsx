@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Building2,
   Check,
@@ -15,6 +15,7 @@ import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
 import { BackgroundSettings } from '../components/BackgroundSettings';
 import { useAppData } from '../context/AppDataContext';
 import { userHasScope } from '../utils/scopeUtils';
+import { apiGetOrgUnitDescendants } from '../utils/apiClient';
 
 export function SettingsPage() {
   const {
@@ -37,6 +38,8 @@ export function SettingsPage() {
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
+  const [deletePreview, setDeletePreview] = useState<string[]>([]);
+  const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
 
   if (!isAdmin) {
     return (
@@ -103,6 +106,14 @@ export function SettingsPage() {
     setEditingDraft('');
   };
 
+  const openDeletePreview = async (unit: string) => {
+    setConfirmDeleteUnit(unit);
+    setLoadingDeletePreview(true);
+    try { setDeletePreview(await apiGetOrgUnitDescendants(unit)); }
+    catch { setDeletePreview([unit]); showToast('Không tải được đầy đủ cây đơn vị; vui lòng thử lại.', 'error'); }
+    finally { setLoadingDeletePreview(false); }
+  };
+
   const handleDelete = (unit: string) => {
     const res = deleteOrgUnit(unit);
     if (!res.ok) {
@@ -112,6 +123,7 @@ export function SettingsPage() {
     }
     showToast(`Đã xóa đơn vị "${unit}".`);
     setConfirmDeleteUnit(null);
+    setDeletePreview([]);
   };
 
   return (
@@ -270,21 +282,18 @@ export function SettingsPage() {
                                 </button>
                               </div>
                             ) : isDeleting ? (
-                              <div className="inline-flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(unit)}
-                                  className="px-2.5 py-1 rounded-md bg-error text-on-error font-label text-[12px] font-semibold hover:opacity-90 transition-opacity"
-                                >
-                                  Xác nhận xóa
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteUnit(null)}
-                                  className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-[12px] font-medium hover:text-on-surface"
-                                >
-                                  Hủy
-                                </button>
+                              <div className="text-left min-w-64 rounded-lg border border-error/30 bg-error/5 p-3 space-y-2">
+                                <p className="font-label text-[12px] font-semibold text-error">Xác nhận xóa toàn bộ nhánh</p>
+                                {loadingDeletePreview ? <p className="text-xs text-on-surface-variant">Đang tải cây đơn vị...</p> : (
+                                  <ul className="max-h-40 overflow-y-auto text-xs text-on-surface space-y-1">
+                                    {deletePreview.map((item, index) => <li key={item} style={{ paddingLeft: Math.max(0, item === unit ? 0 : 12) }}>{index === 0 ? '• ' : '└ '} {item}</li>)}
+                                  </ul>
+                                )}
+                                <p className="text-[11px] text-on-surface-variant">Các hồ sơ thuộc những đơn vị trong nhánh và phạm vi tài khoản tương ứng cũng sẽ bị gỡ.</p>
+                                <div className="flex gap-2">
+                                  <button type="button" disabled={loadingDeletePreview || deletePreview.length === 0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }} onClick={(e) => { if (e.detail === 0) return; handleDelete(unit); }} className="px-2.5 py-1 rounded-md bg-error text-on-error font-label text-[12px] font-semibold disabled:opacity-50">Xác nhận xóa</button>
+                                  <button type="button" onClick={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }} className="px-2.5 py-1 rounded-md border border-outline-variant text-on-surface-variant text-xs">Hủy</button>
+                                </div>
                               </div>
                             ) : (
                               <div className="inline-flex items-center justify-end gap-3">
@@ -300,7 +309,7 @@ export function SettingsPage() {
                                   type="button"
                                   onClick={() => {
                                     setEditingUnit(null);
-                                    setConfirmDeleteUnit(unit);
+                                    void openDeletePreview(unit);
                                   }}
                                   className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
                                 >
