@@ -233,7 +233,16 @@ fn start_local_api(app: &tauri::AppHandle) -> Result<Option<Child>, Box<dyn std:
     if let Err(error) = wait_for_local_api(&mut child) {
         let _ = child.kill();
         let _ = child.wait();
-        return Err(error.into());
+        let log_path = data_dir.join("backend-error.log");
+        let details = fs::read_to_string(&log_path).unwrap_or_default();
+        let recent_lines = details.lines().rev().take(12).collect::<Vec<_>>();
+        let recent_details = recent_lines.into_iter().rev().collect::<Vec<_>>().join("\\n");
+        let message = if recent_details.trim().is_empty() {
+            format!("{error} Nhật ký: {}", log_path.display())
+        } else {
+            format!("{error}\\nChi tiết backend:\\n{recent_details}")
+        };
+        return Err(io::Error::other(message).into());
     }
 
     update_startup_status(app, 78, "Dịch vụ dữ liệu đã sẵn sàng. Đang tải giao diện...");
