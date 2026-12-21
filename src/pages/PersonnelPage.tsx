@@ -68,6 +68,26 @@ export function PersonnelPage() {
   } = useAppData();
 
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
+
+  // Chỉ bắt đầu tìm kiếm sau khi người dùng ngừng nhập một khoảng ngắn.
+  // Hiện trạng thái loading sau thời gian chờ, rồi mới cập nhật kết quả.
+  useEffect(() => {
+    if (search === debouncedSearch) {
+      setIsSearchLoading(false);
+      return;
+    }
+    const debounceTimer = window.setTimeout(() => {
+      setIsSearchLoading(true);
+      const loadingTimer = window.setTimeout(() => {
+        setDebouncedSearch(search);
+        setIsSearchLoading(false);
+      }, 180);
+      return () => window.clearTimeout(loadingTimer);
+    }, 350);
+    return () => window.clearTimeout(debounceTimer);
+  }, [search, debouncedSearch]);
   const [typeFilter, setTypeFilter] = useState('all');
   const [codeFilter, setCodeFilter] = useState('all');
   const [groupFilter, setGroupFilter] = useState('all');
@@ -174,7 +194,7 @@ export function PersonnelPage() {
   }, [scopedSubjects]);
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = debouncedSearch.toLowerCase().trim();
     return scopedSubjects
       .filter((p) => {
         const mainCode = getMainSubjectCode(p);
@@ -202,7 +222,7 @@ export function PersonnelPage() {
             : b[sortField] || '';
         return sortAsc ? valA.localeCompare(valB, 'vi') : valB.localeCompare(valA, 'vi');
       });
-  }, [scopedSubjects, search, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
+  }, [scopedSubjects, debouncedSearch, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
@@ -224,7 +244,7 @@ export function PersonnelPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [search, typeFilter, codeFilter, groupFilter, statusFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, typeFilter, codeFilter, groupFilter, statusFilter]);
 
   useEffect(() => {
     const currentIds = new Set(subjects.map((subject) => subject.id));
@@ -818,7 +838,16 @@ export function PersonnelPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/70">
-              {groupedUnits.length === 0 ? (
+              {isSearchLoading ? (
+                <tr>
+                  <td colSpan={isAdmin ? 9 : 8} className="px-4 py-12 text-center">
+                    <div className="inline-flex items-center justify-center gap-2.5 text-[13px] text-on-surface-variant" role="status" aria-live="polite">
+                      <LoaderCircle className="w-4 h-4 text-primary animate-spin" />
+                      <span>Đang tìm kiếm quân nhân…</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : groupedUnits.length === 0 ? (
                 <tr>
                   <td
                     colSpan={isAdmin ? 9 : 8}
