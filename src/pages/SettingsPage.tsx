@@ -274,14 +274,21 @@ export function SettingsPage() {
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       return (
-                        <tr key={unit} className="hover:bg-surface-container-low/40 transition-colors">
+                        <tr
+                          key={unit}
+                          tabIndex={hasChildren ? 0 : undefined}
+                          aria-expanded={hasChildren ? !isCollapsed : undefined}
+                          onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
+                          onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
+                          className={`hover:bg-surface-container-low/40 transition-colors ${hasChildren ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
+                        >
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
                             {idx + 1}
                           </td>
                           <td className="px-4 py-3.5">
                             <span className="inline-flex items-center font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
                               {hasChildren ? (
-                                <button type="button" onClick={() => setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; })} aria-label={isCollapsed ? `Mở rộng ${unit}` : `Thu gọn ${unit}`} title={isCollapsed ? 'Mở rộng đơn vị con' : 'Thu gọn đơn vị con'} className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-md hover:bg-surface-container-high text-on-surface-variant transition-colors">
+                                <button type="button" aria-hidden="true" tabIndex={-1} aria-label={isCollapsed ? `Mở rộng ${unit}` : `Thu gọn ${unit}`} title={isCollapsed ? 'Mở rộng đơn vị con' : 'Thu gọn đơn vị con'} className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-md hover:bg-surface-container-high text-on-surface-variant transition-colors">
                                   {isCollapsed ? <FolderPlus className="w-5 h-5" /> : <FolderMinus className="w-5 h-5" />}
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
@@ -295,7 +302,7 @@ export function SettingsPage() {
                             <div className="inline-flex items-center justify-end gap-3">
                               <button
                                 type="button"
-                                onClick={() => openEditUnitModal(unit)}
+                                onClick={(event) => { event.stopPropagation(); openEditUnitModal(unit); }}
                                 className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-primary hover:underline whitespace-nowrap"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -303,7 +310,7 @@ export function SettingsPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => { void openDeletePreview(unit); }}
+                                onClick={(event) => { event.stopPropagation(); void openDeletePreview(unit); }}
                                 className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-on-surface-variant hover:text-error transition-colors whitespace-nowrap"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
