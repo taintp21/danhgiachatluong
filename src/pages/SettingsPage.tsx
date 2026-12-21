@@ -286,7 +286,7 @@ export function SettingsPage() {
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
-                          onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
+                          onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
                           className={`hover:bg-surface-container-low/40 transition-colors ${hasChildren ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
                         >
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
