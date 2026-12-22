@@ -56,25 +56,21 @@ export function LoginPage() {
   const onlyMainAdminAccount = users.filter((user) => user.scope === MAIN_ADMIN_SCOPE).length === 1;
   const availableLoginUnits = onlyMainAdminAccount
     ? [MAIN_ADMIN_SCOPE]
-    : [MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE, ...orgUnits];
+    : [MAIN_ADMIN_SCOPE, ...orgUnits];
   const selectedUnits = onlyMainAdminAccount
     ? [MAIN_ADMIN_SCOPE]
     : units.filter((value) => availableLoginUnits.includes(value));
   const selectedUnit = selectedUnits.join(', ');
-
+  const normalizedUsername = username.trim().toLocaleLowerCase('vi');
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!username.trim() || !password) {
-      setError('Vui lòng nhập tên đăng nhập, mật khẩu và chọn ít nhất một đơn vị.');
-      return;
-    }
-    if (selectedUnits.length === 0) {
-      setError('Vui lòng chọn ít nhất một đơn vị.');
+      setError('Vui lòng nhập tên đăng nhập và mật khẩu.');
       return;
     }
     setIsSubmitting(true);
-    const res = await login(username, password, selectedUnit, rememberMe);
+    const res = await login(username, password, selectedUnit || undefined, rememberMe);
     if (!res.ok) {
       setIsSubmitting(false);
       setError(res.error || 'Đơn vị, tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.');
