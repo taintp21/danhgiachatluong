@@ -18,7 +18,7 @@ const LAST_LOGIN_UNIT_KEY = 'td_last_login_unit';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
 export function LoginPage() {
-  const { login, orgUnits, theme, toggleTheme } = useAppData();
+  const { login, orgUnits, users, theme, toggleTheme } = useAppData();
 
   useEffect(() => {
     let active = true;
@@ -56,7 +56,7 @@ export function LoginPage() {
   const onlyMainAdminAccount = users.filter((user) => user.scope === MAIN_ADMIN_SCOPE).length === 1;
   const availableLoginUnits = onlyMainAdminAccount
     ? [MAIN_ADMIN_SCOPE]
-    : [MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE, ...orgUnits];
+    : [MAIN_ADMIN_SCOPE, ...orgUnits];
   const selectedUnits = onlyMainAdminAccount
     ? [MAIN_ADMIN_SCOPE]
     : units.filter((value) => availableLoginUnits.includes(value));
