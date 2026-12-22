@@ -58,6 +58,19 @@
       "../dist-server/server.cjs": "server/server.cjs",
       "binaries/node.exe": "node/node.exe",
       "../data/seed-app.db": "data/app.db"
+    },
+    "windows": {
+      "nsis": {
+        "languages": [
+          "Vietnamese"
+        ],
+        "customLanguageFiles": {
+          "Vietnamese": "windows/nsis/Vietnamese.nsh"
+        }
+      },
+      "wix": {
+        "template": "windows/msi/main.wxs"
+      }
     }
   }
 }
