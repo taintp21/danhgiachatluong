@@ -18,7 +18,7 @@ const LAST_LOGIN_UNIT_KEY = 'td_last_login_unit';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
 export function LoginPage() {
-  const { login, orgUnits, users, theme, toggleTheme } = useAppData();
+  const { login, orgUnits, theme, toggleTheme } = useAppData();
 
   useEffect(() => {
     let active = true;
