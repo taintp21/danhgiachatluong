@@ -22,11 +22,10 @@ Tauri trên Windows sử dụng bộ biên dịch MSVC để biên dịch mã Ru
 
 ### 2.2. WebView2 Runtime
 
-Tauri sử dụng Microsoft Edge WebView2 để hiển thị giao diện ứng dụng.
+Tauri sử dụng Microsoft Edge WebView2 để hiển thị giao diện ứng dụng (Windows 10/11 thường đã có WebView2 Runtime; nếu máy chưa có thì cài bổ sung).
 
 - Tải: https://developer.microsoft.com/microsoft-edge/webview2/
 - Chọn **Evergreen Bootstrapper** hoặc **Evergreen Standalone Installer**.
-- Windows 10/11 thường đã có WebView2 Runtime; nếu máy chưa có thì cài bổ sung.
 
 ### 2.3. Rust
 
