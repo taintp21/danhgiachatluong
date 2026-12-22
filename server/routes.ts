@@ -239,34 +239,6 @@ export function createApiRouter(): Router {
         matched.role === 'Quản lý hệ thống',
     );
 
-    if (!isAdminAccount && cleanUnits.length === 0) {
-      res.status(400).json({ ok: false, error: 'Vui lòng chọn đơn vị.' });
-      return;
-    }
-
-    const matchedScopes = matched.scope
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-
-    const unauthorizedUnits = cleanUnits.filter((selected) => !matchedScopes.includes(selected.toLowerCase()));
-    if (!isAdminAccount && unauthorizedUnits.length > 0) {
-      res.status(401).json({ ok: false, error: `Tài khoản không được phân quyền tại: ${unauthorizedUnits.join(', ')}.` });
-      return;
-    }
-
-    if (
-      isAdminAccount &&
-      cleanUnit &&
-      cleanUnits.some((selected) => selected !== matched.scope && selected !== 'Toàn đơn vị' && selected !== 'Toàn hệ thống')
-    ) {
-      res.status(401).json({
-        ok: false,
-        error: `Tài khoản quản lý hệ thống thuộc phạm vi "${matched.scope}".`,
-      });
-      return;
-    }
-
     if (!matched.passwordHash || !(await verifyPassword(rawPassword, matched.passwordHash))) {
       const status = recordFailedLogin(cleanUsername, clientAddress);
       if (status.blocked) {
@@ -276,6 +248,24 @@ export function createApiRouter(): Router {
       }
       res.status(401).json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không chính xác.' });
       return;
+    }
+
+    // Chỉ kiểm tra phạm vi đơn vị sau khi xác thực mật khẩu.
+    // Tài khoản quản lý hệ thống được bỏ qua hoàn toàn bước chọn/đối chiếu đơn vị.
+    if (!isAdminAccount) {
+      if (cleanUnits.length === 0) {
+        res.status(400).json({ ok: false, error: 'Vui lòng chọn đơn vị.' });
+        return;
+      }
+      const matchedScopes = matched.scope
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      const unauthorizedUnits = cleanUnits.filter((selected) => !matchedScopes.includes(selected.toLowerCase()));
+      if (unauthorizedUnits.length > 0) {
+        res.status(401).json({ ok: false, error: `Tài khoản không được phân quyền tại: ${unauthorizedUnits.join(', ')}.` });
+        return;
+      }
     }
 
     clearFailedLogins(cleanUsername, clientAddress);
