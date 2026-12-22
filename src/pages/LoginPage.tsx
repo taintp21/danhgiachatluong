@@ -61,6 +61,11 @@ export function LoginPage() {
     ? [MAIN_ADMIN_SCOPE]
     : units.filter((value) => availableLoginUnits.includes(value));
   const selectedUnit = selectedUnits.join(', ');
+  const normalizedUsername = username.trim().toLocaleLowerCase('vi');
+  const isAdminLogin = users.some((user) =>
+    user.username.trim().toLocaleLowerCase('vi') === normalizedUsername &&
+    (user.isSuperAdmin || user.roleKey === 'reviewer' || user.role === 'Quản lý hệ thống'),
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,19 +74,19 @@ export function LoginPage() {
       setError('Vui lòng nhập tên đăng nhập, mật khẩu và chọn ít nhất một đơn vị.');
       return;
     }
-    if (selectedUnits.length === 0) {
+    if (!isAdminLogin && selectedUnits.length === 0) {
       setError('Vui lòng chọn ít nhất một đơn vị.');
       return;
     }
     setIsSubmitting(true);
-    const res = await login(username, password, selectedUnit, rememberMe);
+    const res = await login(username, password, isAdminLogin ? undefined : selectedUnit, rememberMe);
     if (!res.ok) {
       setIsSubmitting(false);
       setError(res.error || 'Đơn vị, tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.');
       return;
     }
     try {
-      if (selectedUnit) {
+      if (!isAdminLogin && selectedUnit) {
         localStorage.setItem(LAST_LOGIN_UNIT_KEY, selectedUnit);
       } else {
         localStorage.removeItem(LAST_LOGIN_UNIT_KEY);
@@ -134,6 +139,7 @@ export function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+            {!isAdminLogin && (
             <div>
               <label
                 htmlFor="unit"
@@ -194,6 +200,8 @@ export function LoginPage() {
                 )}
               </div>
             </div>
+
+            )}
 
             <div>
               <label
