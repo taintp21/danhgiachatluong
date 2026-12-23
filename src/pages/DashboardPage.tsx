@@ -145,7 +145,7 @@ export function DashboardPage() {
       },
       {
         id: 'classification',
-        title: 'Xếp loại nhiệm vụ',
+        title: 'Xếp loại hoàn thành nhiệm vụ',
         description: 'Tra cứu kết quả xếp loại theo ngưỡng chung và xuất báo cáo.',
         meta: `Điểm TB ${monthStats.avgScore} · ${monthStats.tierCounts.xs} xuất sắc`,
         icon: Award,
