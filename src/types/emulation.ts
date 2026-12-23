@@ -21,8 +21,6 @@ export type RouteId =
   | 'settings'
   | 'system-log';
 
-export type SubjectType = 'Quân nhân';
-
 export type SubjectStatus =
   | 'Đang hoạt động'
   | 'Mới tiếp nhận'
@@ -33,7 +31,6 @@ export interface SubjectRecord {
   id: string;
   subjectCode?: string;
   militaryCode?: string;
-  type: SubjectType;
   name: string;
   rank: string;
   orgLevel: string;
