@@ -399,6 +399,18 @@ export async function initDatabase(): Promise<void> {
     WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%';
   `);
   db.prepare("UPDATE subjects SET type = 'Quân nhân' WHERE type = 'Cá nhân'").run();
+  const savedThresholds = db.prepare("SELECT value_json FROM app_settings WHERE key = 'thresholds'").get() as { value_json: string } | undefined;
+  if (savedThresholds) {
+    try {
+      const legacyThresholds = JSON.parse(savedThresholds.value_json) as { individual?: ThresholdConfig['individual']; collective?: ThresholdConfig['individual'] };
+      const sharedRule = legacyThresholds.individual ?? legacyThresholds.collective;
+      if (sharedRule) {
+        db.prepare("UPDATE app_settings SET value_json = ?, version = version + 1 WHERE key = 'thresholds'").run(JSON.stringify({ individual: sharedRule }));
+      }
+    } catch {
+      // Keep the existing row intact; normal state validation will fall back to defaults.
+    }
+  }
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
   db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
