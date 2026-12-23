@@ -60,7 +60,7 @@ export function SubjectDetailPage() {
 
   const currentMonthScore = periodHistory[0]?.score;
   const currentClassification =
-    currentMonthScore !== null ? classifyScore(currentMonthScore, subject.type) : null;
+    currentMonthScore !== null ? classifyScore(currentMonthScore) : null;
 
   const statusTextCls =
     subject.status === 'Đã chuyển công tác'
