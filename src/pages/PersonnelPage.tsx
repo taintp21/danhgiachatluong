@@ -360,7 +360,7 @@ export function PersonnelPage() {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Danh sách quân nhân');
     ws.columns = [
-      { header: 'Quân nhân', key: 'subjectCode', width: 14 },
+      { header: 'Nhóm quân nhân', key: 'subjectCode', width: 18 },
       { header: 'Họ và tên', key: 'name', width: 28 },
       { header: 'Cấp bậc', key: 'level', width: 22 },
       { header: 'Chức vụ', key: 'position', width: 24 },
@@ -640,7 +640,7 @@ export function PersonnelPage() {
   return (
     <Layout title="Danh sách quân nhân">
       {/* Personnel quick filters */}
-      <section aria-label="Quân số theo quân nhân" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+      <section aria-label="Quân số quân nhân" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <button
           type="button"
           onClick={() => {
@@ -870,7 +870,7 @@ export function PersonnelPage() {
                     colSpan={isAdmin ? 9 : 8}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
-                    Không có quân nhân nào khớp với điều kiện tìm kiếm.
+                    Không có hồ sơ quân nhân nào khớp với điều kiện tìm kiếm.
                   </td>
                 </tr>
               ) : (
@@ -1311,7 +1311,7 @@ export function PersonnelPage() {
             <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
               <table className="w-max min-w-[1050px] text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
-                  <tr>{['Dòng Excel','Nhóm quân nhân','Quân nhân','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
+                  <tr>{['Dòng Excel','Nhóm quân nhân','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {importRows.map((row) => (
