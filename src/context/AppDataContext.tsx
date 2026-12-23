@@ -2376,28 +2376,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const addOrgUnit = useCallback(
     (name: string, parentName: string | null = null) => {
-      if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
-      }
-      const normalized = name.trim().replace(/\s+/g, ' ');
-      if (!normalized) {
-        return { ok: false, error: 'Vui lòng nhập tên đơn vị hoặc phạm vi phụ trách.' };
-      }
+      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
+      const normalized = name.trim().replace(/\\s+/g, ' ');
+      if (!normalized) return { ok: false, error: 'Vui lòng nhập tên đơn vị hoặc phạm vi phụ trách.' };
       const cleanName = normalized.charAt(0).toUpperCase() + normalized.slice(1);
-      if (orgUnits.some((u) => u.toLowerCase() === cleanName.toLowerCase())) {
-        return { ok: false, error: `Đơn vị "${cleanName}" đã tồn tại trong danh sách.` };
+      const unitKey = parentName ? `${parentName} / ${cleanName}` : cleanName;
+      if (orgUnits.some((unit) => unit.toLocaleLowerCase('vi') === unitKey.toLocaleLowerCase('vi'))) {
+        return { ok: false, error: 'Đơn vị đã tồn tại trong nhánh này.' };
       }
       triggerCrudLoading('Đang thêm đơn vị...');
-      setOrgUnits((prev) => [...prev, cleanName]);
-      const sysLog = appendSystemLog({
-        category: 'Hệ thống',
-        action: 'Thêm đơn vị / phạm vi phụ trách',
-        target: cleanName,
-        detail: 'Đồng bộ với danh mục tài khoản và bộ lọc đơn vị',
-      });
-      if (canSyncApi()) {
-        apiCreateOrgUnit(cleanName, sysLog, parentName).catch(() => {});
-      }
+      setOrgUnits((prev) => [...prev, unitKey]);
+      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Thêm đơn vị / phạm vi phụ trách', target: unitKey, detail: 'Đồng bộ với danh mục tài khoản và bộ lọc đơn vị' });
+      if (canSyncApi()) apiCreateOrgUnit(cleanName, sysLog, parentName).catch(() => {});
       return { ok: true };
     },
     [role, orgUnits, appendSystemLog, canSyncApi],
@@ -2405,44 +2395,23 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const updateOrgUnit = useCallback(
     (prevName: string, nextName: string, parentName: string | null = null) => {
-      if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
-      }
-      const normalized = nextName.trim().replace(/\s+/g, ' ');
-      if (!normalized) {
-        return { ok: false, error: 'Tên đơn vị không được để trống.' };
-      }
+      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
+      const normalized = nextName.trim().replace(/\\s+/g, ' ');
+      if (!normalized) return { ok: false, error: 'Tên đơn vị không được để trống.' };
       const cleanNext = normalized.charAt(0).toUpperCase() + normalized.slice(1);
-      if (
-        orgUnits.some(
-          (u) => u !== prevName && u.toLowerCase() === cleanNext.toLowerCase(),
-        )
-      ) {
-        return { ok: false, error: `Đơn vị "${cleanNext}" đã tồn tại trong danh sách.` };
+      const nextRoot = parentName ? `${parentName} / ${cleanNext}` : cleanNext;
+      const affected = orgUnits.filter((unit) => unit === prevName || unit.startsWith(`${prevName} / `));
+      const remap = (unit: string) => unit === prevName ? nextRoot : nextRoot + unit.slice(prevName.length);
+      const replacements = new Map(affected.map((unit) => [unit, remap(unit)]));
+      const affectedSet = new Set(affected);
+      if (orgUnits.some((unit) => !affectedSet.has(unit) && replacements.has(unit))) {
+        return { ok: false, error: 'Đơn vị đích đã tồn tại.' };
       }
-      setOrgUnits((prev) => prev.map((u) => (u === prevName ? cleanNext : u)));
-      setUsers((prev) =>
-        prev.map((u) => {
-          const scopes = parseUserScopes(u.scope);
-          if (!scopes.includes(prevName)) return u;
-          return {
-            ...u,
-            scope: formatUserScopes(scopes.map((s) => (s === prevName ? cleanNext : s))),
-          };
-        }),
-      );
-      setSubjects((prev) =>
-        prev.map((s) => (s.group === prevName ? { ...s, group: cleanNext } : s)),
-      );
-      const sysLog = appendSystemLog({
-        category: 'Hệ thống',
-        action: 'Cập nhật đơn vị / phạm vi phụ trách',
-        target: cleanNext,
-        detail: `${prevName} → ${cleanNext}`,
-      });
-      if (canSyncApi()) {
-        apiRenameOrgUnit(prevName, cleanNext, sysLog, parentName).catch(() => {});
-      }
+      setOrgUnits((prev) => prev.map((unit) => replacements.get(unit) ?? unit));
+      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).map((scope) => replacements.get(scope) ?? scope)) })));
+      setSubjects((prev) => prev.map((subject) => replacements.has(subject.group) ? { ...subject, group: replacements.get(subject.group)! } : subject));
+      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Cập nhật đơn vị / phạm vi phụ trách', target: nextRoot, detail: `${prevName} → ${nextRoot}` });
+      if (canSyncApi()) apiRenameOrgUnit(prevName, cleanNext, sysLog, parentName).catch(() => {});
       return { ok: true };
     },
     [role, orgUnits, appendSystemLog, canSyncApi],
@@ -2450,22 +2419,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteOrgUnit = useCallback(
     (name: string, descendants: string[] = [name]) => {
-      if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
-      }
+      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
       triggerCrudLoading('Đang xóa đơn vị...');
-      setOrgUnits((prev) => prev.filter((u) => !descendants.includes(u)));
+      setOrgUnits((prev) => prev.filter((unit) => !descendants.includes(unit)));
       setSubjects((prev) => prev.filter((subject) => !descendants.includes(subject.group)));
-      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).filter((scope) => !descendants.includes(scope))) })) );
-      const sysLog = appendSystemLog({
-        category: 'Hệ thống',
-        action: 'Xóa đơn vị / phạm vi phụ trách',
-        target: name,
-        detail: `Xóa toàn bộ nhánh: ${descendants.join(' → ')}`,
-      });
-      if (canSyncApi()) {
-        apiDeleteOrgUnit(name, sysLog).catch(() => {});
-      }
+      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).filter((scope) => !descendants.includes(scope))) })));
+      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Xóa đơn vị / phạm vi phụ trách', target: name, detail: `Xóa toàn bộ nhánh: ${descendants.join(' → ')}` });
+      if (canSyncApi()) apiDeleteOrgUnit(name, sysLog).catch(() => {});
       return { ok: true };
     },
     [role, orgUnits, appendSystemLog, canSyncApi],
