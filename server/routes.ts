@@ -400,7 +400,7 @@ export function createApiRouter(): Router {
     let scores = state.scores;
     const user = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) { const scopes = new Set(user.scope.split(',').map((v) => v.trim().toLocaleLowerCase('vi'))); const ids = new Set(state.subjects.filter((s) => scopes.has(s.group.trim().toLocaleLowerCase('vi'))).map((s) => s.id)); scores = scores.filter((s) => ids.has(s.subjectId)); }
+    if (!admin && user) { const ids = new Set(state.subjects.filter((subject) => userHasScope(user.scope, subject.group)).map((subject) => subject.id)); scores = scores.filter((score) => ids.has(score.subjectId)); }
     res.json({
       ok: true,
       scores: period ? scores.filter((s) => s.period === period) : scores,
@@ -522,10 +522,7 @@ export function createApiRouter(): Router {
     const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
     let users = readUsers(false);
     if (!isAdmin && actor) {
-      const scopes = new Set(actor.scope.split(',').map((scope) => scope.trim().toLocaleLowerCase('vi')).filter(Boolean));
-      users = users.filter((candidate) =>
-        candidate.scope.split(',').some((scope) => scopes.has(scope.trim().toLocaleLowerCase('vi'))),
-      );
+      users = users.filter((candidate) => scopesOverlap(candidate.scope, actor.scope));
     }
     res.json({ ok: true, users: users.map(sanitizeUser) });
   });
