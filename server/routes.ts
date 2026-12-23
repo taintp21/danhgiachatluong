@@ -35,6 +35,7 @@ import {
   type TokenClaims,
 } from './db';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
+import { scopesOverlap, userHasScope } from '../src/utils/scopeUtils';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -294,14 +295,11 @@ export function createApiRouter(): Router {
     const authUser = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(authUser?.isSuperAdmin || authUser?.roleKey === 'reviewer' || authUser?.role === 'Quản lý hệ thống');
     if (!admin && authUser) {
-      const scopes = new Set(authUser.scope.split(',').map((v) => v.trim().toLocaleLowerCase('vi')).filter(Boolean));
-      state.subjects = state.subjects.filter((subject) => scopes.has(subject.group.trim().toLocaleLowerCase('vi')));
+      state.subjects = state.subjects.filter((subject) => userHasScope(authUser.scope, subject.group));
       const ids = new Set(state.subjects.map((subject) => subject.id));
       state.scores = state.scores.filter((score) => ids.has(score.subjectId));
       state.auditLogs = state.auditLogs.filter((log) => ids.has(log.subjectId));
-      state.users = state.users.filter((candidate) =>
-        candidate.scope.split(',').some((scope) => scopes.has(scope.trim().toLocaleLowerCase('vi'))),
-      );
+      state.users = state.users.filter((candidate) => scopesOverlap(candidate.scope, authUser.scope));
     }
     res.json({
       ok: true,
@@ -326,7 +324,7 @@ export function createApiRouter(): Router {
     let { subjects } = readFullState();
     const user = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) { const scopes = new Set(user.scope.split(',').map((v) => v.trim().toLocaleLowerCase('vi'))); subjects = subjects.filter((s) => scopes.has(s.group.trim().toLocaleLowerCase('vi'))); }
+    if (!admin && user) subjects = subjects.filter((subject) => userHasScope(user.scope, subject.group));
     res.json({ ok: true, subjects });
   });
 
