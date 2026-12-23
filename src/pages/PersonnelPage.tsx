@@ -447,7 +447,7 @@ export function PersonnelPage() {
         const cells = Array.from({ length: 7 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
         if (cells.every((value) => !value)) return;
         const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-        const type: SubjectRecord['type'] = 'Cá nhân';
+        const type: SubjectRecord['type'] = 'Quân nhân';
         const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
         const subjectCode = codeMap[codeRaw] || '';
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
@@ -1065,7 +1065,7 @@ export function PersonnelPage() {
           <div className="flex flex-col gap-4">
             <div className="bg-surface-container-low border border-outline-variant/60 rounded-lg p-3">
               <p className="font-label text-[12px] text-on-surface-variant">
-                Cá nhân thực hiện
+                Quân nhân thực hiện
               </p>
               <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
                 {transferTarget.name} — Hiện tại: {transferTarget.group}
