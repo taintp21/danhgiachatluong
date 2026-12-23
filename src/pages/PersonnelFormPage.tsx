@@ -7,7 +7,6 @@ import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
   if (p.subjectCode) return p.subjectCode;
-  if (p.id.startsWith('HSQ-BS')) return 'QNCN';
   if (p.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
 }
@@ -250,7 +249,7 @@ export function PersonnelFormPage() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {true ? (
+            {(
               <div>
                 <label
                   htmlFor="f-subject-code"
@@ -271,7 +270,7 @@ export function PersonnelFormPage() {
                   ))}
                 </select>
               </div>
-            ) : null /* collective records removed */}
+             )}
             <div>
               <label
                 htmlFor="f-code"
@@ -361,7 +360,7 @@ export function PersonnelFormPage() {
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 shadow-xs transition-all"
             >
               <Save className="w-4 h-4" />
-              <span>{isEditing ? 'Cập nhật đối tượng' : 'Lưu hồ sơ quân nhân'}</span>
+              <span>{isEditing ? 'Cập nhật hồ sơ quân nhân' : 'Lưu hồ sơ quân nhân'}</span>
             </button>
           </div>
         </form>
