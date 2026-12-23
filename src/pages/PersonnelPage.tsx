@@ -223,7 +223,7 @@ export function PersonnelPage() {
       })
       .sort((a, b) => {
         const value = (subject: SubjectRecord) => sortField === 'id'
-          ? getDisplayMilitaryCode(subject) || getMainSubjectCode(subject)
+          ? getMainSubjectCode(subject)
           : subject.name;
         if (sortMode === 'unit') {
           const unitCompare = (unitOrder.get(a.group) ?? Number.MAX_SAFE_INTEGER) - (unitOrder.get(b.group) ?? Number.MAX_SAFE_INTEGER);
@@ -833,7 +833,7 @@ export function PersonnelPage() {
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Nhóm</span>
-                    <span className="text-[10px] normal-case font-semibold">{sortField === 'id' ? (sortMode === 'unit' ? 'Theo đơn vị' : sortMode === 'asc' ? '↑' : '↓') : ''}</span><ArrowUpDown className="w-3.5 h-3.5" />
+                    <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'id' ? 'text-primary' : ''}`} />
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
@@ -850,7 +850,7 @@ export function PersonnelPage() {
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Họ và tên</span>
-                    <span className="text-[10px] normal-case font-semibold">{sortField === 'name' ? (sortMode === 'unit' ? 'Theo đơn vị' : sortMode === 'asc' ? '↑' : '↓') : ''}</span><ArrowUpDown className="w-3.5 h-3.5" />
+                    <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'name' ? 'text-primary' : ''}`} />
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
@@ -1423,7 +1423,7 @@ export function PersonnelPage() {
                     htmlFor="person-code-filter"
                     className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
                   >
-                    Quân nhân
+                    Nhóm
                   </label>
                   <select
                     id="person-code-filter"
@@ -1431,7 +1431,7 @@ export function PersonnelPage() {
                     onChange={(e) => setDraftCodeFilter(e.target.value)}
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   >
-                    <option value="all">Tất cả quân nhân</option>
+                    <option value="all">Tất cả nhóm</option>
                     {PERSONNEL_GROUP_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.label}
