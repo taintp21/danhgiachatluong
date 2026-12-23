@@ -6,6 +6,7 @@ import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
 import { formatUserScopes, parseUserScopes } from '../utils/scopeUtils';
 import { normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
+import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
 export function UserFormPage() {
   const {
@@ -48,6 +49,7 @@ export function UserFormPage() {
   const [role, setRole] = useState<'Người chấm' | 'Quản lý hệ thống'>('Người chấm');
   // Tài khoản mới không tự gán đơn vị phụ trách; người tạo chủ động lựa chọn.
   const [selectedScopes, setSelectedScopes] = useState<string[]>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -68,6 +70,27 @@ export function UserFormPage() {
     if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
     setShowPassword(false);
   }, [editingUser, orgUnits]);
+
+  useEffect(() => {
+    let active = true;
+    apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {});
+    return () => { active = false; };
+  }, [orgUnits]);
+
+  const getUnitTreeDisplay = (unit: string) => {
+    const parts = unit.split(' / ');
+    if (parts.length > 1) return { label: parts[parts.length - 1], parentPath: parts.slice(0, -1).join(' / '), depth: parts.length - 1 };
+    const byName = new Map(unitHierarchy.map((item) => [item.name, item]));
+    const parents: string[] = [];
+    let parent = byName.get(unit)?.parentName ?? null;
+    const seen = new Set<string>([unit]);
+    while (parent && !seen.has(parent)) {
+      seen.add(parent);
+      parents.unshift(parent);
+      parent = byName.get(parent)?.parentName ?? null;
+    }
+    return { label: unit, parentPath: parents.join(' / '), depth: parents.length };
+  };
 
   const clearFieldError = (field: 'username' | 'fullname') => {
     setFieldErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous);
@@ -298,31 +321,30 @@ export function UserFormPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              <div className="flex flex-col gap-1.5">
                 {orgUnits.map((unit) => {
                   const checked = selectedScopes.includes(unit);
+                  const { depth, label, parentPath } = getUnitTreeDisplay(unit);
                   return (
                     <button
                       key={unit}
                       type="button"
                       onClick={() => toggleScope(unit)}
                       aria-pressed={checked}
+                      style={{ marginLeft: `${depth * 18}px`, width: `calc(100% - ${depth * 18}px)` }}
                       className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left transition-colors ${
                         checked
                           ? 'border-primary bg-primary/10 text-on-surface font-medium'
                           : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low/70'
                       }`}
                     >
-                      <span
-                        className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
-                          checked
-                            ? 'bg-primary border-primary text-on-primary'
-                            : 'border-outline bg-surface-container-lowest'
-                        }`}
-                      >
+                      <span className="w-4 h-4 rounded flex items-center justify-center border shrink-0">
                         {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
                       </span>
-                      <span className="font-body text-[13px] truncate">{unit}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-body text-[13px] truncate">{label}</span>
+                        {parentPath && <span className="block font-body text-[11px] text-on-surface-variant truncate">{parentPath}</span>}
+                      </span>
                     </button>
                   );
                 })}

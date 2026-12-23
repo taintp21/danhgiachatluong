@@ -382,6 +382,63 @@ export async function initDatabase(): Promise<void> {
   if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
 
+  // Give every unit a stable, branch-qualified key so equal leaf names can exist under different parents.
+  const legacyOrgRows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
+  const legacyOrgByName = new Map(legacyOrgRows.map((row) => [row.name, row]));
+  const resolvedOrgPaths = new Map<string, string>();
+  const resolvingOrgNames = new Set<string>();
+  const resolveOrgPath = (name: string): string => {
+    const cached = resolvedOrgPaths.get(name);
+    if (cached) return cached;
+    const row = legacyOrgByName.get(name);
+    if (!row || !row.parent_name || resolvingOrgNames.has(name)) return name;
+    resolvingOrgNames.add(name);
+    const parentPath = resolveOrgPath(row.parent_name);
+    resolvingOrgNames.delete(name);
+    const path = name.startsWith(`${parentPath} / `) ? name : `${parentPath} / ${name}`;
+    resolvedOrgPaths.set(name, path);
+    return path;
+  };
+  for (const row of legacyOrgRows) resolveOrgPath(row.name);
+  const orgPathChanges = new Map(legacyOrgRows.map((row) => [row.name, resolvedOrgPaths.get(row.name) ?? row.name]).filter(([oldName, newName]) => oldName !== newName));
+  if (orgPathChanges.size > 0) {
+    db.exec('BEGIN');
+    try {
+      const tempNames = new Map([...orgPathChanges.keys()].map((oldName, index) => [oldName, `__org_migrate_${index}_${Date.now()}__`]));
+      const usersToMigrate = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
+      const updateSubjectGroup = db.prepare('UPDATE subjects SET group_name = ? WHERE group_name = ?');
+      for (const [oldName, tempName] of tempNames) {
+        db.prepare('UPDATE org_units SET name = ? WHERE name = ?').run(tempName, oldName);
+        updateSubjectGroup.run(tempName, oldName);
+      }
+      const updateUserScope = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
+      for (const user of usersToMigrate) {
+        const parts = user.scope.split(',').map((part) => part.trim());
+        const updated = parts.map((part) => tempNames.get(part) ?? part);
+        if (updated.some((part, index) => part !== parts[index])) updateUserScope.run(updated.join(', '), user.id);
+      }
+      for (const [oldName, tempName] of tempNames) {
+        const row = legacyOrgByName.get(oldName)!;
+        const newName = orgPathChanges.get(oldName)!;
+        const newParent = row.parent_name ? (resolvedOrgPaths.get(row.parent_name) ?? row.parent_name) : null;
+        db.prepare('UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?').run(newName, newParent, tempName);
+        updateSubjectGroup.run(newName, tempName);
+      }
+      for (const user of usersToMigrate) {
+        const parts = user.scope.split(',').map((part) => part.trim());
+        const updated = parts.map((part) => {
+          const oldName = [...tempNames.entries()].find(([, tempName]) => tempName === part)?.[0];
+          return oldName ? orgPathChanges.get(oldName)! : part;
+        });
+        if (updated.some((part, index) => part !== parts[index])) updateUserScope.run(updated.join(', '), user.id);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   // Remove legacy collective records and their associated score history.
   // This is intentionally idempotent so existing LAN databases are cleaned once safely.
   db.exec(`
@@ -1199,10 +1256,12 @@ export async function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): P
 
 export function addOrgUnitDb(name: string, systemLog?: SystemLogEntry, parentName: string | null = null): void {
   runInTx(() => {
-    const maxOrder = (
-      db.prepare('SELECT COALESCE(MAX(sort_order), -1) as m FROM org_units').get() as { m: number }
-    ).m;
-    db.prepare('INSERT OR IGNORE INTO org_units (name, sort_order, parent_name) VALUES (?, ?, ?)').run(name, maxOrder + 1, parentName && parentName !== name ? parentName : null);
+    const cleanName = name.trim();
+    const key = parentName ? `${parentName} / ${cleanName}` : cleanName;
+    const exists = db.prepare('SELECT 1 FROM org_units WHERE name = ?').get(key);
+    if (exists) throw new Error('Đơn vị đã tồn tại trong nhánh này.');
+    const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), -1) as m FROM org_units').get() as { m: number }).m;
+    db.prepare('INSERT INTO org_units (name, sort_order, parent_name) VALUES (?, ?, ?)').run(key, maxOrder + 1, parentName || null);
     appendSystemLogDb(systemLog);
   });
 }
@@ -1214,25 +1273,39 @@ export function renameOrgUnitDb(
   parentName: string | null = null,
 ): void {
   runInTx(() => {
-    db.prepare('UPDATE org_units SET name = ?, version = version + 1 WHERE name = ?').run(nextName, prevName);
-    db.prepare('UPDATE org_units SET parent_name = ? WHERE parent_name = ?').run(nextName, prevName);
-    db.prepare('UPDATE org_units SET parent_name = ? WHERE name = ?').run(parentName && parentName !== nextName ? parentName : null, nextName);
-    db.prepare('UPDATE subjects SET version = version + 1 WHERE group_name = ?').run(prevName);
-    db.prepare('UPDATE subjects SET group_name = ? WHERE group_name = ?').run(nextName, prevName);
-    const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{
-      id: string;
-      scope: string;
-    }>;
-    const updateUserScope = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
-    for (const u of allUsers) {
-      const parts = u.scope
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (parts.includes(prevName)) {
-        const updated = parts.map((s) => (s === prevName ? nextName : s)).join(', ');
-        updateUserScope.run(updated, u.id);
-      }
+    const rows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
+    const descendants = getOrgUnitDescendants(prevName);
+    const newRoot = parentName ? `${parentName} / ${nextName.trim()}` : nextName.trim();
+    const mapping = new Map(descendants.map((oldName) => [oldName, oldName === prevName ? newRoot : newRoot + oldName.slice(prevName.length)]));
+    const temporary = new Map(descendants.map((oldName, index) => [oldName, `__org_move_${Date.now()}_${index}__`]));
+    const users = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
+    const updateUser = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
+    const updateSubject = db.prepare('UPDATE subjects SET group_name = ?, version = version + 1 WHERE group_name = ?');
+
+    for (const [oldName, tempName] of temporary) {
+      db.prepare('UPDATE org_units SET name = ? WHERE name = ?').run(tempName, oldName);
+      updateSubject.run(tempName, oldName);
+    }
+    for (const user of users) {
+      const parts = user.scope.split(',').map((part) => part.trim());
+      const updated = parts.map((part) => temporary.get(part) ?? part);
+      if (updated.some((part, index) => part !== parts[index])) updateUser.run(updated.join(', '), user.id);
+    }
+
+    for (const [oldName, tempName] of temporary) {
+      const finalName = mapping.get(oldName)!;
+      const oldParent = rows.find((row) => row.name === oldName)?.parent_name ?? null;
+      const finalParent = oldName === prevName ? parentName : (oldParent ? mapping.get(oldParent) ?? oldParent : null);
+      db.prepare('UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?').run(finalName, finalParent, tempName);
+      updateSubject.run(finalName, tempName);
+    }
+    for (const user of users) {
+      const parts = user.scope.split(',').map((part) => part.trim());
+      const updated = parts.map((part) => {
+        const oldName = [...temporary.entries()].find(([, tempName]) => tempName === part)?.[0];
+        return oldName ? mapping.get(oldName)! : part;
+      });
+      if (updated.some((part, index) => part !== parts[index])) updateUser.run(updated.join(', '), user.id);
     }
     appendSystemLogDb(systemLog);
   });

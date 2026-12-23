@@ -384,7 +384,7 @@ export function SettingsPage() {
                     id="settings-unit-name"
                     type="text"
                     ref={unitDraftNameRef}
-                    defaultValue={unitModalMode === 'edit' ? editingUnitOriginal ?? '' : ''}
+                    defaultValue={unitModalMode === 'edit' ? (editingUnitOriginal ?? '').split(' / ').pop() ?? '' : ''}
                     placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
                     autoFocus
                     required
