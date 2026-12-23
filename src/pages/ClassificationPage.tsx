@@ -398,7 +398,7 @@ export function ClassificationPage() {
                             navigate(
                               !isSaved
                                 ? 'scoring'
-                                : r.subjectType === 'Cá nhân'
+                                : r.subjectType === 'Quân nhân'
                                   ? 'personnel-detail'
                                   : 'subject-detail',
                               { subjectId: r.subjectId },
