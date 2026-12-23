@@ -89,9 +89,9 @@ export function ClassificationPage() {
     ).sort((a, b) => {
       let comparison = 0;
       if (sortField === 'rank') {
-        const aRank = a.rank ?? Number.MAX_SAFE_INTEGER;
-        const bRank = b.rank ?? Number.MAX_SAFE_INTEGER;
-        comparison = aRank - bRank;
+        if (a.rank === null && b.rank !== null) return 1;
+        if (b.rank === null && a.rank !== null) return -1;
+        comparison = (a.rank ?? 0) - (b.rank ?? 0);
       } else if (sortField === 'score') {
         comparison = a.score - b.score;
       } else {
@@ -118,7 +118,7 @@ export function ClassificationPage() {
       type="button"
       onClick={() => toggleSort(field)}
       className={`inline-flex items-center gap-1.5 hover:text-on-surface ${align}`}
-      aria-label={`Sắp xếp theo ${label} ${sortField === field ? (sortDirection === 'asc' ? 'giảm dần' : 'tăng dần') : ''}`}
+      aria-label={`Sắp xếp theo ${label} ${sortField === field ? (sortDirection === 'asc' ? 'tăng dần' : 'giảm dần') : ''}`}
     >
       <span>{label}</span>
       <span className="text-[10px] font-semibold">{sortField === field ? (sortDirection === 'asc' ? '↑' : '↓') : ''}</span>
