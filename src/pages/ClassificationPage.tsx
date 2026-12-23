@@ -28,7 +28,7 @@ function getToneIcon(tone: ThresholdTone) {
 }
 
 export function ClassificationPage() {
-  const { subjects, scores, orgUnits, classifyScore, navigate } =
+  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
