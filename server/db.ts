@@ -1220,28 +1220,35 @@ export function renameOrgUnitDb(
     const descendants = getOrgUnitDescendants(prevName);
     const newRoot = parentName ? `${parentName} / ${nextName.trim()}` : nextName.trim();
     const mapping = new Map(descendants.map((oldName) => [oldName, oldName === prevName ? newRoot : newRoot + oldName.slice(prevName.length)]));
-    const temporary = new Map(descendants.map((oldName, index) => [oldName, `__org_move_${index}_${Date.now()}__`]));
-    const updateSubject = db.prepare('UPDATE subjects SET group_name = ?, version = version + 1 WHERE group_name = ?');
+    const temporary = new Map(descendants.map((oldName, index) => [oldName, `__org_move_${Date.now()}_${index}__`]));
     const users = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
     const updateUser = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
+    const updateSubject = db.prepare('UPDATE subjects SET group_name = ?, version = version + 1 WHERE group_name = ?');
+
     for (const [oldName, tempName] of temporary) {
       db.prepare('UPDATE org_units SET name = ? WHERE name = ?').run(tempName, oldName);
       updateSubject.run(tempName, oldName);
-      for (const user of users) {
-        const parts = user.scope.split(',').map((part) => part.trim());
-        if (parts.includes(oldName)) updateUser.run(parts.map((part) => part === oldName ? tempName : part).join(', '), user.id);
-      }
     }
+    for (const user of users) {
+      const parts = user.scope.split(',').map((part) => part.trim());
+      const updated = parts.map((part) => temporary.get(part) ?? part);
+      if (updated.some((part, index) => part !== parts[index])) updateUser.run(updated.join(', '), user.id);
+    }
+
     for (const [oldName, tempName] of temporary) {
       const finalName = mapping.get(oldName)!;
       const oldParent = rows.find((row) => row.name === oldName)?.parent_name ?? null;
       const finalParent = oldName === prevName ? parentName : (oldParent ? mapping.get(oldParent) ?? oldParent : null);
       db.prepare('UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?').run(finalName, finalParent, tempName);
       updateSubject.run(finalName, tempName);
-      for (const user of users) {
-        const parts = user.scope.split(',').map((part) => part.trim());
-        if (parts.includes(tempName)) updateUser.run(parts.map((part) => part === tempName ? finalName : part).join(', '), user.id);
-      }
+    }
+    for (const user of users) {
+      const parts = user.scope.split(',').map((part) => part.trim());
+      const updated = parts.map((part) => {
+        const oldName = [...temporary.entries()].find(([, tempName]) => tempName === part)?.[0];
+        return oldName ? mapping.get(oldName)! : part;
+      });
+      if (updated.some((part, index) => part !== parts[index])) updateUser.run(updated.join(', '), user.id);
     }
     appendSystemLogDb(systemLog);
   });
