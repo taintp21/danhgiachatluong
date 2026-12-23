@@ -41,7 +41,6 @@ export function SubjectSearchBox({
   } = useAppData();
 
   const [open, setOpen] = useState(false);
-  const [typeFilter, setTypeFilter] = useState<'all' | 'Cá nhân' | 'Tập thể'>('all');
   const containerRef = useRef<HTMLDivElement>(null);
 
   const monthScoreMap = useMemo(() => {
@@ -60,7 +59,6 @@ export function SubjectSearchBox({
       .filter(Boolean);
 
     const list = subjects.filter((s) => {
-      if (typeFilter !== 'all' && s.type !== typeFilter) return false;
       if (queryTokens.length === 0) return true;
 
       const entry = monthScoreMap.get(s.id);
@@ -95,7 +93,7 @@ export function SubjectSearchBox({
       if (aActive !== bActive) return aActive - bActive;
       return a.name.localeCompare(b.name, 'vi');
     });
-  }, [subjects, globalSearch, typeFilter, monthScoreMap, classifyScore]);
+  }, [subjects, globalSearch, monthScoreMap, classifyScore]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -142,20 +140,6 @@ export function SubjectSearchBox({
               Quân nhân · {matchedSubjects.length}
             </span>
             <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface-container">
-              {(['all', 'Cá nhân', 'Tập thể'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTypeFilter(t)}
-                  className={`px-2.5 py-1 rounded-md font-label text-[11.5px] font-medium transition-colors whitespace-nowrap ${
-                    typeFilter === t
-                      ? 'bg-surface-container-lowest text-on-surface shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  {t === 'all' ? 'Tất cả' : t}
-                </button>
-              ))}
             </div>
           </div>
 
@@ -233,11 +217,11 @@ export function SubjectSearchBox({
                     </div>
 
                     <p className="font-body text-[12px] text-on-surface-variant truncate">
-                      {s.type === 'Cá nhân'
+                      {true
                         ? [s.rank, s.position, s.group].filter(Boolean).join(' · ')
                         : [
                                               s.group,
-                            s.collectiveLead ? `Phụ trách: ${s.collectiveLead}` : '',
+                            
                           ]
                             .filter(Boolean)
                             .join(' · ')}
