@@ -1058,6 +1058,9 @@ export function createSubjectDb(
 }
 
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
+  if (!['SQ', 'QNCN'].includes((s.subjectCode ?? '').trim().toUpperCase())) {
+    throw new Error('Nhóm quân nhân không hợp lệ. Chỉ hỗ trợ SQ và QNCN.');
+  }
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;
     db.prepare(
