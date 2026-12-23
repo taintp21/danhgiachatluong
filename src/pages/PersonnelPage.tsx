@@ -48,13 +48,13 @@ function SortDirectionIcon({ direction }: { direction: 'asc' | 'desc' }) {
     >
       {direction === 'asc' ? (
         <>
-          <path d="M12 19V5" />
-          <path d="m5 12 7-7 7 7" />
+          <path d="m8 8 4-4 4 4" />
+          <path d="M12 4v16" />
         </>
       ) : (
         <>
-          <path d="M12 5v14" />
-          <path d="m19 12-7 7-7-7" />
+          <path d="m8 16 4 4 4-4" />
+          <path d="M12 20V4" />
         </>
       )}
     </svg>
