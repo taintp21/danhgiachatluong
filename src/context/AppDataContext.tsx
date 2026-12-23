@@ -1684,7 +1684,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       };
       const newRecord = {
         ...formattedRecord,
-        changes: [`${formattedRecord.joined}: Thêm mới quân nhân (${formattedRecord.type}) vào ${formattedRecord.group}`],
+        changes: [`${formattedRecord.joined}: Thêm mới quân nhân vào ${formattedRecord.group}`],
       };
       if (!options?.suppressLoading) triggerCrudLoading('Đang lưu hồ sơ quân nhân...');
       try {
@@ -1692,7 +1692,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           category: 'Quân nhân',
           action: 'Thêm mới quân nhân',
           target: formattedRecord.name,
-          detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
+          detail: `Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
         });
         const createdSubject = await apiCreateSubject(newRecord, sysLog);
         setSubjects((prev) => [createdSubject, ...prev]);
