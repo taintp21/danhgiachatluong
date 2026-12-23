@@ -868,9 +868,9 @@ export function PersonnelPage() {
                     {sortField !== 'name' || sortMode === 'unit' ? (
                       <ArrowUpDown className="w-3.5 h-3.5" />
                     ) : sortMode === 'asc' ? (
-                      <ArrowUp className="w-3.5 h-3.5 text-primary" />
+                      <SortDirectionIcon direction="asc" />
                     ) : (
-                      <ArrowDown className="w-3.5 h-3.5 text-primary" />
+                      <SortDirectionIcon direction="desc" />
                     )}
                   </button>
                 </th>
