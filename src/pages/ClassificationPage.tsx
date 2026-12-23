@@ -31,7 +31,6 @@ export function ClassificationPage() {
   const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
-  const [activeScope, setActiveScope] = useState<'all' | 'individual' | 'collective'>('all');
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -61,12 +60,10 @@ export function ClassificationPage() {
       .map((sc) => {
         const subj = subjects.find((s) => s.id === sc.subjectId);
         if (!subj) return null;
-        const scope = 'individual';
         const level = 'Quân nhân';
         return {
           subjectId: subj.id,
           name: subj.name,
-          scope,
           level,
           org: subj.group,
           score: sc.finalScore,
@@ -84,11 +81,10 @@ export function ClassificationPage() {
     const q = search.toLowerCase().trim();
     return records.filter(
       (r) =>
-        (activeScope === 'all' || r.scope === activeScope) &&
         (orgFilter === 'all' || r.org === orgFilter || r.name === orgFilter) &&
         (!q || r.name.toLowerCase().includes(q)),
     );
-  }, [records, activeScope, orgFilter, search]);
+  }, [records, orgFilter, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -134,11 +130,10 @@ export function ClassificationPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => {
-                  setActiveScope(tab.id as 'all' | 'individual' | 'collective');
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                  activeScope === tab.id
+                  tab.id === 'all'
                     ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
                     : 'text-on-surface-variant hover:text-on-surface'
                 }`}
@@ -348,7 +343,7 @@ export function ClassificationPage() {
               ) : (
                 pageSlice.map((r) => {
                   const isSaved = r.status === 'Đã lưu';
-                  const clsInfo = classifyScore(r.score, r.subjectType, r.article14Violation);
+                  const clsInfo = classifyScore(r.score, r.article14Violation);
                   const ToneIcon = getToneIcon(clsInfo.tone);
 
                   return (
