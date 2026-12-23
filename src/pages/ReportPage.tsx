@@ -148,7 +148,6 @@ export function ReportPage() {
           militaryCode:
             (r.subject.militaryCode !== undefined ? r.subject.militaryCode : r.subject.id) || '—',
           name: r.subject.name,
-          type: 'Quân nhân',
           unit: r.subject.group,
           score: r.score,
           classificationLabel: r.classification.label,
