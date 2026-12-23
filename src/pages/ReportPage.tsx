@@ -48,7 +48,7 @@ export function ReportPage() {
       mSaved.forEach((sc) => {
         const subj = subjects.find((s) => s.id === sc.subjectId);
         if (!subj) return;
-        const cls = classifyScore(sc.finalScore, subj.type, sc.article14Violation);
+        const cls = classifyScore(sc.finalScore, sc.article14Violation);
         if (cls.key === 'xs' || cls.key === 'tot') {
           goodOrAbove += 1;
         }
