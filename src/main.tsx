@@ -19,8 +19,6 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ defa
 const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
 const ScoringPage = lazy(() => import('./pages/ScoringPage').then((m) => ({ default: m.ScoringPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
-const SubjectDetailPage = lazy(() => import('./pages/SubjectDetailPage').then((m) => ({ default: m.SubjectDetailPage })));
-const SubjectsPage = lazy(() => import('./pages/SubjectsPage').then((m) => ({ default: m.SubjectsPage })));
 const SystemLogPage = lazy(() => import('./pages/SystemLogPage').then((m) => ({ default: m.SystemLogPage })));
 const UserFormPage = lazy(() => import('./pages/UserFormPage').then((m) => ({ default: m.UserFormPage })));
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
@@ -43,12 +41,12 @@ const router = createBrowserRouter([
       { path: 'lich-su-cham-diem', element: <HistoryPage /> },
       { path: 'cham-diem/lich-su', element: <HistoryPage /> },
 
-      { path: 'doi-tuong-thi-dua', element: <SubjectsPage /> },
-      { path: 'doi-tuong', element: <SubjectsPage /> },
-      { path: 'doi-tuong-thi-dua/chi-tiet', element: <SubjectDetailPage /> },
-      { path: 'doi-tuong-thi-dua/:subjectId', element: <SubjectDetailPage /> },
-      { path: 'doi-tuong/chi-tiet', element: <SubjectDetailPage /> },
-      { path: 'doi-tuong/:subjectId', element: <SubjectDetailPage /> },
+      { path: 'doi-tuong-thi-dua', element: <PersonnelPage /> },
+      { path: 'doi-tuong', element: <PersonnelPage /> },
+      { path: 'doi-tuong-thi-dua/chi-tiet', element: <PersonnelDetailPage /> },
+      { path: 'doi-tuong-thi-dua/:subjectId', element: <PersonnelDetailPage /> },
+      { path: 'doi-tuong/chi-tiet', element: <PersonnelDetailPage /> },
+      { path: 'doi-tuong/:subjectId', element: <PersonnelDetailPage /> },
 
       { path: 'danh-sach-quan-nhan', element: <PersonnelPage /> },
       { path: 'quan-ly-doi-tuong', element: <PersonnelPage /> },
