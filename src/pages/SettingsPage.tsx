@@ -303,7 +303,7 @@ export function SettingsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
-                            {subjectCount} đối tượng · {userCount} tài khoản
+                            {subjectCount} quân nhân · {userCount} tài khoản
                           </td>
                           <td className="px-5 py-3.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-3">
