@@ -415,10 +415,10 @@ interface AppDataContextValue {
   updateOrgUnit: (prevName: string, nextName: string, parentName?: string | null) => { ok: boolean; error?: string };
   deleteOrgUnit: (name: string, descendants?: string[]) => { ok: boolean; error?: string };
 
-  updateThresholdRule: (scope: 'individual' | 'collective', rule: ThresholdRule) => void;
+  updateThresholdRule: (rule: ThresholdRule) => void;
   classifyScore: (
     score: number,
-    subjectType: 'Cá nhân' | 'Tập thể',
+    subjectType: 'Cá nhân',
     article14Violation?: boolean,
   ) => ClassificationResult;
   computeFinalScore: (
@@ -742,7 +742,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (persisted.khtGrayApplied) {
       return {
         individual: persisted.thresholds.individual,
-        collective: persisted.thresholds.individual,
       };
     }
     const migrateRule = (rule: ThresholdConfig['individual']): ThresholdConfig['individual'] => ({
@@ -755,7 +754,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     });
     return {
       individual: migrateRule(persisted.thresholds.individual),
-      collective: migrateRule(persisted.thresholds.individual),
     };
   });
   const [thresholdAudits, setThresholdAudits] = useState<ThresholdAuditEntry[]>(() => {
@@ -838,8 +836,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     setCriteria(safeCriteria);
     setUsers(data.users);
     setOrgUnits(data.orgUnits);
-    const sharedRule = data.thresholds.individual ?? data.thresholds.collective;
-    setThresholds({ individual: sharedRule, collective: sharedRule });
+    setThresholds({ individual: data.thresholds.individual });
     setThresholdAudits(data.thresholdAudits);
     setNotifications(data.notifications);
     setSystemLogs(data.systemLogs);
@@ -1500,7 +1497,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const classifyScore = useCallback(
     (
       score: number,
-      _subjectType: 'Cá nhân' | 'Tập thể',
+      _subjectType: 'Cá nhân',
       article14Violation = false,
     ): ClassificationResult => {
       if (article14Violation) {
@@ -1685,7 +1682,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         name: formattedName,
         rank: capitalizeSentence(record.rank),
         position: record.position === '—' ? '—' : capitalizeSentence(record.position),
-        collectiveLead: record.collectiveLead ? capitalizePersonName(record.collectiveLead) : '',
         group: capitalizeSentence(record.group),
         orgLevel: capitalizeSentence(record.orgLevel),
         note: capitalizeSentence(record.note),
@@ -2373,7 +2369,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       const nextThresholds: ThresholdConfig = {
         individual: normalizedRule,
-        collective: normalizedRule,
       };
       const auditEntry: ThresholdAuditEntry = {
         id: `th-${Date.now()}`,
