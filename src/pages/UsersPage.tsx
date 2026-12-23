@@ -272,35 +272,38 @@ export function UsersPage() {
                           });
                         });
 
-                        const renderChildren = (nodes: Map<string, ScopeNode>): React.ReactNode =>
+                        const renderBranches = (nodes: Map<string, ScopeNode>): React.ReactNode =>
                           Array.from(nodes.values()).map((node) => (
-                            <span key={node.name} className="inline-flex flex-wrap items-center gap-1">
+                            <div
+                              key={node.name}
+                              className="inline-flex min-w-0 flex-col items-start gap-1 rounded-md border border-outline-variant/70 bg-surface-container-low/40 p-1.5"
+                            >
                               <span
-                                className="inline-flex items-center rounded bg-surface-container-low px-1.5 py-0.5 text-[11.5px] leading-4 text-on-surface-variant"
+                                className="font-medium text-[11.5px] leading-4 text-on-surface"
                                 title={node.name}
                               >
                                 {node.name}
                               </span>
                               {node.children.size > 0 && (
-                                <span className="inline-flex flex-wrap items-center gap-1">
-                                  {renderChildren(node.children)}
-                                </span>
+                                <div className="flex flex-wrap items-start gap-1 border-l-2 border-outline-variant pl-1.5">
+                                  {renderBranches(node.children)}
+                                </div>
                               )}
-                            </span>
+                            </div>
                           ));
 
                         const renderRoots = Array.from(roots.values()).map((node) => (
-                          <div key={node.name} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-semibold text-on-surface whitespace-nowrap">{node.name}</span>
+                          <div key={node.name} className="space-y-1.5">
+                            <div className="font-semibold text-on-surface whitespace-nowrap">{node.name}</div>
                             {node.children.size > 0 && (
-                              <span className="inline-flex flex-wrap items-center gap-1">
-                                {renderChildren(node.children)}
-                              </span>
+                              <div className="flex flex-wrap items-start gap-1.5 pl-2">
+                                {renderBranches(node.children)}
+                              </div>
                             )}
                           </div>
                         ));
 
-                        return <div className="space-y-1">{renderRoots}</div>;
+                        return <div className="space-y-2">{renderRoots}</div>;
                       })()
                     )}
                   </td>
