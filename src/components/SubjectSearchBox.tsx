@@ -14,8 +14,6 @@ function normalizeSearchText(value: string): string {
 
 function getSubjectTypeCode(subject: SubjectRecord): string {
   if (subject.subjectCode) return subject.subjectCode;
-  if (subject.type === 'Tập thể' || subject.id.startsWith('TT-')) return 'TT';
-  if (subject.id.startsWith('HSQ-BS')) return 'HSQ-BS';
   if (subject.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
 }
@@ -28,7 +26,7 @@ interface SubjectSearchBoxProps {
 
 export function SubjectSearchBox({
   id = 'subject-global-search',
-  placeholder = 'Tìm đối tượng, mã số, đơn vị...',
+  placeholder = 'Tìm quân nhân, mã số, đơn vị...',
   dropdownAlign = 'left',
 }: SubjectSearchBoxProps) {
   const {
@@ -141,7 +139,7 @@ export function SubjectSearchBox({
         >
           <div className="px-4 py-2.5 bg-surface-container-low/60 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
             <span className="font-title text-[12.5px] font-semibold text-on-surface tabular-nums">
-              Đối tượng thi đua · {matchedSubjects.length}
+              Quân nhân · {matchedSubjects.length}
             </span>
             <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface-container">
               {(['all', 'Cá nhân', 'Tập thể'] as const).map((t) => (
@@ -163,13 +161,13 @@ export function SubjectSearchBox({
 
           {matchedSubjects.length === 0 ? (
             <div className="px-4 py-8 text-center font-body text-[13px] text-on-surface-variant">
-              Không tìm thấy đối tượng nào phù hợp
+              Không tìm thấy quân nhân nào phù hợp
               {globalSearch.trim() ? ` với "${globalSearch.trim()}"` : ''}.
             </div>
           ) : (
             <ul
               role="listbox"
-              aria-label="Danh sách đối tượng thi đua"
+              aria-label="Danh sách quân nhân"
               className="max-h-96 overflow-y-auto divide-y divide-outline-variant"
             >
               {matchedSubjects.slice(0, 25).map((s) => {
@@ -212,7 +210,7 @@ export function SubjectSearchBox({
                     aria-selected={false}
                     onClick={() => {
                       setOpen(false);
-                      navigate(s.type === 'Tập thể' ? 'subject-detail' : 'personnel-detail', {
+                      navigate('personnel-detail', {
                         subjectId: s.id,
                       });
                     }}
@@ -293,7 +291,7 @@ export function SubjectSearchBox({
 
           {matchedSubjects.length > 25 && (
             <div className="px-4 py-2 bg-surface-container-low/60 border-t border-outline-variant font-label text-[11.5px] text-on-surface-variant text-center">
-              Đang hiển thị 25 / {matchedSubjects.length} đối tượng — nhập thêm từ khóa để lọc chi tiết
+              Đang hiển thị 25 / {matchedSubjects.length} quân nhân — nhập thêm từ khóa để lọc chi tiết
             </div>
           )}
         </div>
