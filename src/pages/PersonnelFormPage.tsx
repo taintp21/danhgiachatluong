@@ -135,7 +135,7 @@ export function PersonnelFormPage() {
     const payload: Omit<SubjectRecord, 'id' | 'changes'> = {
       subjectCode: prefix,
       militaryCode: code || '',
-      type: 'Cá nhân',
+      type: 'Quân nhân',
       name,
       rank,
       orgLevel: '',
