@@ -857,7 +857,7 @@ export function PersonnelPage() {
                     onClick={() => {
                       if (sortField !== 'name') {
                         setSortField('name');
-                        setSortMode('unit');
+                        setSortMode('asc');
                       } else {
                         setSortMode((mode) => mode === 'unit' ? 'asc' : mode === 'asc' ? 'desc' : 'unit');
                       }
