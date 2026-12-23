@@ -392,6 +392,7 @@ export async function initDatabase(): Promise<void> {
     DELETE FROM subjects
     WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%';
   `);
+  db.prepare("UPDATE subjects SET type = 'Quân nhân' WHERE type = 'Cá nhân'").run();
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
   db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
@@ -543,7 +544,6 @@ export function readFullState(): BackendStatePayload {
     rank: string;
     org_level: string;
     position: string;
-    collective_lead: string | null;
     group_name: string;
     joined: string;
     status: SubjectRecord['status'];
@@ -1315,7 +1315,7 @@ export function saveLoginSettingsDb(background: string): void {
 
 
 /**
- * Chốt điểm cuối tháng cho các đối tượng đang hoạt động chưa có kết quả.
+ * Chốt điểm cuối tháng cho các quân nhân đang hoạt động chưa có kết quả.
  * Những bản ghi đã được người dùng lưu trong tháng luôn được giữ nguyên.
  */
 export function autoSaveUnscoredSubjectsForMonth(period: string): number {
