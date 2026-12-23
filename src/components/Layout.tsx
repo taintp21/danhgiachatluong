@@ -65,7 +65,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { id: 'scoring', label: 'Chấm điểm thi đua', icon: FileEdit, matchRoutes: ['scoring', 'history'] },
   {
     id: 'classification',
-    label: 'Xếp loại nhiệm vụ',
+    label: 'Xếp loại hoàn thành nhiệm vụ',
     icon: Award,
     matchRoutes: ['classification', 'report'],
   },
