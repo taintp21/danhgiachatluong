@@ -63,14 +63,13 @@ export function SubjectSearchBox({
 
       const entry = monthScoreMap.get(s.id);
       const cls = entry
-        ? classifyScore(entry.finalScore, s.type, entry.article14Violation)
+        ? classifyScore(entry.finalScore, entry.article14Violation)
         : null;
       const haystack = normalizeSearchText(
         [
           s.name,
           getSubjectTypeCode(s),
           s.militaryCode !== undefined ? s.militaryCode : s.id,
-          s.type,
           s.rank,
           s.position,
           s.group,
