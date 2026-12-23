@@ -418,7 +418,6 @@ interface AppDataContextValue {
   updateThresholdRule: (rule: ThresholdRule) => void;
   classifyScore: (
     score: number,
-    subjectType: 'Quân nhân',
     article14Violation?: boolean,
   ) => ClassificationResult;
   computeFinalScore: (
@@ -1497,7 +1496,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const classifyScore = useCallback(
     (
       score: number,
-      _subjectType: 'Quân nhân',
       article14Violation = false,
     ): ClassificationResult => {
       if (article14Violation) {
@@ -1714,11 +1712,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const target = subjects.find((s) => s.id === id);
       const formattedPartial: Partial<SubjectRecord> = {
         ...partial,
-        ...(partial.name !== undefined
-          ? {
-              name: capitalizePersonName(partial.name),
-            }
-          : {}),
+        ...(partial.name !== undefined ? { name: capitalizePersonName(partial.name) } : {}),
         ...(partial.rank !== undefined ? { rank: capitalizeSentence(partial.rank) } : {}),
         ...(partial.position !== undefined
           ? {
