@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { INDIVIDUAL_SUBJECT_CODES, MAIN_ADMIN_SCOPE, MILITARY_RANKS } from '../data/initialData';
+import { PERSONNEL_GROUP_CODES, MAIN_ADMIN_SCOPE, MILITARY_RANKS } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
@@ -246,8 +246,7 @@ export function PersonnelFormPage() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {(
-              <div>
+            <div>
                 <label
                   htmlFor="f-subject-code"
                   className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
@@ -260,14 +259,13 @@ export function PersonnelFormPage() {
                   onChange={(e) => setFSubjectCode(e.target.value)}
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                 >
-                  {INDIVIDUAL_SUBJECT_CODES.map((c) => (
+                  {PERSONNEL_GROUP_CODES.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.label}
                     </option>
                   ))}
                 </select>
-              </div>
-             )}
+            </div>
             <div>
               <label
                 htmlFor="f-code"
