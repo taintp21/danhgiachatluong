@@ -28,15 +28,9 @@ export const MAIN_ADMIN_SCOPE = 'Toàn hệ thống';
 export const INDIVIDUAL_SUBJECT_CODES = [
   { code: 'SQ', label: 'Sĩ quan (SQ)' },
   { code: 'QNCN', label: 'Quân nhân chuyên nghiệp (QNCN)' },
-  { code: 'HSQ-BS', label: 'Hạ sĩ quan - Binh sĩ (HSQ-BS)' },
 ] as const;
 
 export const MILITARY_RANKS = [
-  'Binh nhì',
-  'Binh nhất',
-  'Hạ sĩ',
-  'Trung sĩ',
-  'Thượng sĩ',
   'Thiếu úy',
   'Trung úy',
   'Thượng úy',
