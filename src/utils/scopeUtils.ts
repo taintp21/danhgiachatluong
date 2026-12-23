@@ -29,10 +29,23 @@ export function formatUserScopes(scopes: string[]): string {
   return result.join(', ');
 }
 
+function normalizeScopePath(value: string): string {
+  return value.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
+}
+
+function isSameOrDescendantUnit(unit: string, parent: string): boolean {
+  const normalizedUnit = normalizeScopePath(unit);
+  const normalizedParent = normalizeScopePath(parent);
+  return Boolean(
+    normalizedUnit &&
+      normalizedParent &&
+      (normalizedUnit === normalizedParent || normalizedUnit.startsWith(`${normalizedParent} / `)),
+  );
+}
+
 export function userHasScope(userScope: string | undefined | null, targetUnit: string): boolean {
-  const target = targetUnit.trim().toLowerCase();
-  if (!target) return false;
-  return parseUserScopes(userScope).some((s) => s.toLowerCase() === target);
+  if (!targetUnit.trim()) return false;
+  return parseUserScopes(userScope).some((scope) => isSameOrDescendantUnit(targetUnit, scope));
 }
 
 
@@ -45,6 +58,12 @@ export function scopesOverlap(
   firstScope: string | undefined | null,
   secondScope: string | undefined | null,
 ): boolean {
-  const first = new Set(parseUserScopes(firstScope).map((item) => item.toLowerCase()));
-  return parseUserScopes(secondScope).some((item) => first.has(item.toLowerCase()));
+  const first = parseUserScopes(firstScope);
+  const second = parseUserScopes(secondScope);
+  return first.some((firstUnit) =>
+    second.some((secondUnit) =>
+      isSameOrDescendantUnit(firstUnit, secondUnit) ||
+      isSameOrDescendantUnit(secondUnit, firstUnit),
+    ),
+  );
 }
