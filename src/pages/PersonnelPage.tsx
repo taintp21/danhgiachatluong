@@ -2,6 +2,8 @@ import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'r
 import type ExcelJS from 'exceljs';
 import {
   ArrowRightLeft,
+  ArrowUp,
+  ArrowDown,
   ArrowUpDown,
   Award,
   BadgeCheck,
@@ -815,8 +817,13 @@ export function PersonnelPage() {
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Nhóm</span>
-                    <span className="text-[10px] normal-case font-semibold">{sortField === 'id' ? (sortMode === 'unit' ? '↕' : sortMode === 'asc' ? '↑' : '↓') : ''}</span>
-                    <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'id' ? 'text-primary' : ''}`} />
+                    {sortField !== 'id' || sortMode === 'unit' ? (
+                      <ArrowUpDown className="w-3.5 h-3.5" />
+                    ) : sortMode === 'asc' ? (
+                      <ArrowUp className="w-3.5 h-3.5 text-primary" />
+                    ) : (
+                      <ArrowDown className="w-3.5 h-3.5 text-primary" />
+                    )}
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
@@ -833,8 +840,13 @@ export function PersonnelPage() {
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Họ và tên</span>
-                    <span className="text-[10px] normal-case font-semibold">{sortField === 'name' ? (sortMode === 'unit' ? '↕' : sortMode === 'asc' ? '↑' : '↓') : ''}</span>
-                    <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'name' ? 'text-primary' : ''}`} />
+                    {sortField !== 'name' || sortMode === 'unit' ? (
+                      <ArrowUpDown className="w-3.5 h-3.5" />
+                    ) : sortMode === 'asc' ? (
+                      <ArrowUp className="w-3.5 h-3.5 text-primary" />
+                    ) : (
+                      <ArrowDown className="w-3.5 h-3.5 text-primary" />
+                    )}
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
