@@ -929,7 +929,7 @@ export function PersonnelPage() {
                               )}
                               <Building2 className="w-4 h-4 text-primary shrink-0" />
                               <span className="font-title text-[13.5px] font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
-                                {unitName}
+                                {unitName.split(' / ').pop() ?? unitName}
                               </span>
                             </div>
                             <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums shrink-0">
