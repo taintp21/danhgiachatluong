@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Building2,
   Check,
@@ -38,7 +38,7 @@ export function SettingsPage() {
 
   const [isUnitsExpanded, setIsUnitsExpanded] = useState(false);
   const [unitModalMode, setUnitModalMode] = useState<'add' | 'edit' | null>(null);
-  const [unitDraftName, setUnitDraftName] = useState('');
+  const unitDraftNameRef = useRef<HTMLInputElement>(null);
   const [unitParentName, setUnitParentName] = useState('');
   const [editingUnitOriginal, setEditingUnitOriginal] = useState<string | null>(null);
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
@@ -103,14 +103,12 @@ export function SettingsPage() {
 
   const openAddUnitModal = () => {
     setEditingUnitOriginal(null);
-    setUnitDraftName('');
     setUnitParentName('');
     setUnitModalMode('add');
   };
 
   const openEditUnitModal = (unit: string) => {
     setEditingUnitOriginal(unit);
-    setUnitDraftName(unit);
     setUnitParentName(unitHierarchy.find((item) => item.name === unit)?.parentName ?? '');
     setConfirmDeleteUnit(null);
     setUnitModalMode('edit');
@@ -130,6 +128,7 @@ export function SettingsPage() {
 
   const handleSaveUnit = (e: React.FormEvent) => {
     e.preventDefault();
+    const unitDraftName = unitDraftNameRef.current?.value ?? '';
     if (unitModalMode === 'add') {
       const res = addOrgUnit(unitDraftName, unitParentName || null);
       if (!res.ok) {
@@ -147,7 +146,6 @@ export function SettingsPage() {
     }
     setUnitModalMode(null);
     setEditingUnitOriginal(null);
-    setUnitDraftName('');
     setUnitParentName('');
     setIsUnitsExpanded(true);
   };
@@ -385,8 +383,8 @@ export function SettingsPage() {
                   <input
                     id="settings-unit-name"
                     type="text"
-                    value={unitDraftName}
-                    onChange={(e) => setUnitDraftName(e.target.value)}
+                    ref={unitDraftNameRef}
+                    defaultValue={unitModalMode === 'edit' ? editingUnitOriginal ?? '' : ''}
                     placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
                     autoFocus
                     required

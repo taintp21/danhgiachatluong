@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
@@ -24,33 +24,28 @@ export function CriterionFormPage() {
     : undefined;
   const isEditing = Boolean(editingCriterion);
 
-  const [critCode, setCritCode] = useState('');
+  const critCodeRef = useRef<HTMLInputElement>(null);
   const [critParent, setCritParent] = useState('');
-  const [critName, setCritName] = useState('');
-  const [critDesc, setCritDesc] = useState('');
+  const critNameRef = useRef<HTMLInputElement>(null);
+  const critDescRef = useRef<HTMLTextAreaElement>(null);
   const [critCat, setCritCat] = useState<CriterionCategory>('Tiêu chí phụ');
-  const [critMax, setCritMax] = useState('2');
-  const [critRangeMin, setCritRangeMin] = useState('');
+  const critMaxRef = useRef<HTMLInputElement>(null);
+  const critRangeMinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (editingCriterion) {
-      setCritCode(editingCriterion.code);
       setCritParent(editingCriterion.parentCode ?? '');
-      setCritName(editingCriterion.name);
-      setCritDesc(editingCriterion.desc ?? '');
       setCritCat(editingCriterion.cat);
-      setCritMax(String(editingCriterion.max));
-      const minMatch = editingCriterion.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
-      setCritRangeMin(minMatch ? minMatch[1].replace(',', '.') : '');
     } else {
-      setCritCode('');
       setCritParent('');
-      setCritName('');
-      setCritDesc('');
       setCritCat('Tiêu chí phụ');
-      setCritMax('2');
-      setCritRangeMin('');
     }
+    if (critCodeRef.current) critCodeRef.current.value = editingCriterion?.code ?? '';
+    if (critNameRef.current) critNameRef.current.value = editingCriterion?.name ?? '';
+    if (critDescRef.current) critDescRef.current.value = editingCriterion?.desc ?? '';
+    if (critMaxRef.current) critMaxRef.current.value = String(editingCriterion?.max ?? 2);
+    const minMatch = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
+    if (critRangeMinRef.current) critRangeMinRef.current.value = minMatch ? minMatch[1].replace(',', '.') : '';
   }, [editingCriterion]);
 
   const mainGroups = useMemo(
@@ -64,6 +59,11 @@ export function CriterionFormPage() {
       showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền chỉnh sửa tiêu chí.', 'error');
       return;
     }
+    const critName = critNameRef.current?.value ?? '';
+    const critCode = critCodeRef.current?.value ?? '';
+    const critDesc = critDescRef.current?.value ?? '';
+    const critMax = critMaxRef.current?.value ?? '2';
+    const critRangeMin = critRangeMinRef.current?.value ?? '';
     const cleanName = critName.trim();
     const cleanCode = critCode.trim() || `M${criteria.length + 1}`;
     if (!cleanName) {
@@ -159,8 +159,8 @@ export function CriterionFormPage() {
               <input
                 type="text"
                 id="crit-code"
-                value={critCode}
-                onChange={(e) => setCritCode(e.target.value)}
+                ref={critCodeRef} defaultValue={editingCriterion?.code ?? ''}
+                
                 placeholder="VD: 1.3"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
@@ -195,8 +195,8 @@ export function CriterionFormPage() {
                 type="number"
                 id="crit-max"
                 step={1}
-                value={critMax}
-                onChange={(e) => setCritMax(e.target.value)}
+                ref={critMaxRef} defaultValue={String(editingCriterion?.max ?? 2)}
+                
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none tabular-nums"
               />
             </div>
@@ -240,8 +240,8 @@ export function CriterionFormPage() {
                 min={0}
                 max={critMax === '' ? undefined : Number(critMax)}
                 step="0.1"
-                value={critRangeMin}
-                onChange={(e) => setCritRangeMin(e.target.value)}
+                ref={critRangeMinRef} defaultValue={(() => { const match = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i); return match ? match[1].replace(',', '.') : ''; })()}
+                
                 placeholder="VD: 5"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
@@ -263,8 +263,8 @@ export function CriterionFormPage() {
             <input
               type="text"
               id="crit-name"
-              value={critName}
-              onChange={(e) => setCritName(e.target.value)}
+              ref={critNameRef} defaultValue={editingCriterion?.name ?? ''}
+              
               placeholder="Ví dụ: Thực hiện nhiệm vụ đột xuất"
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
@@ -280,8 +280,8 @@ export function CriterionFormPage() {
             <textarea
               id="crit-desc"
               rows={3}
-              value={critDesc}
-              onChange={(e) => setCritDesc(e.target.value)}
+              ref={critDescRef} defaultValue={editingCriterion?.desc ?? ''}
+              
               placeholder="Mô tả chi tiết nội dung đánh giá..."
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] p-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
@@ -41,17 +41,17 @@ export function PersonnelFormPage() {
   const [formError, setFormError] = useState('');
   const [editDiffPreview, setEditDiffPreview] = useState('');
   const [fSubjectCode, setFSubjectCode] = useState<string>('SQ');
-  const [fCode, setFCode] = useState('');
+  const fCodeRef = useRef<HTMLInputElement>(null);
   const [fStatus, setFStatus] = useState<SubjectStatus>('Đang hoạt động');
-  const [fName, setFName] = useState('');
-  const [fRank, setFRank] = useState('');
+  const fNameRef = useRef<HTMLInputElement>(null);
+  const fRankRef = useRef<HTMLInputElement>(null);
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
-  const [fPosition, setFPosition] = useState('');
+  const fPositionRef = useRef<HTMLInputElement>(null);
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
-  const [fNote, setFNote] = useState('');
-  const [fTransferDate, setFTransferDate] = useState('2026-11-30');
-  const [fTransferDest, setFTransferDest] = useState('');
-  const [fTransferReason, setFTransferReason] = useState('');
+  const fNoteRef = useRef<HTMLInputElement>(null);
+  const fTransferDateRef = useRef<HTMLInputElement>(null);
+  const fTransferDestRef = useRef<HTMLInputElement>(null);
+  const fTransferReasonRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     setFormError('');
@@ -62,38 +62,34 @@ export function PersonnelFormPage() {
         } · ${editingSubject.group}`,
       );
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
-      setFCode(getDisplayMilitaryCode(editingSubject));
       setFStatus(editingSubject.status);
-      setFName(editingSubject.name);
-      setFRank(editingSubject.rank || '');
-      setFPosition(editingSubject.position === '—' ? '' : editingSubject.position);
       setFGroup(editingSubject.group);
-      setFNote(editingSubject.note || '');
-      setFTransferDate('2026-11-30');
-      setFTransferDest('');
-      setFTransferReason('');
     } else {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
-      setFCode('');
       setFStatus('Đang hoạt động');
-      setFName('');
-      setFRank('');
-      setFPosition('');
       setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
-      setFNote('');
-      setFTransferDate('2026-11-30');
-      setFTransferDest('');
-      setFTransferReason('');
     }
+    if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
+    if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
+    if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
+    if (fPositionRef.current) fPositionRef.current.value = editingSubject?.position === '—' ? '' : editingSubject?.position ?? '';
+    if (fNoteRef.current) fNoteRef.current.value = editingSubject?.note ?? '';
+    if (fTransferDateRef.current) fTransferDateRef.current.value = '2026-11-30';
+    if (fTransferDestRef.current) fTransferDestRef.current.value = '';
+    if (fTransferReasonRef.current) fTransferReasonRef.current.value = '';
   }, [editingSubject, orgUnits]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = fCode.trim();
-    const name = fName.trim();
-    const rank = fRank.trim();
-    const pos = fPosition.trim();
+    const code = fCodeRef.current?.value.trim() ?? '';
+    const name = fNameRef.current?.value.trim() ?? '';
+    const rank = fRankRef.current?.value.trim() ?? '';
+    const pos = fPositionRef.current?.value.trim() ?? '';
+    const note = fNoteRef.current?.value.trim() ?? '';
+    const transferDate = fTransferDateRef.current?.value ?? '';
+    const transferDest = fTransferDestRef.current?.value.trim() ?? '';
+    const transferReason = fTransferReasonRef.current?.value.trim() ?? '';
 
     if (!name || !rank || !pos) {
       setFormError(
@@ -114,7 +110,7 @@ export function PersonnelFormPage() {
       }
     }
 
-    if (fStatus === 'Đã chuyển công tác' && (!fTransferDate || !fTransferDest.trim() || !fTransferReason.trim())) {
+    if (fStatus === 'Đã chuyển công tác' && (!transferDate || !transferDest || !transferReason)) {
       setFormError('Vui lòng nhập đầy đủ Ngày chuyển, Đơn vị tiếp nhận và Lý do chuyển công tác.');
       return;
     }
@@ -123,13 +119,13 @@ export function PersonnelFormPage() {
 
     const transferSummary =
       fStatus === 'Đã chuyển công tác'
-        ? `Chuyển công tác ngày ${formatDateVN(fTransferDate)} đến ${fTransferDest.trim()} (Lý do: ${fTransferReason.trim()})`
+        ? `Chuyển công tác ngày ${formatDateVN(transferDate)} đến ${transferDest} (Lý do: ${transferReason})`
         : '';
     const combinedNote = transferSummary
-      ? fNote.trim()
-        ? `${fNote.trim()}\n${transferSummary}`
+      ? note
+        ? `${note}\n${transferSummary}`
         : transferSummary
-      : fNote.trim();
+      : note;
 
     const payload: Omit<SubjectRecord, 'id' | 'changes'> = {
       subjectCode: prefix,
@@ -204,8 +200,8 @@ export function PersonnelFormPage() {
                   <input
                     id="f-transfer-date"
                     type="date"
-                    value={fTransferDate}
-                    onChange={(e) => setFTransferDate(e.target.value)}
+                    ref={fTransferDateRef}
+                    defaultValue="2026-11-30"
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[14px] py-2.5 px-3.5 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   />
                 </div>
@@ -219,8 +215,8 @@ export function PersonnelFormPage() {
                   <input
                     id="f-transfer-dest"
                     type="text"
-                    value={fTransferDest}
-                    onChange={(e) => setFTransferDest(e.target.value)}
+                    ref={fTransferDestRef}
+                    defaultValue=""
                     placeholder="VD: Trung đoàn 2, Sư đoàn 3..."
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[14px] py-2.5 px-3.5 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   />
@@ -236,8 +232,8 @@ export function PersonnelFormPage() {
                 <textarea
                   id="f-transfer-reason"
                   rows={2}
-                  value={fTransferReason}
-                  onChange={(e) => setFTransferReason(e.target.value)}
+                  ref={fTransferReasonRef}
+                  defaultValue=""
                   placeholder="Nhập lý do chuyển công tác..."
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[14px] py-2.5 px-3.5 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                 />
@@ -277,8 +273,8 @@ export function PersonnelFormPage() {
               <input
                 type="text"
                 id="f-code"
-                value={fCode}
-                onChange={(e) => setFCode(e.target.value)}
+                ref={fCodeRef}
+                defaultValue={editingSubject ? getDisplayMilitaryCode(editingSubject) : ''}
                 placeholder="Nhập mã số quân nhân"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] placeholder:font-body placeholder:text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
               />
@@ -295,8 +291,8 @@ export function PersonnelFormPage() {
             <input
               type="text"
               id="f-name"
-              value={fName}
-              onChange={(e) => setFName(e.target.value)}
+              ref={fNameRef}
+              defaultValue={editingSubject?.name ?? ''}
               placeholder="VD: Nguyễn Văn A"
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
             />
@@ -305,12 +301,12 @@ export function PersonnelFormPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="f-rank" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Cấp bậc <span className="text-error">*</span></label>
-              <input id="f-rank" list="military-ranks" value={fRank} onChange={(e) => setFRank(e.target.value)} placeholder="Chọn hoặc nhập cấp bậc..." className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+              <input id="f-rank" list="military-ranks" ref={fRankRef} defaultValue={editingSubject?.rank ?? ''} placeholder="Chọn hoặc nhập cấp bậc..." className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
               <datalist id="military-ranks">{MILITARY_RANKS.map((rank) => <option key={rank} value={rank} />)}</datalist>
             </div>
             <div>
               <label htmlFor="f-position" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Chức vụ <span className="text-error">*</span></label>
-              <input id="f-position" value={fPosition} onChange={(e) => setFPosition(e.target.value)} placeholder="VD: Nhân viên nghiệp vụ" className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+              <input id="f-position" ref={fPositionRef} defaultValue={editingSubject?.position === '—' ? '' : editingSubject?.position ?? ''} placeholder="VD: Nhân viên nghiệp vụ" className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
             </div>
           </div>
 
@@ -347,8 +343,8 @@ export function PersonnelFormPage() {
             <input
               type="text"
               id="f-note"
-              value={fNote}
-              onChange={(e) => setFNote(e.target.value)}
+              ref={fNoteRef}
+              defaultValue={editingSubject?.note ?? ''}
               placeholder="Thông tin bổ sung về quân nhân..."
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
             />
