@@ -137,8 +137,8 @@ const ROUTE_PATHS: Record<RouteId, string> = {
   login: '/dang-nhap',
   dashboard: '/tong-quan',
   scoring: '/cham-diem-thi-dua',
-  subjects: '/doi-tuong-thi-dua',
-  'subject-detail': '/doi-tuong-thi-dua',
+  subjects: '/danh-sach-quan-nhan',
+  'subject-detail': '/danh-sach-quan-nhan',
   personnel: '/danh-sach-quan-nhan',
   'personnel-detail': '/danh-sach-quan-nhan',
   'personnel-form': '/danh-sach-quan-nhan',
@@ -1674,9 +1674,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
       )) return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
       if (!canSyncApi()) return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
-      const formattedName = record.type === 'Quân nhân'
-        ? capitalizePersonName(record.name)
-        : capitalizeSentence(record.name);
+      const formattedName = capitalizePersonName(record.name);
       const formattedRecord: Omit<SubjectRecord, 'id' | 'changes'> = {
         ...record,
         name: formattedName,
@@ -1714,15 +1712,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     (id: string, partial: Partial<SubjectRecord>) => {
       const todayVN = getTodayVN();
       const target = subjects.find((s) => s.id === id);
-      const targetType = partial.type ?? target?.type ?? 'Quân nhân';
       const formattedPartial: Partial<SubjectRecord> = {
         ...partial,
         ...(partial.name !== undefined
           ? {
-              name:
-                targetType === 'Quân nhân'
-                  ? capitalizePersonName(partial.name)
-                  : capitalizeSentence(partial.name),
+              name: capitalizePersonName(partial.name),
             }
           : {}),
         ...(partial.rank !== undefined ? { rank: capitalizeSentence(partial.rank) } : {}),
