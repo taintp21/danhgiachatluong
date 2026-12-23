@@ -787,7 +787,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
       INSERT INTO subjects (id, subject_code, military_code, type, name, rank, org_level, position, collective_lead, group_name, joined, status, note, changes_json)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    for (const s of state.subjects) {
+    for (const s of state.subjects.filter((item) => item.type !== 'Tập thể')) {
       insertSubject.run(
         s.id,
         s.subjectCode ?? null,
@@ -1057,6 +1057,7 @@ export function createSubjectDb(
 }
 
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
+  if (s.type === 'Tập thể') throw new Error('Không còn hỗ trợ hồ sơ tập thể.');
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;
     db.prepare(
