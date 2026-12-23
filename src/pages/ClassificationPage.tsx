@@ -61,8 +61,8 @@ export function ClassificationPage() {
       .map((sc) => {
         const subj = subjects.find((s) => s.id === sc.subjectId);
         if (!subj) return null;
-        const scope = subj.type === 'Tập thể' ? 'collective' : 'individual';
-        const level = subj.type === 'Cá nhân' ? 'Cá nhân' : 'Tập thể';
+        const scope = 'individual';
+        const level = 'Quân nhân';
         return {
           subjectId: subj.id,
           name: subj.name,
@@ -128,9 +128,8 @@ export function ClassificationPage() {
             role="tablist"
           >
             {[
-              { id: 'all', label: 'Tất cả đối tượng' },
-              { id: 'individual', label: 'Cá nhân' },
-              { id: 'collective', label: 'Tập thể / Đơn vị' },
+              { id: 'all', label: 'Tất cả quân nhân' },
+              
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -288,7 +287,7 @@ export function ClassificationPage() {
               htmlFor="cls-search"
               className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
             >
-              Tìm đối tượng
+              Tìm quân nhân
             </label>
             <input
               type="search"
@@ -315,7 +314,7 @@ export function ClassificationPage() {
                   Hạng
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Đối tượng
+                  Quân nhân
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
                   Cấp / Đơn vị
@@ -424,7 +423,7 @@ export function ClassificationPage() {
           totalItems={filtered.length}
           pageSize={pageSize}
           onPageChange={setPage}
-          itemLabel="đối tượng"
+          itemLabel="quân nhân"
         />
       </section>
     </Layout>
