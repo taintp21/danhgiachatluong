@@ -34,7 +34,7 @@ export function UsersPage() {
   );
   const visibleOrgUnits = isAdmin
     ? orgUnits
-    : parseUserScopes(currentUser?.scope).filter((scope) => orgUnits.includes(scope));
+    : orgUnits.filter((unit) => userHasScope(currentUser?.scope, unit));
   const activeScopeFilter =
     scopeFilter === 'all' ||
     (isAdmin && scopeFilter === SYSTEM_ADMIN_SCOPE) ||
