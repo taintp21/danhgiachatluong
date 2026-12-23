@@ -12,7 +12,7 @@ function normalizeSearchText(value: string): string {
     .trim();
 }
 
-function getSubjectTypeCode(subject: SubjectRecord): string {
+function getPersonnelGroupCode(subject: SubjectRecord): string {
   if (subject.subjectCode) return subject.subjectCode;
   if (subject.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
@@ -68,7 +68,7 @@ export function SubjectSearchBox({
       const haystack = normalizeSearchText(
         [
           s.name,
-          getSubjectTypeCode(s),
+          getPersonnelGroupCode(s),
           s.militaryCode !== undefined ? s.militaryCode : s.id,
           s.rank,
           s.position,
@@ -151,7 +151,7 @@ export function SubjectSearchBox({
               className="max-h-96 overflow-y-auto divide-y divide-outline-variant"
             >
               {matchedSubjects.slice(0, 25).map((s) => {
-                const code = getSubjectTypeCode(s);
+                const code = getPersonnelGroupCode(s);
                 const displayId = s.militaryCode !== undefined ? s.militaryCode : s.id;
                 const entry = monthScoreMap.get(s.id);
                 const cls = entry
