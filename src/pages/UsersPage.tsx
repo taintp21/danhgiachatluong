@@ -9,8 +9,8 @@ import { parseUserScopes, scopesOverlap, userHasScope } from '../utils/scopeUtil
 
 export function UsersPage() {
   const {
-    isAdmin,
-    isSuperAdmin,
+    isQuản lý hệ thống,
+    isSuperQuản lý hệ thống,
     currentUser,
     users,
     orgUnits,
@@ -27,17 +27,17 @@ export function UsersPage() {
   const pageSize = 10;
 
   const visibleUsers = useMemo(
-    () => isAdmin
+    () => isQuản lý hệ thống
       ? users
       : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope)),
-    [users, isAdmin, currentUser?.scope],
+    [users, isQuản lý hệ thống, currentUser?.scope],
   );
-  const visibleOrgUnits = isAdmin
+  const visibleOrgUnits = isQuản lý hệ thống
     ? orgUnits
     : parseUserScopes(currentUser?.scope).filter((scope) => orgUnits.includes(scope));
   const activeScopeFilter =
     scopeFilter === 'all' ||
-    (isAdmin && scopeFilter === SYSTEM_ADMIN_SCOPE) ||
+    (isQuản lý hệ thống && scopeFilter === SYSTEM_ADMIN_SCOPE) ||
     visibleOrgUnits.includes(scopeFilter)
       ? scopeFilter
       : 'all';
@@ -55,9 +55,9 @@ export function UsersPage() {
           (statusFilter === 'all' || (statusFilter === 'active' ? u.active : !u.active)),
       )
       .sort((a, b) => {
-        const aIsMainAdmin = a.id === 'usr-admin' || a.username.toLowerCase() === 'admin';
-        const bIsMainAdmin = b.id === 'usr-admin' || b.username.toLowerCase() === 'admin';
-        if (aIsMainAdmin !== bIsMainAdmin) return aIsMainAdmin ? -1 : 1;
+        const aIsMainQuản lý hệ thống = a.id === 'usr-admin' || a.username.toLowerCase() === 'admin';
+        const bIsMainQuản lý hệ thống = b.id === 'usr-admin' || b.username.toLowerCase() === 'admin';
+        if (aIsMainQuản lý hệ thống !== bIsMainQuản lý hệ thống) return aIsMainQuản lý hệ thống ? -1 : 1;
         return 0;
       });
   }, [visibleUsers, search, roleFilter, activeScopeFilter, statusFilter]);
@@ -67,19 +67,19 @@ export function UsersPage() {
   const pageSlice = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const openAddModal = () => {
-    if (!isAdmin) {
-      showToast('Chỉ Admin mới có quyền tạo tài khoản.', 'error');
+    if (!isQuản lý hệ thống) {
+      showToast('Chỉ Quản lý hệ thống mới có quyền tạo tài khoản.', 'error');
       return;
     }
     navigate('user-form');
   };
 
   const openEditModal = (user: SystemUser) => {
-    if (!isAdmin) {
-      showToast('Chỉ Admin mới có quyền chỉnh sửa tài khoản.', 'error');
+    if (!isQuản lý hệ thống) {
+      showToast('Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản.', 'error');
       return;
     }
-    const targetIsMainAdmin = Boolean(
+    const targetIsMainQuản lý hệ thống = Boolean(
       user.id === 'usr-admin' ||
         user.username.trim().toLowerCase() === 'admin' ||
         user.scope === MAIN_ADMIN_SCOPE,
@@ -89,14 +89,14 @@ export function UsersPage() {
         (currentUser &&
           user.username.trim().toLowerCase() === currentUser.username.trim().toLowerCase()),
     );
-    if (targetIsMainAdmin && !isEditingSelf) {
+    if (targetIsMainQuản lý hệ thống && !isEditingSelf) {
       showToast('Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa.', 'error');
       return;
     }
-    const targetIsSuperAdmin = Boolean(user.isSuperAdmin || user.id === 'usr-super-admin');
-    if (targetIsSuperAdmin && !isSuperAdmin) {
+    const targetIsSuperQuản lý hệ thống = Boolean(user.isSuperQuản lý hệ thống || user.id === 'usr-super-admin');
+    if (targetIsSuperQuản lý hệ thống && !isSuperQuản lý hệ thống) {
       showToast(
-        'Chỉ Admin mới có quyền chỉnh sửa tài khoản này.',
+        'Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.',
         'error',
       );
       return;
@@ -105,15 +105,15 @@ export function UsersPage() {
   };
 
   return (
-    <Layout title="Quản lý tài khoản" subtitle={isAdmin ? `${visibleUsers.length} tài khoản` : `${visibleUsers.length} tài khoản trong phạm vi phụ trách`}>
-      {!isAdmin && (
+    <Layout title="Quản lý tài khoản" subtitle={isQuản lý hệ thống ? `${visibleUsers.length} tài khoản` : `${visibleUsers.length} tài khoản trong phạm vi phụ trách`}>
+      {!isQuản lý hệ thống && (
         <section
           role="status"
           className="bg-surface-container-low/70 border border-outline-variant rounded-xl px-4 py-3 flex items-center gap-2.5 text-on-surface-variant"
         >
           <Lock className="w-4 h-4 shrink-0 text-primary" />
           <p className="font-body text-[13px]">
-            Chế độ chỉ xem: Chỉ tài khoản <span className="font-semibold text-on-surface">Admin</span> mới có quyền thêm, sửa hoặc khóa tài khoản.
+            Chế độ chỉ xem: Chỉ tài khoản <span className="font-semibold text-on-surface">Quản lý hệ thống</span> mới có quyền thêm, sửa hoặc khóa tài khoản.
           </p>
         </section>
       )}
@@ -140,9 +140,9 @@ export function UsersPage() {
             }}
             className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
-            <option value="all">Tất cả loại tài khoản</option>
-            <option value="Người chấm">Người dùng</option>
-            <option value="Quản lý hệ thống">Admin</option>
+            <option value="all">Tất cả vai trò</option>
+            <option value="Người chấm">Người chấm</option>
+            <option value="Quản lý hệ thống">Quản lý hệ thống</option>
           </select>
           <select
             aria-label="Lọc đơn vị phụ trách"
@@ -154,7 +154,7 @@ export function UsersPage() {
             className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="all">Tất cả đơn vị</option>
-            {isAdmin && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
+            {isQuản lý hệ thống && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
             {visibleOrgUnits.map((unit) => (
               <option key={unit} value={unit}>
                 {unit}
@@ -176,7 +176,7 @@ export function UsersPage() {
           </select>
         </div>
 
-        {isAdmin && (
+        {isQuản lý hệ thống && (
           <button
             type="button"
             onClick={openAddModal}
@@ -232,16 +232,16 @@ export function UsersPage() {
                         u.username.trim().toLowerCase() ===
                           currentUser.username.trim().toLowerCase()),
                   );
-                  const targetIsMainAdmin = Boolean(
+                  const targetIsMainQuản lý hệ thống = Boolean(
                     u.id === 'usr-admin' ||
                       u.username.trim().toLowerCase() === 'admin' ||
                       u.scope === MAIN_ADMIN_SCOPE,
                   );
-                  const targetIsSuperAdmin = Boolean(u.isSuperAdmin || u.id === 'usr-super-admin');
-                  const disableEditMainAdmin = targetIsMainAdmin && !isSelf;
-                  const disableEditSuperAdmin =
-                    disableEditMainAdmin || (targetIsSuperAdmin && !isSuperAdmin);
-                  const disableDeactivate = targetIsSuperAdmin || Boolean(isSelf && u.active);
+                  const targetIsSuperQuản lý hệ thống = Boolean(u.isSuperQuản lý hệ thống || u.id === 'usr-super-admin');
+                  const disableEditMainQuản lý hệ thống = targetIsMainQuản lý hệ thống && !isSelf;
+                  const disableEditSuperQuản lý hệ thống =
+                    disableEditMainQuản lý hệ thống || (targetIsSuperQuản lý hệ thống && !isSuperQuản lý hệ thống);
+                  const disableDeactivate = targetIsSuperQuản lý hệ thống || Boolean(isSelf && u.active);
 
                   return (
                 <tr key={u.id} className="hover:bg-surface-container-low/50 transition-colors">
@@ -252,7 +252,7 @@ export function UsersPage() {
                     {u.name}
                   </td>
                   <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                    <span>{u.role === 'Quản lý hệ thống' ? 'Admin' : 'Người dùng'}</span>
+                    <span>{u.role === 'Quản lý hệ thống' ? 'Quản lý hệ thống' : 'Người chấm'}</span>
                   </td>
                   <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant">
                     {u.scope === MAIN_ADMIN_SCOPE ? (
@@ -291,21 +291,21 @@ export function UsersPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                    {isAdmin ? (
+                    {isQuản lý hệ thống ? (
                       <div className="inline-flex items-center justify-end gap-3">
                         <button
                           type="button"
-                          disabled={disableEditSuperAdmin}
+                          disabled={disableEditSuperQuản lý hệ thống}
                           title={
-                            disableEditMainAdmin
+                            disableEditMainQuản lý hệ thống
                               ? 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa'
-                              : disableEditSuperAdmin
-                                ? 'Chỉ tài khoản Admin mới có quyền sửa'
+                              : disableEditSuperQuản lý hệ thống
+                                ? 'Chỉ tài khoản Quản lý hệ thống mới có quyền sửa'
                                 : undefined
                           }
                           onClick={() => openEditModal(u)}
                           className={`inline-flex items-center gap-1 font-label text-[12.5px] font-medium whitespace-nowrap ${
-                            disableEditSuperAdmin
+                            disableEditSuperQuản lý hệ thống
                               ? 'text-on-surface-variant/50 cursor-not-allowed'
                               : 'text-primary hover:underline'
                           }`}
@@ -317,16 +317,16 @@ export function UsersPage() {
                           type="button"
                           disabled={disableDeactivate}
                           title={
-                            targetIsSuperAdmin
-                              ? 'Không thể vô hiệu hóa tài khoản Admin'
+                            targetIsSuperQuản lý hệ thống
+                              ? 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống'
                               : disableDeactivate
                                 ? 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập'
                                 : undefined
                           }
                           onClick={() => {
-                            if (targetIsSuperAdmin) {
+                            if (targetIsSuperQuản lý hệ thống) {
                               showToast(
-                                'Không thể vô hiệu hóa tài khoản Admin.',
+                                'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.',
                                 'error',
                               );
                               return;
