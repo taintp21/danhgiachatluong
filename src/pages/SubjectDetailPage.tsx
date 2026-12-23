@@ -37,7 +37,7 @@ export function SubjectDetailPage() {
   const subject = useMemo(() => {
     const found = subjects.find((s) => s.id === selectedSubjectId);
     if (found) return found;
-    return subjects.find((s) => s.type === 'Tập thể') ?? subjects[0];
+    return subjects[0];
   }, [subjects, selectedSubjectId]);
 
   const periodHistory = useMemo(() => {
@@ -54,9 +54,7 @@ export function SubjectDetailPage() {
 
   const members = useMemo(
     () =>
-      subjects.filter(
-        (s) => s.type === 'Cá nhân' && s.group === subject.name && s.status !== 'Ngừng quản lý',
-      ),
+      [],
     [subjects, subject.name],
   );
 
@@ -77,7 +75,7 @@ export function SubjectDetailPage() {
 
   return (
     <Layout
-      title={`Đối tượng thi đua / ${subject.name}`}
+      title={`Hồ sơ quân nhân / ${subject.name}`}
       backAction={{
         label: `Quay lại ${getRouteLabel(backTarget)}`,
         onClick: () => goBack('personnel'),
@@ -88,7 +86,7 @@ export function SubjectDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-headline text-[16px] sm:text-[18px] font-semibold shrink-0">
-              {subject.subjectCode || (subject.type === 'Tập thể' ? 'TT' : subject.id.split('-')[0])}
+              {subject.subjectCode || subject.id.split('-')[0]}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -108,8 +106,7 @@ export function SubjectDetailPage() {
               </div>
               <p className="font-body text-[13px] sm:text-[14px] text-on-surface-variant mt-0.5">
                 {subject.militaryCode ? `Mã: ${subject.militaryCode} · ` : ''}
-                {subject.type === 'Tập thể' ? 'Tập thể' : subject.rank} · Phụ trách:{' '}
-                {subject.collectiveLead || 'Ban chỉ huy đơn vị'}
+                {subject.rank} · {subject.position} · {subject.group}
               </p>
             </div>
           </div>
