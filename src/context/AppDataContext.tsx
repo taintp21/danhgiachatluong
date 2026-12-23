@@ -1347,7 +1347,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             target: `${matched.name} (${matched.username})`,
             detail: logUnit
               ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${isAdminAccount ? 'Admin' : 'Người dùng'}`
-              : `Đăng nhập với vai trò ${matched.role}`,
+              : `Đăng nhập với vai trò ${isAdminAccount ? 'Admin' : 'Người dùng'}`,
             actor: matched.name,
             actorRole: matched.role,
           },
@@ -1839,7 +1839,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSubject = useCallback(
     async (id: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin) return { ok: false, error: 'Chỉ Admin mới có quyền xóa hồ sơ quân nhân.' };
       const target = subjects.find((subject) => subject.id === id);
       if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
       const sysLog = appendSystemLog({
@@ -1866,7 +1866,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSubjects = useCallback(
     async (ids: string[]): Promise<{ ok: boolean; error?: string }> => {
-      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin) return { ok: false, error: 'Chỉ Admin mới có quyền xóa hồ sơ quân nhân.' };
       const uniqueIds = [...new Set(ids)];
       if (uniqueIds.length === 0) return { ok: false, error: 'Chưa chọn hồ sơ cần xóa.' };
       const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
@@ -2101,7 +2101,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateUser = useCallback(
     (id: string, updates: Partial<Omit<SystemUser, 'id' | 'roleKey'>>) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền thực hiện thao tác này.' };
+        return { ok: false, error: 'Chỉ Admin mới có quyền thực hiện thao tác này.' };
       }
       const target = users.find((u) => u.id === id);
       if (!target) {
@@ -2248,7 +2248,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const target = users.find((u) => u.id === id);
       if (!target) return;
       if (target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id) {
-        showToast('Không thể vô hiệu hóa tài khoản Quản lý hệ thống.', 'error');
+        showToast('Không thể vô hiệu hóa tài khoản Admin.', 'error');
         return;
       }
       if (
@@ -2377,7 +2377,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const addOrgUnit = useCallback(
     (name: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền thêm đơn vị.' };
+        return { ok: false, error: 'Chỉ Admin mới có quyền thêm đơn vị.' };
       }
       const normalized = name.trim().replace(/\s+/g, ' ');
       if (!normalized) {
@@ -2406,7 +2406,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateOrgUnit = useCallback(
     (prevName: string, nextName: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền sửa đơn vị.' };
+        return { ok: false, error: 'Chỉ Admin mới có quyền sửa đơn vị.' };
       }
       const normalized = nextName.trim().replace(/\s+/g, ' ');
       if (!normalized) {
@@ -2451,7 +2451,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const deleteOrgUnit = useCallback(
     (name: string, descendants: string[] = [name]) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin (Quản lý hệ thống) mới có quyền xóa đơn vị.' };
+        return { ok: false, error: 'Chỉ Admin mới có quyền xóa đơn vị.' };
       }
       triggerCrudLoading('Đang xóa đơn vị...');
       setOrgUnits((prev) => prev.filter((u) => !descendants.includes(u)));
