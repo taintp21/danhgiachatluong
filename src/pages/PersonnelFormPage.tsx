@@ -3,7 +3,7 @@ import { ChevronDown, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { INDIVIDUAL_SUBJECT_CODES, MAIN_ADMIN_SCOPE, MILITARY_RANKS } from '../data/initialData';
-import type { SubjectRecord, SubjectStatus, SubjectType } from '../types/emulation';
+import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
   if (p.subjectCode) return p.subjectCode;
@@ -63,7 +63,6 @@ export function PersonnelFormPage() {
           editingSubject.rank
         } · ${editingSubject.group}`,
       );
-      setFType(editingSubject.type);
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFCode(getDisplayMilitaryCode(editingSubject));
       setFStatus(editingSubject.status);
@@ -83,7 +82,6 @@ export function PersonnelFormPage() {
       setFName('');
       setFRank('');
       setFPosition('');
-      setFCollectiveLead('');
       setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
       setFNote('');
       setFTransferDate('2026-11-30');
@@ -101,9 +99,7 @@ export function PersonnelFormPage() {
 
     if (!name || !rank || !pos) {
       setFormError(
-        fType === 'Cá nhân'
-          ? 'Vui lòng nhập đầy đủ Họ và tên, Cấp bậc và Chức vụ.'
-          : 'Vui lòng nhập Họ và tên.',
+        'Vui lòng nhập đầy đủ Họ và tên, Cấp bậc và Chức vụ.',
       );
       return;
     }
