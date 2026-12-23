@@ -207,9 +207,9 @@ export function ReportPage() {
             type="button"
             onClick={handleExportExcel}
             disabled={isExportingExcel}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors whitespace-nowrap disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] hover:border-[#13452A] shadow-xs transition-colors whitespace-nowrap disabled:opacity-60"
           >
-            <FileSpreadsheet className="w-4 h-4 text-on-surface-variant" />
+            <FileSpreadsheet className="w-4 h-4" />
             <span>{isExportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
           </button>
         </div>
