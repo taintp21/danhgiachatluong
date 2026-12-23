@@ -25,7 +25,7 @@ export function SubjectsPage() {
       const sc = scoreMap.get(subj.id);
       const scoreVal = sc ? sc.finalScore : 0;
       const statusLabel = sc && sc.status === 'Đã lưu' ? 'Đã chấm' : 'Bản nháp';
-      const levelLabel = subj.type === 'Cá nhân' ? 'Cá nhân' : 'Tập thể';
+      const levelLabel = 'Quân nhân';
       const groupLabel = subj.group;
 
       return {
