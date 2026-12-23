@@ -224,7 +224,7 @@ export function ReportPage() {
               So sánh tỷ lệ giữa các tháng
             </h2>
             <p className="font-body text-[13px] text-on-surface-variant mt-0.5">
-              Tỷ lệ % đối tượng đạt mức Hoàn thành tốt trở lên
+              Tỷ lệ % quân nhân đạt mức Hoàn thành tốt trở lên
             </p>
           </div>
 
