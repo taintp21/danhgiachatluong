@@ -30,7 +30,7 @@ import { Pagination } from '../components/Pagination';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { INDIVIDUAL_SUBJECT_CODES, MILITARY_RANKS } from '../data/initialData';
-import type { SubjectRecord, SubjectStatus, SubjectType } from '../types/emulation';
+import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
@@ -89,7 +89,6 @@ export function PersonnelPage() {
       if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
     };
   }, [search, debouncedSearch]);
-  const [typeFilter, setTypeFilter] = useState('all');
   const [codeFilter, setCodeFilter] = useState('all');
   const [groupFilter, setGroupFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -108,7 +107,6 @@ export function PersonnelPage() {
     return () => { active = false; };
   }, [orgUnits]);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [draftTypeFilter, setDraftTypeFilter] = useState('all');
   const [draftCodeFilter, setDraftCodeFilter] = useState('all');
   const [draftGroupFilter, setDraftGroupFilter] = useState('all');
   const [draftStatusFilter, setDraftStatusFilter] = useState('all');
@@ -129,12 +127,11 @@ export function PersonnelPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [filterDrawerOpen]);
 
-  const activeFilterCount = [typeFilter, codeFilter, groupFilter, statusFilter].filter(
+  const activeFilterCount = [codeFilter, groupFilter, statusFilter].filter(
     (v) => v !== 'all',
   ).length;
 
   const openFilterDrawer = () => {
-    setDraftTypeFilter(typeFilter);
     setDraftCodeFilter(codeFilter);
     setDraftGroupFilter(groupFilter);
     setDraftStatusFilter(statusFilter);
@@ -142,7 +139,6 @@ export function PersonnelPage() {
   };
 
   const handleApplyFilters = () => {
-    setTypeFilter(draftTypeFilter);
     setCodeFilter(draftCodeFilter);
     setGroupFilter(draftGroupFilter);
     setStatusFilter(draftStatusFilter);
@@ -150,7 +146,6 @@ export function PersonnelPage() {
   };
 
   const handleResetDraftFilters = () => {
-    setDraftTypeFilter('all');
     setDraftCodeFilter('all');
     setDraftGroupFilter('all');
     setDraftStatusFilter('all');
@@ -175,7 +170,7 @@ export function PersonnelPage() {
   }, [subjects, currentUser?.scope, isAdmin]);
 
   const kpis = useMemo(() => {
-    const indivSubjects = scopedSubjects.filter((s) => s.type !== 'Tập thể');
+    const indivSubjects = scopedSubjects;
     const isSubjectActive = (s: SubjectRecord) =>
       s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
     const sqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'SQ');
@@ -203,11 +198,10 @@ export function PersonnelPage() {
           mainCode.toLowerCase().includes(q) ||
           p.name.toLowerCase().includes(q) ||
           (p.position || '').toLowerCase().includes(q);
-        const matchT = typeFilter === 'all' || p.type === typeFilter;
         const matchC = codeFilter === 'all' || mainCode === codeFilter;
         const matchG = groupFilter === 'all' || p.group === groupFilter;
         const matchS = statusFilter === 'all' || p.status === statusFilter;
-        return matchQ && matchT && matchC && matchG && matchS;
+        return matchQ && matchC && matchG && matchS;
       })
       .sort((a, b) => {
         const valA =
@@ -220,7 +214,7 @@ export function PersonnelPage() {
             : b[sortField] || '';
         return sortAsc ? valA.localeCompare(valB, 'vi') : valB.localeCompare(valA, 'vi');
       });
-  }, [scopedSubjects, debouncedSearch, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
+  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
@@ -242,7 +236,7 @@ export function PersonnelPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [debouncedSearch, typeFilter, codeFilter, groupFilter, statusFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, codeFilter, groupFilter, statusFilter]);
 
   useEffect(() => {
     const currentIds = new Set(subjects.map((subject) => subject.id));
@@ -366,7 +360,7 @@ export function PersonnelPage() {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Danh sách quân nhân');
     ws.columns = [
-      { header: 'Đối tượng', key: 'subjectCode', width: 14 },
+      { header: 'Quân nhân', key: 'subjectCode', width: 14 },
       { header: 'Họ và tên', key: 'name', width: 28 },
       { header: 'Cấp bậc', key: 'level', width: 22 },
       { header: 'Chức vụ', key: 'position', width: 24 },
@@ -407,7 +401,7 @@ export function PersonnelPage() {
     a.click();
     URL.revokeObjectURL(url);
     showToast(
-      `Đã xuất ${filtered.length} đối tượng. Tệp đã được tải xuống thư mục Downloads.`,
+      `Đã xuất ${filtered.length} quân nhân. Tệp đã được tải xuống thư mục Downloads.`,
       'success',
     );
   };
@@ -436,14 +430,13 @@ export function PersonnelPage() {
       // So sánh theo thông tin nhận diện nghiệp vụ, không dùng ID Excel hoặc ID DB.
       const normalizeDuplicateField = (value: unknown) => String(value ?? '')
         .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
-      const duplicateKey = (subject: Pick<SubjectRecord, 'type' | 'subjectCode' | 'name' | 'rank' | 'position' | 'collectiveLead' | 'group'>) =>
+      const duplicateKey = (subject: Pick<SubjectRecord, 'type' | 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>) =>
         [subject.type, subject.subjectCode, subject.name, subject.rank,
           subject.position,
           normalizeOrgUnitLookupName(subject.group)]
           .map(normalizeDuplicateField).join('|');
       const existingKeys = new Set(subjects.map(duplicateKey));
       const importedKeys = new Set<string>();
-      const allowedTypes = ['Cá nhân'];
       const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
       const codeMap: Record<string, string> = {
         'SQ': 'SQ', 'SĨ QUAN (SQ)': 'SQ', 'SĨ QUAN': 'SQ',
@@ -528,7 +521,6 @@ export function PersonnelPage() {
           subjectCode, militaryCode: '', type, name,
           rank: level, orgLevel: '',
           position: posOrLead || '—',
-          collectiveLead: '',
           group: resolvedGroup, joined: '', status, note,
         };
         if (!rowErrors.length) {
@@ -843,7 +835,7 @@ export function PersonnelPage() {
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
-                  Loại đối tượng
+                  Nhóm quân nhân
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Cấp bậc
@@ -1325,7 +1317,7 @@ export function PersonnelPage() {
                   {importRows.map((row) => (
                     <tr key={row.rowNumber} className={row.errors.length ? 'bg-error/5' : ''}>
                       <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
-                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{index === 5 ? (row.unitDisplay || cell || '—') : (cell || '—')}</td>)}
+                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{index === 4 ? (row.unitDisplay || cell || '—') : (cell || '—')}</td>)}
                       <td className="px-3 py-2 min-w-[220px]">
                         {row.errors.length ? (
                           <ul className="space-y-1 text-error">
@@ -1488,7 +1480,6 @@ export function PersonnelPage() {
                   type="button"
                   onClick={handleResetDraftFilters}
                   disabled={
-                    draftTypeFilter === 'all' &&
                     draftCodeFilter === 'all' &&
                     draftGroupFilter === 'all' &&
                     draftStatusFilter === 'all'
