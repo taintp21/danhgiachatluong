@@ -260,7 +260,7 @@ export function PersonnelFormPage() {
                   htmlFor="f-subject-code"
                   className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
                 >
-                  Đối tượng <span className="text-error">*</span>
+                  Nhóm quân nhân <span className="text-error">*</span>
                 </label>
                 <select
                   id="f-subject-code"
@@ -311,99 +311,6 @@ export function PersonnelFormPage() {
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
             />
           </div>
-
-          {fType === 'Cá nhân' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="f-rank"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Cấp bậc <span className="text-error">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    id="f-rank"
-                    value={fRank}
-                    onFocus={() => setRankDropdownOpen(true)}
-                    onBlur={() => window.setTimeout(() => setRankDropdownOpen(false), 120)}
-                    onChange={(e) => {
-                      setFRank(e.target.value);
-                      setRankDropdownOpen(true);
-                    }}
-                    placeholder="Chọn hoặc nhập cấp bậc..."
-                    autoComplete="off"
-                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 pl-3.5 pr-9 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setRankDropdownOpen((prev) => !prev);
-                    }}
-                    aria-label="Chọn cấp bậc"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant hover:text-on-surface"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-                  {rankDropdownOpen &&
-                    (() => {
-                      const rankQuery = fRank.trim().toLowerCase();
-                      const isExact = MILITARY_RANKS.some((r) => r.toLowerCase() === rankQuery);
-                      const options =
-                        !rankQuery || isExact
-                          ? MILITARY_RANKS
-                          : MILITARY_RANKS.filter((r) => r.toLowerCase().includes(rankQuery));
-                      if (options.length === 0) return null;
-                      return (
-                        <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg py-1">
-                          {options.map((rank) => {
-                            const selected = rank.toLowerCase() === fRank.trim().toLowerCase();
-                            return (
-                              <li key={rank}>
-                                <button
-                                  type="button"
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    setFRank(rank);
-                                    setRankDropdownOpen(false);
-                                  }}
-                                  className={`w-full text-left px-3 py-1.5 font-body text-[14px] transition-colors ${
-                                    selected
-                                      ? 'bg-primary/10 text-primary font-medium'
-                                      : 'text-on-surface hover:bg-surface-container-low'
-                                  }`}
-                                >
-                                  {rank}
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      );
-                    })()}
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="f-position"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Chức vụ <span className="text-error">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="f-position"
-                  value={fPosition}
-                  onChange={(e) => setFPosition(e.target.value)}
-                  placeholder="VD: Nhân viên nghiệp vụ"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                />
-              </div>
-            </div>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
