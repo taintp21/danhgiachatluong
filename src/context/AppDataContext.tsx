@@ -418,7 +418,7 @@ interface AppDataContextValue {
   updateThresholdRule: (rule: ThresholdRule) => void;
   classifyScore: (
     score: number,
-    subjectType: 'Cá nhân',
+    subjectType: 'Quân nhân',
     article14Violation?: boolean,
   ) => ClassificationResult;
   computeFinalScore: (
@@ -1497,7 +1497,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const classifyScore = useCallback(
     (
       score: number,
-      _subjectType: 'Cá nhân',
+      _subjectType: 'Quân nhân',
       article14Violation = false,
     ): ClassificationResult => {
       if (article14Violation) {
@@ -1674,7 +1674,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
       )) return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
       if (!canSyncApi()) return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
-      const formattedName = record.type === 'Cá nhân'
+      const formattedName = record.type === 'Quân nhân'
         ? capitalizePersonName(record.name)
         : capitalizeSentence(record.name);
       const formattedRecord: Omit<SubjectRecord, 'id' | 'changes'> = {
@@ -1714,13 +1714,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     (id: string, partial: Partial<SubjectRecord>) => {
       const todayVN = getTodayVN();
       const target = subjects.find((s) => s.id === id);
-      const targetType = partial.type ?? target?.type ?? 'Cá nhân';
+      const targetType = partial.type ?? target?.type ?? 'Quân nhân';
       const formattedPartial: Partial<SubjectRecord> = {
         ...partial,
         ...(partial.name !== undefined
           ? {
               name:
-                targetType === 'Cá nhân'
+                targetType === 'Quân nhân'
                   ? capitalizePersonName(partial.name)
                   : capitalizeSentence(partial.name),
             }
@@ -1757,7 +1757,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const nextStatus = formattedPartial.status ?? target.status;
         const sysLog = appendSystemLog({
           category: 'Quân nhân',
-          action: 'Cập nhật đối tượng',
+          action: 'Cập nhật hồ sơ quân nhân',
           target: formattedPartial.name ?? target.name,
           detail: `(${target.group}, ${target.status}) → (${nextGroup}, ${nextStatus})`,
         });
