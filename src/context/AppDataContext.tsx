@@ -115,11 +115,11 @@ const ROUTE_LABELS: Record<RouteId, string> = {
   login: 'Đăng nhập',
   dashboard: 'Tổng quan',
   scoring: 'Chấm điểm thi đua',
-  subjects: 'Đối tượng thi đua',
-  'subject-detail': 'Chi tiết đối tượng',
+  subjects: 'Danh sách quân nhân',
+  'subject-detail': 'Chi tiết quân nhân',
   personnel: 'Danh sách quân nhân',
-  'personnel-detail': 'Hồ sơ cá nhân',
-  'personnel-form': 'Thông tin đối tượng',
+  'personnel-detail': 'Hồ sơ quân nhân',
+  'personnel-form': 'Thông tin quân nhân',
   classification: 'Xếp loại nhiệm vụ',
   thresholds: 'Thiết lập ngưỡng',
   report: 'Báo cáo xếp loại',
@@ -1692,13 +1692,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       };
       const newRecord = {
         ...formattedRecord,
-        changes: [`${formattedRecord.joined}: Thêm mới đối tượng (${formattedRecord.type}) vào ${formattedRecord.group}`],
+        changes: [`${formattedRecord.joined}: Thêm mới quân nhân (${formattedRecord.type}) vào ${formattedRecord.group}`],
       };
-      if (!options?.suppressLoading) triggerCrudLoading('Đang lưu đối tượng...');
+      if (!options?.suppressLoading) triggerCrudLoading('Đang lưu hồ sơ quân nhân...');
       try {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
-          action: 'Thêm mới đối tượng',
+          action: 'Thêm mới quân nhân',
           target: formattedRecord.name,
           detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
         });
@@ -1706,7 +1706,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         setSubjects((prev) => [createdSubject, ...prev]);
         return { ok: true };
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Không thể lưu đối tượng vào cơ sở dữ liệu.';
+        const message = error instanceof Error ? error.message : 'Không thể lưu hồ sơ quân nhân vào cơ sở dữ liệu.';
         showToast(message, 'error');
         return { ok: false, error: message };
       }
@@ -1759,7 +1759,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             ],
           }
         : undefined;
-      triggerCrudLoading('Đang cập nhật đối tượng...');
+      triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
       );
@@ -1805,14 +1805,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             }
         : undefined;
 
-      triggerCrudLoading('Đang điều chuyển đối tượng...');
+      triggerCrudLoading('Đang điều chuyển quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
-          action: 'Điều chuyển đối tượng',
+          action: 'Điều chuyển quân nhân',
           target: target.name,
           detail:
             dest === '__EXTERNAL__'
@@ -1841,14 +1841,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             ],
           }
         : undefined;
-      triggerCrudLoading('Đang cập nhật đối tượng...');
+      triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
           category: 'Đối tượng',
-          action: 'Ngừng quản lý đối tượng',
+          action: 'Ngừng quản lý quân nhân',
           target: target.name,
           detail: `Chuyển trạng thái từ ${target.status} sang Ngừng quản lý`,
         });
@@ -1867,9 +1867,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
       const sysLog = appendSystemLog({
         category: 'Đối tượng',
-        action: 'Xóa hồ sơ đối tượng',
+        action: 'Xóa hồ sơ quân nhân',
         target: target.name,
-        detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
+        detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
       });
       try {
         if (canSyncApi()) await apiDeleteSubject(id, sysLog);
@@ -1896,9 +1896,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (targets.length !== uniqueIds.length) return { ok: false, error: 'Một số hồ sơ không còn tồn tại. Vui lòng tải lại danh sách.' };
       const systemLogs = targets.map((target) => appendSystemLog({
         category: 'Đối tượng',
-        action: 'Xóa hồ sơ đối tượng',
+        action: 'Xóa hồ sơ quân nhân',
         target: target.name,
-        detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
+        detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
       }));
       try {
         if (canSyncApi()) await apiDeleteSubjects(uniqueIds, systemLogs);
@@ -2378,7 +2378,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const auditEntry: ThresholdAuditEntry = {
         id: `th-${Date.now()}`,
         time: getNowTimestamp(),
-        target: 'Tất cả đối tượng',
+        target: 'Tất cả quân nhân',
         thresholds: summary,
         changeDetails,
         user: currentUserName,
@@ -2388,7 +2388,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const sysLog = appendSystemLog({
         category: 'Ngưỡng & Công thức',
         action: 'Cập nhật ngưỡng xếp loại',
-        target: 'Tất cả đối tượng',
+        target: 'Tất cả quân nhân',
         detail: changeDetails.length > 0 ? changeDetails.join(' | ') : detailText,
       });
       if (canSyncApi()) {
