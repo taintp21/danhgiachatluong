@@ -260,7 +260,14 @@ export function UsersPage() {
                     ) : (
                       (() => {
                         const scopes = parseUserScopes(u.scope);
-                        if (scopes.length <= 1) return u.scope;
+                        const topLevelUnits = new Set(
+                          orgUnits.map((unit) => unit.split(' / ').map((part) => part.trim()).filter(Boolean)[0]).filter(Boolean),
+                        );
+                        const hasSingleTopLevelUnit = topLevelUnits.size === 1;
+                        if (
+                          scopes.length <= 1 &&
+                          !(hasSingleTopLevelUnit && scopes[0]?.includes(' / '))
+                        ) return u.scope;
 
                         type ScopeNode = { name: string; children: Map<string, ScopeNode> };
                         const roots = new Map<string, ScopeNode>();
@@ -294,9 +301,11 @@ export function UsersPage() {
 
                         const renderRoots = Array.from(roots.values()).map((node) => (
                           <div key={node.name} className="space-y-1.5">
-                            <div className="font-semibold text-on-surface whitespace-nowrap">{node.name}</div>
+                            {!hasSingleTopLevelUnit && (
+                              <div className="font-semibold text-on-surface whitespace-nowrap">{node.name}</div>
+                            )}
                             {node.children.size > 0 && (
-                              <div className="flex flex-wrap items-start gap-1.5 pl-2">
+                              <div className={hasSingleTopLevelUnit ? "flex flex-wrap items-start gap-1.5" : "flex flex-wrap items-start gap-1.5 pl-2"}>
                                 {renderBranches(node.children)}
                               </div>
                             )}
