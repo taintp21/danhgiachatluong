@@ -204,17 +204,22 @@ export function PersonnelPage() {
         return matchQ && matchC && matchG && matchS;
       })
       .sort((a, b) => {
-        const valA =
-          sortField === 'id'
-            ? getDisplayMilitaryCode(a) || getMainSubjectCode(a)
-            : a[sortField] || '';
-        const valB =
-          sortField === 'id'
-            ? getDisplayMilitaryCode(b) || getMainSubjectCode(b)
-            : b[sortField] || '';
+        // Preserve the hierarchy's root-to-leaf order across pagination.
+        const unitIndex = (name: string) => {
+          const index = unitHierarchy.findIndex((unit) => unit.name === name);
+          return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+        };
+        const unitCompare = unitIndex(a.group) - unitIndex(b.group);
+        if (unitCompare !== 0) return unitCompare;
+        const valA = sortField === 'id'
+          ? getDisplayMilitaryCode(a) || getMainSubjectCode(a)
+          : a[sortField] || '';
+        const valB = sortField === 'id'
+          ? getDisplayMilitaryCode(b) || getMainSubjectCode(b)
+          : b[sortField] || '';
         return sortAsc ? valA.localeCompare(valB, 'vi') : valB.localeCompare(valA, 'vi');
       });
-  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
+  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortAsc, unitHierarchy]);
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
@@ -360,7 +365,7 @@ export function PersonnelPage() {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Danh sách quân nhân');
     ws.columns = [
-      { header: 'Nhóm quân nhân', key: 'subjectCode', width: 18 },
+      { header: 'Nhóm', key: 'subjectCode', width: 18 },
       { header: 'Họ và tên', key: 'name', width: 28 },
       { header: 'Cấp bậc', key: 'level', width: 22 },
       { header: 'Chức vụ', key: 'position', width: 24 },
@@ -452,7 +457,7 @@ export function PersonnelPage() {
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
         const rowErrors: string[] = [];
         if (!name) rowErrors.push('Thiếu Họ và tên');
-        if (!subjectCode || !['SQ','QNCN'].includes(subjectCode)) rowErrors.push('Nhóm quân nhân không đúng danh mục');
+        if (!subjectCode || !['SQ','QNCN'].includes(subjectCode)) rowErrors.push('Nhóm không đúng danh mục');
         if (!MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         let resolvedGroup = group;
         let unitDisplay = group;
@@ -639,7 +644,7 @@ export function PersonnelPage() {
   return (
     <Layout title="Danh sách quân nhân">
       {/* Personnel quick filters */}
-      <section aria-label="Quân số quân nhân" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+      <section aria-label="Quân số quân nhân" className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
         <button
           type="button"
           onClick={() => {
@@ -662,8 +667,7 @@ export function PersonnelPage() {
         <button
           type="button"
           onClick={() => {
-            setCodeFilter((prev) => (prev === 'SQ' ? 'all' : 'SQ')); 
-            setTypeFilter('all');
+            setCodeFilter((prev) => (prev === 'SQ' ? 'all' : 'SQ'));
           }}
           className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             codeFilter === 'SQ'
@@ -681,8 +685,7 @@ export function PersonnelPage() {
         <button
           type="button"
           onClick={() => {
-            setCodeFilter((prev) => (prev === 'QNCN' ? 'all' : 'QNCN')); 
-            setTypeFilter('all');
+            setCodeFilter((prev) => (prev === 'QNCN' ? 'all' : 'QNCN'));
           }}
           className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             codeFilter === 'QNCN'
@@ -813,7 +816,7 @@ export function PersonnelPage() {
                     }}
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
-                    <span>Nhóm quân nhân</span>
+                    <span>Nhóm</span>
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </th>
@@ -1300,7 +1303,7 @@ export function PersonnelPage() {
             <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
               <table className="w-max min-w-[1050px] text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
-                  <tr>{['Dòng Excel','Nhóm quân nhân','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
+                  <tr>{['Dòng Excel','Nhóm','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {importRows.map((row) => (
@@ -1338,7 +1341,7 @@ export function PersonnelPage() {
                 <thead className="bg-surface-container text-on-surface-variant"><tr>{['Cột','Tên trường','Giới hạn dữ liệu'].map((v) => <th key={v} className="px-3 py-2 font-semibold">{v}</th>)}</tr></thead>
                 <tbody className="divide-y divide-outline-variant">
                   {[
-                    ['A','Nhóm quân nhân','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN)'],
+                    ['A','Nhóm','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN)'],
                     ['B','Họ và tên','Nhập họ tên đầy đủ'],
                     ['C','Cấp bậc',`Cấp bậc: ${MILITARY_RANKS.join(', ')}`],
                     ['D','Chức vụ','Tên chức vụ'],

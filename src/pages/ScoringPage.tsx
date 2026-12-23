@@ -329,7 +329,7 @@ export function ScoringPage() {
       criteria,
     ],
   );
-  const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && currentSnapshot !== savedSnapshot;
+  const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && (currentSnapshot !== savedSnapshot || (!existingRecord && allScorableItems.length > 0 && allScorableItems.every((item) => (criteriaValues[item.code] ?? 0) > 0)));
   const requiresAdjustmentReason = Boolean(existingRecord && hasChanges && isAdmin);
 
   // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của quân nhân hoàn tất.
@@ -833,7 +833,7 @@ export function ScoringPage() {
                   }}
                   placeholder={
                     unitSubjects.length === 0
-                      ? `Không có quân nhân thuộc ${unitFilter}`
+                      ? 'Không có quân nhân'
                       : currentSubject && subjectDropdownOpen
                         ? `${currentSubject.name} — gõ tên hoặc mã để tìm...`
                         : 'Tìm tên, mã số, cấp bậc...'
@@ -1936,7 +1936,10 @@ export function ScoringPage() {
                   -{penaltyTotal.toFixed(1)}
                 </dd>
               </div>
-
+              <div className="flex items-center justify-between border-t border-outline-variant pt-3 mt-1">
+                <dt className="font-label text-[13px] font-semibold text-on-surface">Tổng điểm</dt>
+                <dd className="font-mono text-[16px] font-bold text-primary tabular-nums">{finalScore.toFixed(1)}</dd>
+              </div>
             </dl>
 
             {requiresAdjustmentReason && (

@@ -51,6 +51,7 @@ export function UserFormPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; fullname?: string; scope?: string; password?: string; confirmPassword?: string }>({});
 
   useEffect(() => {
     if (editingUser) {
@@ -78,6 +79,7 @@ export function UserFormPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFieldErrors({});
     if (!isAdmin) {
       showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền thực hiện thao tác này.', 'error');
       return;
@@ -90,16 +92,16 @@ export function UserFormPage() {
       ? null
       : validateUsername(username);
     if (usernameError) {
-      showToast(usernameError, 'error');
+      setFieldErrors({ username: usernameError });
       return;
     }
     const fullnameError = validateFullName(fullname);
     if (fullnameError) {
-      showToast(fullnameError, 'error');
+      setFieldErrors({ fullname: fullnameError });
       return;
     }
     if (role === 'Người chấm' && selectedScopes.length === 0) {
-      showToast('Vui lòng chọn ít nhất một đơn vị / phạm vi phụ trách.', 'error');
+      setFieldErrors({ scope: 'Vui lòng chọn ít nhất một đơn vị / phạm vi phụ trách.' });
       return;
     }
 
@@ -112,11 +114,11 @@ export function UserFormPage() {
     if (editingUser) {
       if (password || confirmPassword) {
         if (password.length < 6) {
-          showToast('Mật khẩu mới phải có ít nhất 6 ký tự.', 'error');
+          setFieldErrors({ password: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
           return;
         }
         if (password !== confirmPassword) {
-          showToast('Mật khẩu xác nhận không khớp.', 'error');
+          setFieldErrors({ confirmPassword: 'Mật khẩu xác nhận không khớp.' });
           return;
         }
       }
@@ -128,7 +130,7 @@ export function UserFormPage() {
         ...(password ? { password } : {}),
       });
       if (!res.ok) {
-        showToast(res.error || 'Không thể cập nhật tài khoản.', 'error');
+        setFieldErrors({ username: res.error || 'Không thể cập nhật tài khoản.' });
         return;
       }
       showToast(`Đã cập nhật tài khoản ${normalizeUsername(username)}.`);
@@ -137,11 +139,11 @@ export function UserFormPage() {
     }
 
     if (!password) {
-      showToast('Vui lòng nhập mật khẩu cho tài khoản mới.', 'error');
+      setFieldErrors({ password: 'Vui lòng nhập mật khẩu cho tài khoản mới.' });
       return;
     }
     if (password.length < 6) {
-      showToast('Mật khẩu phải có ít nhất 6 ký tự.', 'error');
+      setFieldErrors({ password: 'Mật khẩu phải có ít nhất 6 ký tự.' });
       return;
     }
     if (password !== confirmPassword) {
@@ -159,7 +161,7 @@ export function UserFormPage() {
     };
     const res = addUser(payload);
     if (!res.ok) {
-      showToast(res.error || 'Không thể tạo tài khoản.', 'error');
+      setFieldErrors({ username: res.error || 'Không thể tạo tài khoản.' });
       return;
     }
     showToast(`Đã tạo tài khoản ${normalizeUsername(username)}.`);
@@ -221,10 +223,11 @@ export function UserFormPage() {
                 type="text"
                 id="u-username"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => { setUsername(e.target.value); setFieldErrors((prev) => ({ ...prev, username: undefined })); }}
                 placeholder="vd: hoang.huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
+              {fieldErrors.username && <p className="mt-1 text-[12px] text-error">{fieldErrors.username}</p>}
             </div>
             <div>
               <label
@@ -238,10 +241,11 @@ export function UserFormPage() {
                 id="u-fullname"
                 value={fullname}
                 maxLength={30}
-                onChange={(e) => setFullname(e.target.value)}
+                onChange={(e) => { setFullname(e.target.value); setFieldErrors((prev) => ({ ...prev, fullname: undefined })); }}
                 placeholder="vd: Hoàng Gia Huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
+              {fieldErrors.fullname && <p className="mt-1 text-[12px] text-error">{fieldErrors.fullname}</p>}
             </div>
           </div>
 
@@ -352,6 +356,7 @@ export function UserFormPage() {
                   );
                 })}
               </div>
+              {fieldErrors.scope && <p className="mt-1 text-[12px] text-error">{fieldErrors.scope}</p>}
             </div>
           )}
 
@@ -370,7 +375,7 @@ export function UserFormPage() {
                   id="u-password"
                   autoComplete="new-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, password: undefined })); }}
                   placeholder={isEditing ? 'Để trống nếu giữ nguyên...' : 'Tối thiểu 6 ký tự...'}
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 pl-3.5 pr-10 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
@@ -383,6 +388,7 @@ export function UserFormPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {fieldErrors.password && <p className="mt-1 text-[12px] text-error">{fieldErrors.password}</p>}
             </div>
 
             <div>
@@ -399,7 +405,7 @@ export function UserFormPage() {
                   id="u-confirm-password"
                   autoComplete="new-password"
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => { setConfirmPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined })); }}
                   placeholder={isEditing ? 'Nhập lại mật khẩu mới...' : 'Nhập lại mật khẩu...'}
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 pl-3.5 pr-10 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
@@ -412,6 +418,7 @@ export function UserFormPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {fieldErrors.confirmPassword && <p className="mt-1 text-[12px] text-error">{fieldErrors.confirmPassword}</p>}
             </div>
           </div>
 
