@@ -983,7 +983,7 @@ export function PersonnelPage() {
                                 {p.position || '—'}
                               </td>
                               <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                                {p.group}
+                                {p.group?.split(' / ').pop() ?? p.group}
                               </td>
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <span
@@ -1096,7 +1096,7 @@ export function PersonnelPage() {
                 Quân nhân thực hiện
               </p>
               <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
-                {transferTarget.name} — Hiện tại: {transferTarget.group}
+                {transferTarget.name} — Hiện tại: {transferTarget.group?.split(' / ').pop() ?? transferTarget.group}
               </p>
             </div>
             <div>
