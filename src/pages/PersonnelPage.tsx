@@ -188,40 +188,40 @@ export function PersonnelPage() {
 
   const filtered = useMemo(() => {
     const q = debouncedSearch.toLowerCase().trim();
+    const hierarchy = new Map<string, string | null>();
+    unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
+    orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
+    const children = new Map<string | null, string[]>();
+    hierarchy.forEach((parent, name) => {
+      const siblings = children.get(parent) ?? [];
+      siblings.push(name);
+      children.set(parent, siblings);
+    });
+    children.forEach((names) => names.sort((left, right) => left.localeCompare(right, 'vi')));
+    const unitOrder = new Map<string, number>();
+    let nextOrder = 0;
+    const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
+      if (unitOrder.has(name)) return;
+      unitOrder.set(name, nextOrder++);
+      visit(name);
+    });
+    visit(null);
     return scopedSubjects
-      .filter((p) => {
-        const mainCode = getMainSubjectCode(p);
-        const displayCode = getDisplayMilitaryCode(p);
+      .filter((subject) => {
+        const mainCode = getMainSubjectCode(subject);
+        const displayCode = getDisplayMilitaryCode(subject);
         const matchQ =
           !q ||
           displayCode.toLowerCase().includes(q) ||
           mainCode.toLowerCase().includes(q) ||
-          p.name.toLowerCase().includes(q) ||
-          (p.position || '').toLowerCase().includes(q);
+          subject.name.toLowerCase().includes(q) ||
+          (subject.position || '').toLowerCase().includes(q);
         const matchC = codeFilter === 'all' || mainCode === codeFilter;
-        const matchG = groupFilter === 'all' || p.group === groupFilter;
-        const matchS = statusFilter === 'all' || p.status === statusFilter;
+        const matchG = groupFilter === 'all' || subject.group === groupFilter;
+        const matchS = statusFilter === 'all' || subject.status === statusFilter;
         return matchQ && matchC && matchG && matchS;
       })
       .sort((a, b) => {
-        const hierarchy = new Map<string, string | null>();
-        unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
-        orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
-        const children = new Map<string | null, string[]>();
-        hierarchy.forEach((parent, name) => {
-          const siblings = children.get(parent) ?? [];
-          siblings.push(name);
-          children.set(parent, siblings);
-        });
-        children.forEach((names) => names.sort((left, right) => left.localeCompare(right, 'vi')));
-        const unitOrder = new Map<string, number>();
-        let order = 0;
-        const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
-          if (unitOrder.has(name)) return;
-          unitOrder.set(name, order++);
-          visit(name);
-        });
-        visit(null);
         const value = (subject: SubjectRecord) => sortField === 'id'
           ? getDisplayMilitaryCode(subject) || getMainSubjectCode(subject)
           : subject.name;
@@ -256,7 +256,7 @@ export function PersonnelPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [debouncedSearch, codeFilter, groupFilter, statusFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode]);
 
   useEffect(() => {
     const currentIds = new Set(subjects.map((subject) => subject.id));
