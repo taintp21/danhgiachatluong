@@ -120,7 +120,7 @@ const ROUTE_LABELS: Record<RouteId, string> = {
   personnel: 'Danh sách quân nhân',
   'personnel-detail': 'Hồ sơ quân nhân',
   'personnel-form': 'Thông tin quân nhân',
-  classification: 'Xếp loại nhiệm vụ',
+  classification: 'Xếp loại hoàn thành nhiệm vụ',
   thresholds: 'Thiết lập ngưỡng',
   report: 'Báo cáo xếp loại',
   history: 'Lịch sử chấm điểm',

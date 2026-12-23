@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Award,
+  ArrowUpDown,
   CheckCircle2,
   Clock,
   FileBarChart2,
@@ -35,6 +36,8 @@ export function ClassificationPage() {
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [sortField, setSortField] = useState<'rank' | 'name' | 'level' | 'org' | 'score'>('score');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const pageSize = 8;
 
   const monthOptions = useMemo(() => {
@@ -83,8 +86,45 @@ export function ClassificationPage() {
       (r) =>
         (orgFilter === 'all' || r.org === orgFilter || r.name === orgFilter) &&
         (!q || r.name.toLowerCase().includes(q)),
-    );
-  }, [records, orgFilter, search]);
+    ).sort((a, b) => {
+      let comparison = 0;
+      if (sortField === 'rank') {
+        if (a.rank === null && b.rank !== null) return 1;
+        if (b.rank === null && a.rank !== null) return -1;
+        comparison = (a.rank ?? 0) - (b.rank ?? 0);
+      } else if (sortField === 'score') {
+        comparison = a.score - b.score;
+      } else {
+        const aValue = String(a[sortField] ?? '');
+        const bValue = String(b[sortField] ?? '');
+        comparison = aValue.localeCompare(bValue, 'vi', { numeric: true, sensitivity: 'base' });
+      }
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }, [records, orgFilter, search, sortField, sortDirection]);
+
+  const toggleSort = (field: typeof sortField) => {
+    if (sortField === field) {
+      setSortDirection((current) => current === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection(field === 'score' ? 'desc' : 'asc');
+    }
+    setPage(1);
+  };
+
+  const sortHeader = (field: typeof sortField, label: string, align = '') => (
+    <button
+      type="button"
+      onClick={() => toggleSort(field)}
+      className={`inline-flex items-center gap-1.5 hover:text-on-surface ${align}`}
+      aria-label={`Sắp xếp theo ${label} ${sortField === field ? (sortDirection === 'asc' ? 'tăng dần' : 'giảm dần') : ''}`}
+    >
+      <span>{label}</span>
+      <span className="text-[10px] font-semibold">{sortField === field ? (sortDirection === 'asc' ? '↑' : '↓') : ''}</span>
+      <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === field ? 'text-primary' : ''}`} />
+    </button>
+  );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -276,21 +316,14 @@ export function ClassificationPage() {
       {/* Classification Table */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left border-collapse">
+          <table className="w-full min-w-[920px] text-left border-collapse">
             <thead className="bg-surface-container-low/50 border-b border-outline-variant">
               <tr>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Hạng
-                </th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Quân nhân
-                </th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Cấp / Đơn vị
-                </th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">
-                  Điểm tổng kết
-                </th>
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('rank', 'Hạng')}</th>
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('name', 'Quân nhân')}</th>
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('level', 'Cấp bậc')}</th>
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('org', 'Đơn vị')}</th>
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">{sortHeader('score', 'Điểm tổng kết', 'justify-end')}</th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
                   Xếp loại hoàn thành
                 </th>
@@ -309,7 +342,7 @@ export function ClassificationPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
                     Không có kết quả xếp loại phù hợp trong kỳ này.
@@ -330,7 +363,10 @@ export function ClassificationPage() {
                         {r.name}
                       </td>
                       <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                        {r.level} · {r.org}
+                        {r.level}
+                      </td>
+                      <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
+                        {r.org}
                       </td>
                       <td className="px-4 py-3 font-mono text-[13.5px] text-on-surface font-semibold text-right tabular-nums">
                         {r.score.toFixed(1)}

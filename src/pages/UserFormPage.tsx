@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, Lock, Save, ShieldCheck } from 'lucide-react';
+import { Check, Eye, EyeOff, Lock, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
@@ -249,50 +249,13 @@ export function UserFormPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="u-role"
-                className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-              >
-                Vai trò
-              </label>
-              <select
-                id="u-role"
-                value={role}
-                disabled={isEditingSuperAdmin}
-                onChange={(e) => {
-                  const nextRole = e.target.value as 'Người chấm' | 'Quản lý hệ thống';
-                  setRole(nextRole);
-                }}
-                className={`w-full rounded-lg border border-outline-variant font-body text-[13.5px] py-2.5 px-3.5 ${
-                  isEditingSuperAdmin
-                    ? 'bg-surface-container text-on-surface-variant cursor-not-allowed'
-                    : 'bg-surface-container-low/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none'
-                }`}
-              >
-                <option value="Người chấm">Người chấm</option>
-                <option value="Quản lý hệ thống">Quản lý hệ thống</option>
-              </select>
+          <div>
+            <label className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
+              Vai trò
+            </label>
+            <div className="w-full rounded-lg border border-outline-variant bg-surface-container text-on-surface-variant font-body text-[13.5px] py-2.5 px-3.5">
+              {role}
             </div>
-
-            {role === 'Quản lý hệ thống' && (
-              <div>
-                <label
-                  htmlFor="u-scope-admin"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Phạm vi quản trị
-                </label>
-                <div
-                  id="u-scope-admin"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container text-on-surface-variant font-body text-[13.5px] py-2.5 px-3.5 flex items-center gap-2"
-                >
-                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                  <span>{isEditingMainAdmin ? MAIN_ADMIN_SCOPE : SYSTEM_ADMIN_SCOPE}</span>
-                </div>
-              </div>
-            )}
           </div>
 
           {role === 'Người chấm' && (
