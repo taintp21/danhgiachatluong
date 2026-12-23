@@ -79,7 +79,7 @@ export function DashboardPage() {
         savedIndiv += 1;
         else savedOrg += 1;
         scoredScores.push(entry.finalScore);
-        const cls = classifyScore(entry.finalScore, subj.type, entry.article14Violation);
+        const cls = classifyScore(entry.finalScore, entry.article14Violation);
         tierCounts[cls.key] += 1;
       } else {
         draftCount += 1;
