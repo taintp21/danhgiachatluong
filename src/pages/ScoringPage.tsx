@@ -2003,7 +2003,6 @@ export function ScoringPage() {
       {/* Evaluation & Classification Reference Table */}
       {currentSubject && (
         <ClassificationReferenceSection
-          scope="individual"
         />
       )}
 
