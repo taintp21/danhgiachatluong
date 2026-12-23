@@ -836,6 +836,7 @@ export function PersonnelPage() {
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Nhóm</span>
+                    <span className="text-[10px] normal-case font-semibold">{sortField === 'id' ? (sortMode === 'unit' ? '↕' : sortMode === 'asc' ? '↑' : '↓') : ''}</span>
                     <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'id' ? 'text-primary' : ''}`} />
                   </button>
                 </th>
@@ -853,6 +854,7 @@ export function PersonnelPage() {
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Họ và tên</span>
+                    <span className="text-[10px] normal-case font-semibold">{sortField === 'name' ? (sortMode === 'unit' ? '↕' : sortMode === 'asc' ? '↑' : '↓') : ''}</span>
                     <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'name' ? 'text-primary' : ''}`} />
                   </button>
                 </th>
