@@ -68,7 +68,7 @@ export function UsersPage() {
 
   const openAddModal = () => {
     if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền tạo tài khoản.', 'error');
+      showToast('Chỉ Admin mới có quyền tạo tài khoản.', 'error');
       return;
     }
     navigate('user-form');
@@ -141,8 +141,8 @@ export function UsersPage() {
             className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="all">Tất cả vai trò</option>
-            <option value="Người chấm">Người chấm</option>
-            <option value="Quản lý hệ thống">Quản lý hệ thống</option>
+            <option value="Người chấm">Người dùng</option>
+            <option value="Quản lý hệ thống">Admin</option>
           </select>
           <select
             aria-label="Lọc đơn vị phụ trách"
@@ -252,7 +252,7 @@ export function UsersPage() {
                     {u.name}
                   </td>
                   <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                    <span>{u.role}</span>
+                    <span>{u.role === 'Quản lý hệ thống' ? 'Admin' : 'Người dùng'}</span>
                   </td>
                   <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant">
                     {u.scope === MAIN_ADMIN_SCOPE ? (
@@ -300,7 +300,7 @@ export function UsersPage() {
                             disableEditMainAdmin
                               ? 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa'
                               : disableEditSuperAdmin
-                                ? 'Chỉ tài khoản Quản lý hệ thống mới có quyền sửa'
+                                ? 'Chỉ tài khoản Admin mới có quyền sửa'
                                 : undefined
                           }
                           onClick={() => openEditModal(u)}
@@ -318,7 +318,7 @@ export function UsersPage() {
                           disabled={disableDeactivate}
                           title={
                             targetIsSuperAdmin
-                              ? 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống'
+                              ? 'Không thể vô hiệu hóa tài khoản Admin'
                               : disableDeactivate
                                 ? 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập'
                                 : undefined
