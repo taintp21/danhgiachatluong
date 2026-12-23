@@ -85,7 +85,7 @@ export function UserFormPage() {
       return;
     }
     if (editingUser && isEditingSuperAdmin && !isSuperAdmin) {
-      showToast('Chỉ tài khoản Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.', 'error');
+      showToast('Chỉ Admin mới có quyền chỉnh sửa tài khoản này.', 'error');
       return;
     }
     const usernameError = isEditingMainAdmin && normalizeUsername(username) === 'admin'
@@ -101,7 +101,7 @@ export function UserFormPage() {
       return;
     }
     if (role === 'Người chấm' && selectedScopes.length === 0) {
-      setFieldErrors({ scope: 'Vui lòng chọn ít nhất một đơn vị / phạm vi phụ trách.' });
+      setFieldErrors({ scope: 'Vui lòng chọn ít nhất một đơn vị phụ trách.' });
       return;
     }
 
