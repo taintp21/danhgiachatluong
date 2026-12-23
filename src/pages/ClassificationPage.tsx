@@ -60,7 +60,7 @@ export function ClassificationPage() {
       .map((sc) => {
         const subj = subjects.find((s) => s.id === sc.subjectId);
         if (!subj) return null;
-        const level = 'Quân nhân';
+        const level = subj.rank;
         return {
           subjectId: subj.id,
           name: subj.name,
