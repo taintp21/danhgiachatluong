@@ -66,7 +66,6 @@ export function ClassificationPage() {
         return {
           subjectId: subj.id,
           name: subj.name,
-          subjectType: subj.type,
           scope,
           level,
           org: subj.group,
@@ -99,7 +98,7 @@ export function ClassificationPage() {
     const saved = filtered.filter((r) => r.status === 'Đã lưu');
     const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
     saved.forEach((r) => {
-      const cls = classifyScore(r.score, r.subjectType, r.article14Violation);
+      const cls = classifyScore(r.score, r.article14Violation);
       counts[cls.key] += 1;
     });
     const total = saved.length;
