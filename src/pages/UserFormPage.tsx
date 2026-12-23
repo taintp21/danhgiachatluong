@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, Lock, Save, ShieldCheck } from 'lucide-react';
+import { Check, Eye, EyeOff, Lock, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
