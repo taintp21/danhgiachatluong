@@ -2,8 +2,6 @@ import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'r
 import type ExcelJS from 'exceljs';
 import {
   ArrowRightLeft,
-  ArrowUp,
-  ArrowDown,
   ArrowUpDown,
   Award,
   BadgeCheck,
@@ -35,6 +33,33 @@ import { PERSONNEL_GROUP_CODES, MILITARY_RANKS } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
+
+function SortDirectionIcon({ direction }: { direction: 'asc' | 'desc' }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-3.5 h-3.5 text-primary"
+    >
+      {direction === 'asc' ? (
+        <>
+          <path d="m3 8 4-4 4 4" />
+          <path d="M7 4v16" />
+        </>
+      ) : (
+        <>
+          <path d="m21 16-4 4-4-4" />
+          <path d="M17 20V4" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 function formatDateVN(iso: string): string {
   if (!iso || !iso.includes('-')) return iso || '';
@@ -820,9 +845,9 @@ export function PersonnelPage() {
                     {sortField !== 'id' || sortMode === 'unit' ? (
                       <ArrowUpDown className="w-3.5 h-3.5" />
                     ) : sortMode === 'asc' ? (
-                      <ArrowUp className="w-3.5 h-3.5 text-primary" />
+                      <SortDirectionIcon direction="asc" />
                     ) : (
-                      <ArrowDown className="w-3.5 h-3.5 text-primary" />
+                      <SortDirectionIcon direction="desc" />
                     )}
                   </button>
                 </th>
@@ -843,9 +868,9 @@ export function PersonnelPage() {
                     {sortField !== 'name' || sortMode === 'unit' ? (
                       <ArrowUpDown className="w-3.5 h-3.5" />
                     ) : sortMode === 'asc' ? (
-                      <ArrowUp className="w-3.5 h-3.5 text-primary" />
+                      <SortDirectionIcon direction="asc" />
                     ) : (
-                      <ArrowDown className="w-3.5 h-3.5 text-primary" />
+                      <SortDirectionIcon direction="desc" />
                     )}
                   </button>
                 </th>
