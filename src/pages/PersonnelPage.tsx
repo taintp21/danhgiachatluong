@@ -203,7 +203,6 @@ export function PersonnelPage() {
       siblings.push(name);
       children.set(parent, siblings);
     });
-    children.forEach((names) => names.sort((left, right) => left.localeCompare(right, 'vi')));
     const unitOrder = new Map<string, number>();
     let nextOrder = 0;
     const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
@@ -314,7 +313,6 @@ export function PersonnelPage() {
       siblings.push(name);
       children.set(parent, siblings);
     });
-    children.forEach((names) => names.sort((a, b) => a.localeCompare(b, 'vi')));
 
     const ordered: Array<{ unitName: string; depth: number }> = [];
     const visited = new Set<string>();
