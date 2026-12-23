@@ -93,7 +93,7 @@ export function PersonnelPage() {
   const [groupFilter, setGroupFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortField, setSortField] = useState<'id' | 'name'>('id');
-  const [sortAsc, setSortAsc] = useState(true);
+  const [sortMode, setSortMode] = useState<'unit' | 'asc' | 'desc'>('unit');
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const [collapsedUnits, setCollapsedUnits] = useState<Record<string, boolean>>({});
@@ -204,22 +204,37 @@ export function PersonnelPage() {
         return matchQ && matchC && matchG && matchS;
       })
       .sort((a, b) => {
-        // Preserve the hierarchy's root-to-leaf order across pagination.
-        const unitIndex = (name: string) => {
-          const index = unitHierarchy.findIndex((unit) => unit.name === name);
-          return index < 0 ? Number.MAX_SAFE_INTEGER : index;
-        };
-        const unitCompare = unitIndex(a.group) - unitIndex(b.group);
-        if (unitCompare !== 0) return unitCompare;
-        const valA = sortField === 'id'
-          ? getDisplayMilitaryCode(a) || getMainSubjectCode(a)
-          : a[sortField] || '';
-        const valB = sortField === 'id'
-          ? getDisplayMilitaryCode(b) || getMainSubjectCode(b)
-          : b[sortField] || '';
-        return sortAsc ? valA.localeCompare(valB, 'vi') : valB.localeCompare(valA, 'vi');
+        const hierarchy = new Map<string, string | null>();
+        unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
+        orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
+        const children = new Map<string | null, string[]>();
+        hierarchy.forEach((parent, name) => {
+          const siblings = children.get(parent) ?? [];
+          siblings.push(name);
+          children.set(parent, siblings);
+        });
+        children.forEach((names) => names.sort((left, right) => left.localeCompare(right, 'vi')));
+        const unitOrder = new Map<string, number>();
+        let order = 0;
+        const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
+          if (unitOrder.has(name)) return;
+          unitOrder.set(name, order++);
+          visit(name);
+        });
+        visit(null);
+        const value = (subject: SubjectRecord) => sortField === 'id'
+          ? getDisplayMilitaryCode(subject) || getMainSubjectCode(subject)
+          : subject.name;
+        if (sortMode === 'unit') {
+          const unitCompare = (unitOrder.get(a.group) ?? Number.MAX_SAFE_INTEGER) - (unitOrder.get(b.group) ?? Number.MAX_SAFE_INTEGER);
+          if (unitCompare !== 0) return unitCompare;
+          return value(a).localeCompare(value(b), 'vi');
+        }
+        const comparison = value(a).localeCompare(value(b), 'vi');
+        if (comparison !== 0) return sortMode === 'asc' ? comparison : -comparison;
+        return a.name.localeCompare(b.name, 'vi');
       });
-  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortAsc, unitHierarchy]);
+  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode, unitHierarchy, orgUnits]);
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
@@ -808,32 +823,34 @@ export function PersonnelPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (sortField === 'id') setSortAsc((p) => !p);
-                      else {
+                      if (sortField !== 'id') {
                         setSortField('id');
-                        setSortAsc(true);
+                        setSortMode('unit');
+                      } else {
+                        setSortMode((mode) => mode === 'unit' ? 'asc' : mode === 'asc' ? 'desc' : 'unit');
                       }
                     }}
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Nhóm</span>
-                    <ArrowUpDown className="w-3.5 h-3.5" />
+                    <span className="text-[10px] normal-case font-semibold">{sortField === 'id' ? (sortMode === 'unit' ? 'Theo đơn vị' : sortMode === 'asc' ? '↑' : '↓') : ''}</span><ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => {
-                      if (sortField === 'name') setSortAsc((p) => !p);
-                      else {
+                      if (sortField !== 'name') {
                         setSortField('name');
-                        setSortAsc(true);
+                        setSortMode('unit');
+                      } else {
+                        setSortMode((mode) => mode === 'unit' ? 'asc' : mode === 'asc' ? 'desc' : 'unit');
                       }
                     }}
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
                     <span>Họ và tên</span>
-                    <ArrowUpDown className="w-3.5 h-3.5" />
+                    <span className="text-[10px] normal-case font-semibold">{sortField === 'name' ? (sortMode === 'unit' ? 'Theo đơn vị' : sortMode === 'asc' ? '↑' : '↓') : ''}</span><ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
