@@ -621,7 +621,7 @@ export const INITIAL_CRITERIA: CriterionItem[] = [
   {
     id: 'crit-bonus-1',
     code: 'C1',
-    name: 'Cá nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
+    name: 'Quân nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
     desc: 'Được cộng vào tổng điểm đạt được của quân nhân (tối đa 05 điểm cộng chung)',
     cat: 'Điểm cộng',
     max: 2,
@@ -731,7 +731,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 export const EVENT_PRESETS = {
   bonus: [
     {
-      title: 'Cá nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
+      title: 'Quân nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
       points: 2.0,
       min: 0.5,
       max: 2.0,
