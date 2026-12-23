@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type ExcelJS from 'exceljs';
 import {
   ArrowRightLeft,
@@ -66,29 +66,8 @@ export function PersonnelPage() {
   } = useAppData();
 
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [isSearchLoading, setIsSearchLoading] = useState(false);
-
-  // Chỉ bắt đầu tìm kiếm sau khi người dùng ngừng nhập một khoảng ngắn.
-  // Hiện trạng thái loading sau thời gian chờ, rồi mới cập nhật kết quả.
-  useEffect(() => {
-    if (search === debouncedSearch) {
-      setIsSearchLoading(false);
-      return;
-    }
-    let loadingTimer: number | undefined;
-    const debounceTimer = window.setTimeout(() => {
-      setIsSearchLoading(true);
-      loadingTimer = window.setTimeout(() => {
-        setDebouncedSearch(search);
-        setIsSearchLoading(false);
-      }, 180);
-    }, 350);
-    return () => {
-      window.clearTimeout(debounceTimer);
-      if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
-    };
-  }, [search, debouncedSearch]);
+  const deferredSearch = useDeferredValue(search);
+  const isSearchLoading = search !== deferredSearch;
   const [codeFilter, setCodeFilter] = useState('all');
   const [groupFilter, setGroupFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -187,7 +166,7 @@ export function PersonnelPage() {
   }, [scopedSubjects]);
 
   const filtered = useMemo(() => {
-    const q = debouncedSearch.toLowerCase().trim();
+    const q = deferredSearch.toLowerCase().trim();
     const hierarchy = new Map<string, string | null>();
     unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
     orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
@@ -234,7 +213,7 @@ export function PersonnelPage() {
         if (comparison !== 0) return sortMode === 'asc' ? comparison : -comparison;
         return a.name.localeCompare(b.name, 'vi');
       });
-  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode, unitHierarchy, orgUnits]);
+  }, [scopedSubjects, deferredSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode, unitHierarchy, orgUnits]);
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
@@ -256,7 +235,7 @@ export function PersonnelPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode]);
+  useEffect(() => { setPage(1); }, [deferredSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode]);
 
   useEffect(() => {
     const currentIds = new Set(subjects.map((subject) => subject.id));
@@ -822,7 +801,7 @@ export function PersonnelPage() {
                     />
                   </th>
                 )}
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => {
