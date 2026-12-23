@@ -76,7 +76,7 @@ export function UsersPage() {
 
   const openEditModal = (user: SystemUser) => {
     if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền chỉnh sửa tài khoản.', 'error');
+      showToast('Chỉ Admin mới có quyền chỉnh sửa tài khoản.', 'error');
       return;
     }
     const targetIsMainAdmin = Boolean(
@@ -96,7 +96,7 @@ export function UsersPage() {
     const targetIsSuperAdmin = Boolean(user.isSuperAdmin || user.id === 'usr-super-admin');
     if (targetIsSuperAdmin && !isSuperAdmin) {
       showToast(
-        'Chỉ tài khoản Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.',
+        'Chỉ Admin mới có quyền chỉnh sửa tài khoản này.',
         'error',
       );
       return;
@@ -113,7 +113,7 @@ export function UsersPage() {
         >
           <Lock className="w-4 h-4 shrink-0 text-primary" />
           <p className="font-body text-[13px]">
-            Chế độ chỉ xem: Chỉ tài khoản <span className="font-semibold text-on-surface">Admin (Quản lý hệ thống)</span> mới có quyền thêm, sửa hoặc khóa tài khoản.
+            Chế độ chỉ xem: Chỉ tài khoản <span className="font-semibold text-on-surface">Admin</span> mới có quyền thêm, sửa hoặc khóa tài khoản.
           </p>
         </section>
       )}
@@ -140,7 +140,7 @@ export function UsersPage() {
             }}
             className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
-            <option value="all">Tất cả vai trò</option>
+            <option value="all">Tất cả loại tài khoản</option>
             <option value="Người chấm">Người dùng</option>
             <option value="Quản lý hệ thống">Admin</option>
           </select>
@@ -326,7 +326,7 @@ export function UsersPage() {
                           onClick={() => {
                             if (targetIsSuperAdmin) {
                               showToast(
-                                'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.',
+                                'Không thể vô hiệu hóa tài khoản Admin.',
                                 'error',
                               );
                               return;
