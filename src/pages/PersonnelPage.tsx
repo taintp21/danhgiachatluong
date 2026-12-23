@@ -29,7 +29,7 @@ import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
-import { INDIVIDUAL_SUBJECT_CODES, MILITARY_RANKS } from '../data/initialData';
+import { PERSONNEL_GROUP_CODES, MILITARY_RANKS } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
@@ -1422,7 +1422,7 @@ export function PersonnelPage() {
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   >
                     <option value="all">Tất cả quân nhân</option>
-                    {INDIVIDUAL_SUBJECT_CODES.map((c) => (
+                    {PERSONNEL_GROUP_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.label}
                       </option>
