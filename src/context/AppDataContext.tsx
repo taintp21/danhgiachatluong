@@ -1693,7 +1693,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (!options?.suppressLoading) triggerCrudLoading('Đang lưu hồ sơ quân nhân...');
       try {
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
+          category: 'Quân nhân',
           action: 'Thêm mới quân nhân',
           target: formattedRecord.name,
           detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
@@ -1756,7 +1756,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const nextGroup = formattedPartial.group ?? target.group;
         const nextStatus = formattedPartial.status ?? target.status;
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
+          category: 'Quân nhân',
           action: 'Cập nhật đối tượng',
           target: formattedPartial.name ?? target.name,
           detail: `(${target.group}, ${target.status}) → (${nextGroup}, ${nextStatus})`,
@@ -1800,7 +1800,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
+          category: 'Quân nhân',
           action: 'Điều chuyển quân nhân',
           target: target.name,
           detail:
@@ -1836,7 +1836,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
+          category: 'Quân nhân',
           action: 'Ngừng quản lý quân nhân',
           target: target.name,
           detail: `Chuyển trạng thái từ ${target.status} sang Ngừng quản lý`,
@@ -1855,7 +1855,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const target = subjects.find((subject) => subject.id === id);
       if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
       const sysLog = appendSystemLog({
-        category: 'Đối tượng',
+        category: 'Quân nhân',
         action: 'Xóa hồ sơ quân nhân',
         target: target.name,
         detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
@@ -1884,7 +1884,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
       if (targets.length !== uniqueIds.length) return { ok: false, error: 'Một số hồ sơ không còn tồn tại. Vui lòng tải lại danh sách.' };
       const systemLogs = targets.map((target) => appendSystemLog({
-        category: 'Đối tượng',
+        category: 'Quân nhân',
         action: 'Xóa hồ sơ quân nhân',
         target: target.name,
         detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
