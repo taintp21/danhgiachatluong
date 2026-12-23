@@ -5,7 +5,6 @@ import { IS_TAURI } from './apiClient';
 export interface ExportSavedRecordRow {
   militaryCode: string;
   name: string;
-  type: string;
   unit: string;
   score: number;
   classificationLabel: string;
@@ -78,7 +77,7 @@ export async function exportClassificationReportExcel({
   summaryRows,
 }: ExportReportExcelParams): Promise<string | null> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Hệ thống Quản lý Thi đua Tháng';
+  workbook.creator = 'Phần mềm đánh giá chất lượng cán bộ, đảng viên';
   workbook.created = new Date();
 
   // Sheet 1: Danh sách kết quả xếp loại chi tiết
@@ -90,20 +89,19 @@ export async function exportClassificationReportExcel({
     { key: 'index', width: 7 },
     { key: 'code', width: 20 },
     { key: 'name', width: 28 },
-    { key: 'type', width: 14 },
     { key: 'unit', width: 22 },
     { key: 'score', width: 16 },
     { key: 'classification', width: 32 },
   ];
 
-  detailSheet.mergeCells('A1:G1');
+  detailSheet.mergeCells('A1:F1');
   const titleCell = detailSheet.getCell('A1');
   titleCell.value = `BÁO CÁO KẾT QUẢ XẾP LOẠI HOÀN THÀNH NHIỆM VỤ - THÁNG ${selectedMonthShort}`;
   titleCell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF0F172A' } };
   titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
   detailSheet.getRow(1).height = 28;
 
-  detailSheet.mergeCells('A2:G2');
+  detailSheet.mergeCells('A2:F2');
   const subtitleCell = detailSheet.getCell('A2');
   subtitleCell.value = `Kỳ báo cáo: Tháng ${selectedMonthShort} · Tổng số hồ sơ đã lưu: ${records.length}`;
   subtitleCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF475569' } };
@@ -117,7 +115,6 @@ export async function exportClassificationReportExcel({
     'TT',
     'Mã số quân nhân',
     'Họ và tên',
-    'Loại',
     'Đơn vị',
     'Điểm tổng kết',
     'Xếp loại',
@@ -129,7 +126,7 @@ export async function exportClassificationReportExcel({
     cell.fill = HEADER_FILL;
     cell.border = CELL_BORDER;
     cell.alignment = {
-      horizontal: idx === 0 || idx === 1 || idx === 3 ? 'center' : idx === 5 ? 'right' : 'left',
+      horizontal: idx === 0 || idx === 1 ? 'center' : idx === 4 ? 'right' : 'left',
       vertical: 'middle',
       wrapText: true,
     };
@@ -138,12 +135,12 @@ export async function exportClassificationReportExcel({
 
   if (records.length === 0) {
     const emptyRow = detailSheet.getRow(5);
-    detailSheet.mergeCells('A5:G5');
+    detailSheet.mergeCells('A5:F5');
     const emptyCell = emptyRow.getCell(1);
     emptyCell.value = 'Chưa có hồ sơ đã lưu trong kỳ báo cáo này.';
     emptyCell.font = { name: 'Arial', size: 10.5, italic: true, color: { argb: 'FF64748B' } };
     emptyCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    applyRowBorders(emptyRow, 7);
+    applyRowBorders(emptyRow, 6);
     emptyRow.height = 24;
   } else {
     records.forEach((record, index) => {
@@ -152,22 +149,21 @@ export async function exportClassificationReportExcel({
         index + 1,
         sanitizeCellText(record.militaryCode),
         sanitizeCellText(record.name),
-        sanitizeCellText(record.type),
         sanitizeCellText(record.unit),
         Number(record.score.toFixed(1)),
         sanitizeCellText(record.classificationLabel),
       ];
 
-      for (let col = 1; col <= 7; col += 1) {
+      for (let col = 1; col <= 6; col += 1) {
         const cell = row.getCell(col);
         cell.font = { name: 'Arial', size: 10.5, color: { argb: 'FF0F172A' } };
         cell.border = CELL_BORDER;
         cell.alignment = {
-          horizontal: col === 1 || col === 2 || col === 4 ? 'center' : col === 6 ? 'right' : 'left',
+          horizontal: col === 1 || col === 2 ? 'center' : col === 5 ? 'right' : 'left',
           vertical: 'middle',
           wrapText: true,
         };
-        if (col === 6) {
+        if (col === 5) {
           cell.numFmt = '0.0';
         }
       }
@@ -190,7 +186,7 @@ export async function exportClassificationReportExcel({
     { key: 'col7', width: 28 },
   ];
 
-  summarySheet.mergeCells('A1:G1');
+  summarySheet.mergeCells('A1:F1');
   const sumTitle = summarySheet.getCell('A1');
   sumTitle.value = `TỔNG HỢP KẾT QUẢ XẾP LOẠI - THÁNG ${selectedMonthShort}`;
   sumTitle.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF0F172A' } };
