@@ -146,7 +146,6 @@ export function SettingsPage() {
     }
     setUnitModalMode(null);
     setEditingUnitOriginal(null);
-    setUnitDraftName('');
     setUnitParentName('');
     setIsUnitsExpanded(true);
   };
