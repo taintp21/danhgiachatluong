@@ -819,7 +819,7 @@ export function PersonnelPage() {
                     <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'id' ? 'text-primary' : ''}`} />
                   </button>
                 </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => {
@@ -837,19 +837,19 @@ export function PersonnelPage() {
                     <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === 'name' ? 'text-primary' : ''}`} />
                   </button>
                 </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
                   Cấp bậc
                 </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
                   Chức vụ
                 </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
                   Đơn vị
                 </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant whitespace-nowrap">
                   Trạng thái
                 </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">
+                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right whitespace-nowrap">
                   Thao tác
                 </th>
               </tr>
