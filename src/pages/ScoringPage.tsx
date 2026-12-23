@@ -71,10 +71,7 @@ function matchesSimpleQuery(query: string, fields: Array<string | undefined>): b
 
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
-  if (s.type === 'Quân nhân') {
-    return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
-  }
-  return [s.name, code].filter(Boolean).join(' · ');
+  return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
 }
 
 interface CriteriaSection {
@@ -930,9 +927,7 @@ export function ScoringPage() {
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-body text-[11px] text-on-surface-variant truncate">
-                              {s.type === 'Quân nhân'
-                                ? `${s.rank} · ${s.group}`
-                                : `${s.group}`}
+                              {`${s.rank} · ${s.group}`}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 font-label text-[11px] font-medium shrink-0 ${profileStatusCls}`}
