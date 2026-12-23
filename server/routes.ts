@@ -585,7 +585,13 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Đơn vị cấp trên không tồn tại.' });
       return;
     }
-    addOrgUnitDb(name.trim(), systemLog, parentName?.trim() || null);
+    const cleanParent = parentName?.trim() || null;
+    const unitKey = cleanParent ? `${cleanParent} / ${name.trim()}` : name.trim();
+    if (readOrgUnits().some((unit) => unit.toLocaleLowerCase('vi') === unitKey.toLocaleLowerCase('vi'))) {
+      res.status(409).json({ ok: false, error: 'Đơn vị đã tồn tại trong nhánh này.' });
+      return;
+    }
+    addOrgUnitDb(name.trim(), systemLog, cleanParent);
     res.json({ ok: true });
   });
 
@@ -611,6 +617,12 @@ export function createApiRouter(): Router {
     }
     if (cleanParent && (cleanParent === cleanPrev || getOrgUnitDescendants(cleanPrev).includes(cleanParent))) {
       res.status(400).json({ ok: false, error: 'Không thể chọn chính đơn vị này hoặc đơn vị cấp dưới làm đơn vị cấp trên.' });
+      return;
+    }
+    const nextKey = cleanParent ? `${cleanParent} / ${cleanNext}` : cleanNext;
+    const descendants = new Set(getOrgUnitDescendants(cleanPrev));
+    if (readOrgUnits().some((unit) => !descendants.has(unit) && unit.toLocaleLowerCase('vi') === nextKey.toLocaleLowerCase('vi'))) {
+      res.status(409).json({ ok: false, error: 'Đơn vị đích đã tồn tại trong nhánh này.' });
       return;
     }
     renameOrgUnitDb(cleanPrev, cleanNext, systemLog, cleanParent);
