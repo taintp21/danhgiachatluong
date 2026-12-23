@@ -140,7 +140,6 @@ export function PersonnelFormPage() {
       rank,
       orgLevel: '',
       position: pos,
-      collectiveLead: '',
       group: fGroup,
       joined: '',
       status: fStatus,
