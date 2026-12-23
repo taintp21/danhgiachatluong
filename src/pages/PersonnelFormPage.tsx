@@ -309,6 +309,18 @@ export function PersonnelFormPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
+              <label htmlFor="f-rank" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Cấp bậc <span className="text-error">*</span></label>
+              <input id="f-rank" list="military-ranks" value={fRank} onChange={(e) => setFRank(e.target.value)} placeholder="Chọn hoặc nhập cấp bậc..." className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+              <datalist id="military-ranks">{MILITARY_RANKS.map((rank) => <option key={rank} value={rank} />)}</datalist>
+            </div>
+            <div>
+              <label htmlFor="f-position" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Chức vụ <span className="text-error">*</span></label>
+              <input id="f-position" value={fPosition} onChange={(e) => setFPosition(e.target.value)} placeholder="VD: Nhân viên nghiệp vụ" className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
               <label
                 htmlFor="f-group"
                 className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
