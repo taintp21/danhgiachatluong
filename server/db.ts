@@ -382,6 +382,17 @@ export async function initDatabase(): Promise<void> {
   const orgUnitColumns = db.prepare('PRAGMA table_info(org_units)').all() as Array<{ name: string }>;
   if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
+
+  // Remove legacy collective records and all data tied to those records.
+  // This is intentionally idempotent so existing LAN databases are cleaned once safely.
+  db.exec(`
+    DELETE FROM scores
+    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%');
+    DELETE FROM audit_logs
+    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%');
+    DELETE FROM subjects
+    WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%';
+  `);
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
   db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
