@@ -539,7 +539,6 @@ export function readFullState(): BackendStatePayload {
     id: string;
     subject_code: string | null;
     military_code: string | null;
-    type: SubjectRecord['type'];
     name: string;
     rank: string;
     org_level: string;
@@ -556,7 +555,6 @@ export function readFullState(): BackendStatePayload {
     id: r.id,
     ...(r.subject_code ? { subjectCode: r.subject_code } : {}),
     ...(r.military_code ? { militaryCode: r.military_code } : {}),
-    type: r.type,
     name: r.name,
     rank: r.rank,
     orgLevel: r.org_level,
@@ -790,7 +788,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         s.id,
         s.subjectCode ?? null,
         s.militaryCode ?? null,
-        s.type,
+        'Quân nhân',
         s.name,
         s.rank,
         s.orgLevel,
