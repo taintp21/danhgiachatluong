@@ -115,11 +115,11 @@ const ROUTE_LABELS: Record<RouteId, string> = {
   login: 'Đăng nhập',
   dashboard: 'Tổng quan',
   scoring: 'Chấm điểm thi đua',
-  subjects: 'Đối tượng thi đua',
-  'subject-detail': 'Chi tiết đối tượng',
+  subjects: 'Danh sách quân nhân',
+  'subject-detail': 'Chi tiết quân nhân',
   personnel: 'Danh sách quân nhân',
-  'personnel-detail': 'Hồ sơ cá nhân',
-  'personnel-form': 'Thông tin đối tượng',
+  'personnel-detail': 'Hồ sơ quân nhân',
+  'personnel-form': 'Thông tin quân nhân',
   classification: 'Xếp loại nhiệm vụ',
   thresholds: 'Thiết lập ngưỡng',
   report: 'Báo cáo xếp loại',
@@ -137,8 +137,8 @@ const ROUTE_PATHS: Record<RouteId, string> = {
   login: '/dang-nhap',
   dashboard: '/tong-quan',
   scoring: '/cham-diem-thi-dua',
-  subjects: '/doi-tuong-thi-dua',
-  'subject-detail': '/doi-tuong-thi-dua',
+  subjects: '/danh-sach-quan-nhan',
+  'subject-detail': '/danh-sach-quan-nhan',
   personnel: '/danh-sach-quan-nhan',
   'personnel-detail': '/danh-sach-quan-nhan',
   'personnel-form': '/danh-sach-quan-nhan',
@@ -415,10 +415,9 @@ interface AppDataContextValue {
   updateOrgUnit: (prevName: string, nextName: string, parentName?: string | null) => { ok: boolean; error?: string };
   deleteOrgUnit: (name: string, descendants?: string[]) => { ok: boolean; error?: string };
 
-  updateThresholdRule: (scope: 'individual' | 'collective', rule: ThresholdRule) => void;
+  updateThresholdRule: (rule: ThresholdRule) => void;
   classifyScore: (
     score: number,
-    subjectType: 'Cá nhân' | 'Tập thể',
     article14Violation?: boolean,
   ) => ClassificationResult;
   computeFinalScore: (
@@ -742,7 +741,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (persisted.khtGrayApplied) {
       return {
         individual: persisted.thresholds.individual,
-        collective: persisted.thresholds.individual,
       };
     }
     const migrateRule = (rule: ThresholdConfig['individual']): ThresholdConfig['individual'] => ({
@@ -755,7 +753,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     });
     return {
       individual: migrateRule(persisted.thresholds.individual),
-      collective: migrateRule(persisted.thresholds.individual),
     };
   });
   const [thresholdAudits, setThresholdAudits] = useState<ThresholdAuditEntry[]>(() => {
@@ -838,8 +835,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     setCriteria(safeCriteria);
     setUsers(data.users);
     setOrgUnits(data.orgUnits);
-    const sharedRule = data.thresholds.individual ?? data.thresholds.collective;
-    setThresholds({ individual: sharedRule, collective: sharedRule });
+    setThresholds({ individual: data.thresholds.individual });
     setThresholdAudits(data.thresholdAudits);
     setNotifications(data.notifications);
     setSystemLogs(data.systemLogs);
@@ -1500,7 +1496,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const classifyScore = useCallback(
     (
       score: number,
-      _subjectType: 'Cá nhân' | 'Tập thể',
       article14Violation = false,
     ): ClassificationResult => {
       if (article14Violation) {
@@ -1677,36 +1672,33 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
       )) return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
       if (!canSyncApi()) return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
-      const formattedName = record.type === 'Cá nhân'
-        ? capitalizePersonName(record.name)
-        : capitalizeSentence(record.name);
+      const formattedName = capitalizePersonName(record.name);
       const formattedRecord: Omit<SubjectRecord, 'id' | 'changes'> = {
         ...record,
         name: formattedName,
         rank: capitalizeSentence(record.rank),
         position: record.position === '—' ? '—' : capitalizeSentence(record.position),
-        collectiveLead: record.collectiveLead ? capitalizePersonName(record.collectiveLead) : '',
         group: capitalizeSentence(record.group),
         orgLevel: capitalizeSentence(record.orgLevel),
         note: capitalizeSentence(record.note),
       };
       const newRecord = {
         ...formattedRecord,
-        changes: [`${formattedRecord.joined}: Thêm mới đối tượng (${formattedRecord.type}) vào ${formattedRecord.group}`],
+        changes: [`${formattedRecord.joined}: Thêm mới quân nhân vào ${formattedRecord.group}`],
       };
-      if (!options?.suppressLoading) triggerCrudLoading('Đang lưu đối tượng...');
+      if (!options?.suppressLoading) triggerCrudLoading('Đang lưu hồ sơ quân nhân...');
       try {
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
-          action: 'Thêm mới đối tượng',
+          category: 'Quân nhân',
+          action: 'Thêm mới quân nhân',
           target: formattedRecord.name,
-          detail: `${formattedRecord.type} · Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
+          detail: `Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
         });
         const createdSubject = await apiCreateSubject(newRecord, sysLog);
         setSubjects((prev) => [createdSubject, ...prev]);
         return { ok: true };
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Không thể lưu đối tượng vào cơ sở dữ liệu.';
+        const message = error instanceof Error ? error.message : 'Không thể lưu hồ sơ quân nhân vào cơ sở dữ liệu.';
         showToast(message, 'error');
         return { ok: false, error: message };
       }
@@ -1718,29 +1710,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     (id: string, partial: Partial<SubjectRecord>) => {
       const todayVN = getTodayVN();
       const target = subjects.find((s) => s.id === id);
-      const targetType = partial.type ?? target?.type ?? 'Cá nhân';
       const formattedPartial: Partial<SubjectRecord> = {
         ...partial,
-        ...(partial.name !== undefined
-          ? {
-              name:
-                targetType === 'Cá nhân'
-                  ? capitalizePersonName(partial.name)
-                  : capitalizeSentence(partial.name),
-            }
-          : {}),
+        ...(partial.name !== undefined ? { name: capitalizePersonName(partial.name) } : {}),
         ...(partial.rank !== undefined ? { rank: capitalizeSentence(partial.rank) } : {}),
         ...(partial.position !== undefined
           ? {
               position:
                 partial.position === '—' ? '—' : capitalizeSentence(partial.position),
-            }
-          : {}),
-        ...(partial.collectiveLead !== undefined
-          ? {
-              collectiveLead: partial.collectiveLead
-                ? capitalizePersonName(partial.collectiveLead)
-                : '',
             }
           : {}),
         ...(partial.group !== undefined ? { group: capitalizeSentence(partial.group) } : {}),
@@ -1759,7 +1736,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             ],
           }
         : undefined;
-      triggerCrudLoading('Đang cập nhật đối tượng...');
+      triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
       );
@@ -1767,8 +1744,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const nextGroup = formattedPartial.group ?? target.group;
         const nextStatus = formattedPartial.status ?? target.status;
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
-          action: 'Cập nhật đối tượng',
+          category: 'Quân nhân',
+          action: 'Cập nhật hồ sơ quân nhân',
           target: formattedPartial.name ?? target.name,
           detail: `(${target.group}, ${target.status}) → (${nextGroup}, ${nextStatus})`,
         });
@@ -1805,14 +1782,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             }
         : undefined;
 
-      triggerCrudLoading('Đang điều chuyển đối tượng...');
+      triggerCrudLoading('Đang điều chuyển quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
-          action: 'Điều chuyển đối tượng',
+          category: 'Quân nhân',
+          action: 'Điều chuyển quân nhân',
           target: target.name,
           detail:
             dest === '__EXTERNAL__'
@@ -1841,14 +1818,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             ],
           }
         : undefined;
-      triggerCrudLoading('Đang cập nhật đối tượng...');
+      triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
-          category: 'Đối tượng',
-          action: 'Ngừng quản lý đối tượng',
+          category: 'Quân nhân',
+          action: 'Ngừng quản lý quân nhân',
           target: target.name,
           detail: `Chuyển trạng thái từ ${target.status} sang Ngừng quản lý`,
         });
@@ -1866,10 +1843,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const target = subjects.find((subject) => subject.id === id);
       if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
       const sysLog = appendSystemLog({
-        category: 'Đối tượng',
-        action: 'Xóa hồ sơ đối tượng',
+        category: 'Quân nhân',
+        action: 'Xóa hồ sơ quân nhân',
         target: target.name,
-        detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
+        detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan.',
       });
       try {
         if (canSyncApi()) await apiDeleteSubject(id, sysLog);
@@ -1895,10 +1872,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
       if (targets.length !== uniqueIds.length) return { ok: false, error: 'Một số hồ sơ không còn tồn tại. Vui lòng tải lại danh sách.' };
       const systemLogs = targets.map((target) => appendSystemLog({
-        category: 'Đối tượng',
-        action: 'Xóa hồ sơ đối tượng',
+        category: 'Quân nhân',
+        action: 'Xóa hồ sơ quân nhân',
         target: target.name,
-        detail: 'Đã xóa hồ sơ đối tượng cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
+        detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
       }));
       try {
         if (canSyncApi()) await apiDeleteSubjects(uniqueIds, systemLogs);
@@ -2373,12 +2350,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       const nextThresholds: ThresholdConfig = {
         individual: normalizedRule,
-        collective: normalizedRule,
       };
       const auditEntry: ThresholdAuditEntry = {
         id: `th-${Date.now()}`,
         time: getNowTimestamp(),
-        target: 'Tất cả đối tượng',
+        target: 'Tất cả quân nhân',
         thresholds: summary,
         changeDetails,
         user: currentUserName,
@@ -2388,7 +2364,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const sysLog = appendSystemLog({
         category: 'Ngưỡng & Công thức',
         action: 'Cập nhật ngưỡng xếp loại',
-        target: 'Tất cả đối tượng',
+        target: 'Tất cả quân nhân',
         detail: changeDetails.length > 0 ? changeDetails.join(' | ') : detailText,
       });
       if (canSyncApi()) {

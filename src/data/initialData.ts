@@ -25,18 +25,12 @@ export const ORG_UNITS: readonly string[] = [];
 export const SYSTEM_ADMIN_SCOPE = 'Toàn đơn vị';
 export const MAIN_ADMIN_SCOPE = 'Toàn hệ thống';
 
-export const INDIVIDUAL_SUBJECT_CODES = [
+export const PERSONNEL_GROUP_CODES = [
   { code: 'SQ', label: 'Sĩ quan (SQ)' },
   { code: 'QNCN', label: 'Quân nhân chuyên nghiệp (QNCN)' },
-  { code: 'HSQ-BS', label: 'Hạ sĩ quan - Binh sĩ (HSQ-BS)' },
 ] as const;
 
 export const MILITARY_RANKS = [
-  'Binh nhì',
-  'Binh nhất',
-  'Hạ sĩ',
-  'Trung sĩ',
-  'Thượng sĩ',
   'Thiếu úy',
   'Trung úy',
   'Thượng úy',
@@ -627,7 +621,7 @@ export const INITIAL_CRITERIA: CriterionItem[] = [
   {
     id: 'crit-bonus-1',
     code: 'C1',
-    name: 'Cá nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
+    name: 'Quân nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
     desc: 'Được cộng vào tổng điểm đạt được của quân nhân (tối đa 05 điểm cộng chung)',
     cat: 'Điểm cộng',
     max: 2,
@@ -728,7 +722,6 @@ export const INITIAL_USERS: SystemUser[] = [
 
 export const INITIAL_THRESHOLDS: ThresholdConfig = {
   individual: buildRuleFromTiers(buildDefaultTiers(60, 80, 90, 70)),
-  collective: buildRuleFromTiers(buildDefaultTiers(60, 80, 90, 70)),
 };
 
 export const INITIAL_THRESHOLD_AUDITS: ThresholdAuditEntry[] = [];
@@ -738,7 +731,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 export const EVENT_PRESETS = {
   bonus: [
     {
-      title: 'Cá nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
+      title: 'Quân nhân được khen thưởng cấp Bộ Quốc phòng trở lên',
       points: 2.0,
       min: 0.5,
       max: 2.0,

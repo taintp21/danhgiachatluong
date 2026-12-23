@@ -341,7 +341,7 @@ export function ThresholdConfigSection({
           >
             <div className="p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-label text-[13px] font-semibold text-on-surface">Một bộ ngưỡng áp dụng cho cả cá nhân và tập thể</p>
+            <p className="font-label text-[13px] font-semibold text-on-surface">Một bộ ngưỡng áp dụng thống nhất cho toàn bộ quân nhân</p>
             {hasUnsavedChanges && (
               <span className="inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold text-warning">
                 <AlertCircle className="w-4 h-4 shrink-0" />

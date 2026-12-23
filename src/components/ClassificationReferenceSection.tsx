@@ -8,10 +8,6 @@ import {
   getToneTextClasses,
 } from '../utils/thresholdUtils';
 
-interface ClassificationReferenceSectionProps {
-  scope?: 'individual' | 'collective';
-}
-
 function getToneIcon(tone: ThresholdTone) {
   if (tone === 'success') return Award;
   if (tone === 'primary') return CheckCircle2;
@@ -20,14 +16,11 @@ function getToneIcon(tone: ThresholdTone) {
   return XCircle;
 }
 
-export function ClassificationReferenceSection({
-  scope = 'individual',
-}: ClassificationReferenceSectionProps) {
+export function ClassificationReferenceSection() {
   const { isAdmin, thresholds, navigate } = useAppData();
   const [expanded, setExpanded] = useState(false);
 
-  const activeRule = scope === 'collective' ? thresholds.collective : thresholds.individual;
-  const tiersDesc = getNormalizedTiers(activeRule);
+  const tiersDesc = getNormalizedTiers(thresholds.individual);
 
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">

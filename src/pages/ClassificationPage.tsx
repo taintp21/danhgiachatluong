@@ -28,10 +28,9 @@ function getToneIcon(tone: ThresholdTone) {
 }
 
 export function ClassificationPage() {
-  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
+  const { subjects, scores, orgUnits, classifyScore, navigate } =
     useAppData();
 
-  const [activeScope, setActiveScope] = useState<'all' | 'individual' | 'collective'>('all');
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -61,13 +60,10 @@ export function ClassificationPage() {
       .map((sc) => {
         const subj = subjects.find((s) => s.id === sc.subjectId);
         if (!subj) return null;
-        const scope = subj.type === 'Tập thể' ? 'collective' : 'individual';
-        const level = subj.type === 'Cá nhân' ? 'Cá nhân' : 'Tập thể';
+        const level = subj.rank;
         return {
           subjectId: subj.id,
           name: subj.name,
-          subjectType: subj.type,
-          scope,
           level,
           org: subj.group,
           score: sc.finalScore,
@@ -85,11 +81,10 @@ export function ClassificationPage() {
     const q = search.toLowerCase().trim();
     return records.filter(
       (r) =>
-        (activeScope === 'all' || r.scope === activeScope) &&
         (orgFilter === 'all' || r.org === orgFilter || r.name === orgFilter) &&
         (!q || r.name.toLowerCase().includes(q)),
     );
-  }, [records, activeScope, orgFilter, search]);
+  }, [records, orgFilter, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -99,7 +94,7 @@ export function ClassificationPage() {
     const saved = filtered.filter((r) => r.status === 'Đã lưu');
     const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
     saved.forEach((r) => {
-      const cls = classifyScore(r.score, r.subjectType, r.article14Violation);
+      const cls = classifyScore(r.score, r.article14Violation);
       counts[cls.key] += 1;
     });
     const total = saved.length;
@@ -123,33 +118,6 @@ export function ClassificationPage() {
       {/* Scope Tabs + Filter Bar */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
-          <div
-            className="inline-flex flex-wrap max-w-full rounded-lg bg-surface-container p-1 gap-1"
-            role="tablist"
-          >
-            {[
-              { id: 'all', label: 'Tất cả đối tượng' },
-              { id: 'individual', label: 'Cá nhân' },
-              { id: 'collective', label: 'Tập thể / Đơn vị' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setActiveScope(tab.id as 'all' | 'individual' | 'collective');
-                  setPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                  activeScope === tab.id
-                    ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -288,7 +256,7 @@ export function ClassificationPage() {
               htmlFor="cls-search"
               className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
             >
-              Tìm đối tượng
+              Tìm quân nhân
             </label>
             <input
               type="search"
@@ -315,7 +283,7 @@ export function ClassificationPage() {
                   Hạng
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Đối tượng
+                  Quân nhân
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
                   Cấp / Đơn vị
@@ -350,7 +318,7 @@ export function ClassificationPage() {
               ) : (
                 pageSlice.map((r) => {
                   const isSaved = r.status === 'Đã lưu';
-                  const clsInfo = classifyScore(r.score, r.subjectType, r.article14Violation);
+                  const clsInfo = classifyScore(r.score, r.article14Violation);
                   const ToneIcon = getToneIcon(clsInfo.tone);
 
                   return (
@@ -397,11 +365,7 @@ export function ClassificationPage() {
                           type="button"
                           onClick={() =>
                             navigate(
-                              !isSaved
-                                ? 'scoring'
-                                : r.subjectType === 'Cá nhân'
-                                  ? 'personnel-detail'
-                                  : 'subject-detail',
+                              !isSaved ? 'scoring' : 'personnel-detail',
                               { subjectId: r.subjectId },
                             )
                           }
@@ -424,7 +388,7 @@ export function ClassificationPage() {
           totalItems={filtered.length}
           pageSize={pageSize}
           onPageChange={setPage}
-          itemLabel="đối tượng"
+          itemLabel="quân nhân"
         />
       </section>
     </Layout>

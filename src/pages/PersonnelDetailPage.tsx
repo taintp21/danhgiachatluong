@@ -11,7 +11,7 @@ export function PersonnelDetailPage() {
   const person = useMemo(() => {
     const found = subjects.find((s) => s.id === selectedSubjectId);
     if (found) return found;
-    return subjects.find((s) => s.type === 'Cá nhân') ?? subjects[0];
+    return subjects[0];
   }, [subjects, selectedSubjectId]);
 
   const initials = useMemo(() => {
@@ -94,7 +94,7 @@ export function PersonnelDetailPage() {
               </div>
               <p className="font-body text-[13px] sm:text-[14px] text-on-surface-variant mt-0.5">
                 {person.militaryCode ? `Mã số: ${person.militaryCode} · ` : ''}
-                {person.type === 'Tập thể' ? 'Tập thể' : person.rank} · {person.position} {person.group}
+                {person.rank} · {person.position} {person.group}
               </p>
             </div>
           </div>
@@ -179,7 +179,7 @@ export function PersonnelDetailPage() {
                     <td className="px-5 py-3">
                       {row.score !== null ? (
                         (() => {
-                          const cls = classifyScore(row.score, person.type, row.article14Violation);
+                          const cls = classifyScore(row.score, row.article14Violation);
                           return (
                             <span
                               className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold ${getToneTextClasses(cls.tone)}`}

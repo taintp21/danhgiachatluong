@@ -45,8 +45,6 @@ const ARTICLE_14_ITEMS: string[] = [
 
 function getMainSubjectCode(s: SubjectRecord): string {
   if (s.subjectCode) return s.subjectCode;
-  if (s.type === 'Tập thể' || s.id.startsWith('TT-')) return 'TT';
-  if (s.id.startsWith('HSQ-BS')) return 'HSQ-BS';
   if (s.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
 }
@@ -73,10 +71,7 @@ function matchesSimpleQuery(query: string, fields: Array<string | undefined>): b
 
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
-  if (s.type === 'Cá nhân') {
-    return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
-  }
-  return [s.name, code].filter(Boolean).join(' · ');
+  return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
 }
 
 interface CriteriaSection {
@@ -289,8 +284,8 @@ export function ScoringPage() {
   const [events, setEvents] = useState<ScoreEvent[]>([]);
   const [reason, setReason] = useState<string>('');
   const [recordStatus, setRecordStatus] = useState<
-    'Chưa chọn đối tượng' | 'Đang chấm điểm' | 'Đã lưu'
-  >('Chưa chọn đối tượng');
+    'Chưa chọn quân nhân' | 'Đang chấm điểm' | 'Đã lưu'
+  >('Chưa chọn quân nhân');
   const [criteriaSectionExpanded, setCriteriaSectionExpanded] = useState(false);
   const [bonusPenaltyExpanded, setBonusPenaltyExpanded] = useState(false);
   const [article14Checked, setArticle14Checked] = useState(false);
@@ -337,8 +332,8 @@ export function ScoringPage() {
   const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && currentSnapshot !== savedSnapshot;
   const requiresAdjustmentReason = Boolean(existingRecord && hasChanges && isAdmin);
 
-  // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của đối tượng hoàn tất.
-  // Tránh lấy state của đối tượng trước đó làm baseline khi vừa đổi đối tượng.
+  // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của quân nhân hoàn tất.
+  // Tránh lấy state của quân nhân trước đó làm baseline khi vừa đổi quân nhân.
   useEffect(() => {
     if (scoringContextKey && baselineReadyFor === scoringContextKey) {
       setSavedSnapshot(currentSnapshot);
@@ -369,7 +364,7 @@ export function ScoringPage() {
       setCriterionNotes({});
       setEvents([]);
       setReason('');
-      setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn đối tượng');
+      setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn quân nhân');
     }
     setBaselineReadyFor(scoringContextKey);
   }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, allScorableItems, scoringContextKey]);
@@ -706,7 +701,7 @@ export function ScoringPage() {
 
   const handleSave = () => {
     if (!currentSubject) {
-      showToast('Vui lòng chọn đối tượng cần chấm điểm trước khi lưu.', 'error');
+      showToast('Vui lòng chọn quân nhân cần chấm điểm trước khi lưu.', 'error');
       document.getElementById('score-subject-search')?.focus();
       return;
     }
@@ -775,7 +770,7 @@ export function ScoringPage() {
               htmlFor="score-subject-search"
               className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
             >
-              Đối tượng được chấm
+              Quân nhân được chấm
             </label>
             <div className="relative @container">
               <div className="flex flex-col @sm:flex-row items-stretch rounded-lg border border-outline-variant bg-surface-container-low/60 focus-within:bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
@@ -838,7 +833,7 @@ export function ScoringPage() {
                   }}
                   placeholder={
                     unitSubjects.length === 0
-                      ? `Không có đối tượng thuộc ${unitFilter}`
+                      ? `Không có quân nhân thuộc ${unitFilter}`
                       : currentSubject && subjectDropdownOpen
                         ? `${currentSubject.name} — gõ tên hoặc mã để tìm...`
                         : 'Tìm tên, mã số, cấp bậc...'
@@ -858,7 +853,7 @@ export function ScoringPage() {
                         setSubjectId('');
                       }
                     }}
-                    aria-label={subjectQuery ? 'Xóa từ khóa tìm kiếm' : 'Bỏ chọn đối tượng'}
+                    aria-label={subjectQuery ? 'Xóa từ khóa tìm kiếm' : 'Bỏ chọn quân nhân'}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant hover:text-on-surface"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -873,7 +868,7 @@ export function ScoringPage() {
                       setSubjectQuery('');
                       setSubjectDropdownOpen((prev) => !prev);
                     }}
-                    aria-label="Mở danh sách đối tượng"
+                    aria-label="Mở danh sách quân nhân"
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant hover:text-on-surface disabled:opacity-40"
                   >
                     <ChevronDown className="w-4 h-4" />
@@ -886,7 +881,7 @@ export function ScoringPage() {
               <ul className="absolute z-30 mt-1.5 max-h-64 w-full overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg py-1">
                 {filteredSubjects.length === 0 ? (
                   <li className="px-3 py-2.5 font-body text-[13px] text-on-surface-variant">
-                    Không tìm thấy đối tượng phù hợp.
+                    Không tìm thấy quân nhân phù hợp.
                   </li>
                 ) : (
                   filteredSubjects.map((s) => {
@@ -932,9 +927,7 @@ export function ScoringPage() {
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-body text-[11px] text-on-surface-variant truncate">
-                              {s.type === 'Cá nhân'
-                                ? `${s.rank} · ${s.group}`
-                                : `${s.group}`}
+                              {`${s.rank} · ${s.group}`}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 font-label text-[11px] font-medium shrink-0 ${profileStatusCls}`}
@@ -992,10 +985,10 @@ export function ScoringPage() {
           </div>
           <div className="max-w-md">
             <h2 className="font-title text-[16px] leading-6 font-semibold text-on-surface">
-              Chưa chọn đối tượng chấm điểm
+              Chưa chọn quân nhân chấm điểm
             </h2>
             <p className="font-body text-[13px] leading-5 text-on-surface-variant mt-1">
-              Vui lòng chọn đơn vị hoặc tìm kiếm tên, mã số quân nhân ở mục &ldquo;Đối tượng được chấm&rdquo; phía trên để hiển thị biểu mẫu chấm điểm.
+              Vui lòng chọn đơn vị hoặc tìm kiếm tên, mã số quân nhân ở mục &ldquo;Quân nhân được chấm&rdquo; phía trên để hiển thị biểu mẫu chấm điểm.
             </p>
           </div>
           <button
@@ -1007,7 +1000,7 @@ export function ScoringPage() {
             className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
           >
             <Search className="w-4 h-4" />
-            <span>Chọn đối tượng</span>
+            <span>Chọn quân nhân</span>
           </button>
         </section>
       ) : (
@@ -2010,7 +2003,6 @@ export function ScoringPage() {
       {/* Evaluation & Classification Reference Table */}
       {currentSubject && (
         <ClassificationReferenceSection
-          scope={currentSubject.type === 'Tập thể' ? 'collective' : 'individual'}
         />
       )}
 

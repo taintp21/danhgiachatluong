@@ -274,7 +274,6 @@ export async function initDatabase(): Promise<void> {
       rank TEXT NOT NULL,
       org_level TEXT NOT NULL,
       position TEXT NOT NULL,
-      collective_lead TEXT,
       group_name TEXT NOT NULL,
       joined TEXT NOT NULL,
       status TEXT NOT NULL,
@@ -382,6 +381,36 @@ export async function initDatabase(): Promise<void> {
   const orgUnitColumns = db.prepare('PRAGMA table_info(org_units)').all() as Array<{ name: string }>;
   if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
+
+  // Remove legacy collective records and their associated score history.
+  // This is intentionally idempotent so existing LAN databases are cleaned once safely.
+  db.exec(`
+    DELETE FROM scores
+    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR UPPER(TRIM(subject_code)) = 'TT' OR id LIKE 'TT-%');
+    DELETE FROM audit_logs
+    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR UPPER(TRIM(subject_code)) = 'TT' OR id LIKE 'TT-%');
+    DELETE FROM subjects
+    WHERE type = 'Tập thể' OR UPPER(TRIM(subject_code)) = 'TT' OR id LIKE 'TT-%';
+    DELETE FROM scores
+    WHERE subject_id IN (SELECT id FROM subjects WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%');
+    DELETE FROM audit_logs
+    WHERE subject_id IN (SELECT id FROM subjects WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%');
+    DELETE FROM subjects
+    WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%';
+  `);
+  db.prepare("UPDATE subjects SET type = 'Quân nhân' WHERE type = 'Cá nhân'").run();
+  const savedThresholds = db.prepare("SELECT value_json FROM app_settings WHERE key = 'thresholds'").get() as { value_json: string } | undefined;
+  if (savedThresholds) {
+    try {
+      const legacyThresholds = JSON.parse(savedThresholds.value_json) as { individual?: ThresholdConfig['individual']; collective?: ThresholdConfig['individual'] };
+      const sharedRule = legacyThresholds.individual ?? legacyThresholds.collective;
+      if (sharedRule) {
+        db.prepare("UPDATE app_settings SET value_json = ?, version = version + 1 WHERE key = 'thresholds'").run(JSON.stringify({ individual: sharedRule }));
+      }
+    } catch {
+      // Keep the existing row intact; normal state validation will fall back to defaults.
+    }
+  }
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
   db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
   db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
@@ -528,12 +557,10 @@ export function readFullState(): BackendStatePayload {
     id: string;
     subject_code: string | null;
     military_code: string | null;
-    type: SubjectRecord['type'];
     name: string;
     rank: string;
     org_level: string;
     position: string;
-    collective_lead: string | null;
     group_name: string;
     joined: string;
     status: SubjectRecord['status'];
@@ -546,12 +573,10 @@ export function readFullState(): BackendStatePayload {
     id: r.id,
     ...(r.subject_code ? { subjectCode: r.subject_code } : {}),
     ...(r.military_code ? { militaryCode: r.military_code } : {}),
-    type: r.type,
     name: r.name,
     rank: r.rank,
     orgLevel: r.org_level,
     position: r.position,
-    ...(r.collective_lead ? { collectiveLead: r.collective_lead } : {}),
     group: r.group_name,
     joined: r.joined,
     status: ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'].includes(r.status)
@@ -773,20 +798,19 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
 
     db.prepare('DELETE FROM subjects').run();
     const insertSubject = db.prepare(`
-      INSERT INTO subjects (id, subject_code, military_code, type, name, rank, org_level, position, collective_lead, group_name, joined, status, note, changes_json)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO subjects (id, subject_code, military_code, type, name, rank, org_level, position, group_name, joined, status, note, changes_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const s of state.subjects) {
       insertSubject.run(
         s.id,
         s.subjectCode ?? null,
         s.militaryCode ?? null,
-        s.type,
+        'Quân nhân',
         s.name,
         s.rank,
         s.orgLevel,
         s.position,
-        s.collectiveLead ?? null,
         s.group,
         s.joined,
         s.status,
@@ -1046,23 +1070,25 @@ export function createSubjectDb(
 }
 
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
+  if (!['SQ', 'QNCN'].includes((s.subjectCode ?? '').trim().toUpperCase())) {
+    throw new Error('Nhóm quân nhân không hợp lệ. Chỉ hỗ trợ SQ và QNCN.');
+  }
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;
     db.prepare(
       `INSERT OR REPLACE INTO subjects (
         id, subject_code, military_code, type, name, rank, org_level, position,
-        collective_lead, group_name, joined, status, note, changes_json, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        group_name, joined, status, note, changes_json, version
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       s.id,
       s.subjectCode ?? null,
       s.militaryCode ?? null,
-      s.type,
+      'Quân nhân',
       s.name,
       s.rank,
       s.orgLevel,
       s.position,
-      s.collectiveLead ?? null,
       s.group,
       s.joined,
       s.status,
@@ -1308,7 +1334,7 @@ export function saveLoginSettingsDb(background: string): void {
 
 
 /**
- * Chốt điểm cuối tháng cho các đối tượng đang hoạt động chưa có kết quả.
+ * Chốt điểm cuối tháng cho các quân nhân đang hoạt động chưa có kết quả.
  * Những bản ghi đã được người dùng lưu trong tháng luôn được giữ nguyên.
  */
 export function autoSaveUnscoredSubjectsForMonth(period: string): number {

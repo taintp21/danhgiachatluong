@@ -335,7 +335,7 @@ export function createApiRouter(): Router {
       subject?: Omit<SubjectRecord, 'id'>; systemLog?: SystemLogEntry;
     };
     if (!subject?.name) {
-      res.status(400).json({ ok: false, error: 'Thiếu thông tin đối tượng.' });
+      res.status(400).json({ ok: false, error: 'Thiếu thông tin quân nhân.' });
       return;
     }
     const createdSubject = createSubjectDb(subject, systemLog);
@@ -347,7 +347,7 @@ export function createApiRouter(): Router {
       subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
     };
     if (!subject?.id || subject.id !== req.params.id) {
-      res.status(400).json({ ok: false, error: 'ID đối tượng không khớp.' });
+      res.status(400).json({ ok: false, error: 'ID hồ sơ quân nhân không khớp.' });
       return;
     }
     if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;

@@ -2,13 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { INDIVIDUAL_SUBJECT_CODES, MAIN_ADMIN_SCOPE, MILITARY_RANKS } from '../data/initialData';
-import type { SubjectRecord, SubjectStatus, SubjectType } from '../types/emulation';
+import { PERSONNEL_GROUP_CODES, MAIN_ADMIN_SCOPE, MILITARY_RANKS } from '../data/initialData';
+import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
   if (p.subjectCode) return p.subjectCode;
-  if (p.type === 'Tập thể' || p.id.startsWith('TT-')) return 'TT';
-  if (p.id.startsWith('HSQ-BS')) return 'HSQ-BS';
   if (p.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
 }
@@ -42,7 +40,6 @@ export function PersonnelFormPage() {
 
   const [formError, setFormError] = useState('');
   const [editDiffPreview, setEditDiffPreview] = useState('');
-  const [fType, setFType] = useState<SubjectType>('Cá nhân');
   const [fSubjectCode, setFSubjectCode] = useState<string>('SQ');
   const [fCode, setFCode] = useState('');
   const [fStatus, setFStatus] = useState<SubjectStatus>('Đang hoạt động');
@@ -50,7 +47,6 @@ export function PersonnelFormPage() {
   const [fRank, setFRank] = useState('');
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
   const [fPosition, setFPosition] = useState('');
-  const [fCollectiveLead, setFCollectiveLead] = useState('');
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
   const [fNote, setFNote] = useState('');
   const [fTransferDate, setFTransferDate] = useState('2026-11-30');
@@ -62,18 +58,15 @@ export function PersonnelFormPage() {
     setRankDropdownOpen(false);
     if (editingSubject) {
       setEditDiffPreview(
-        `Thông tin hiện tại: ${editingSubject.type} · ${
-          editingSubject.type === 'Tập thể' ? 'Tập thể' : editingSubject.rank
+        `Thông tin hiện tại: ${editingSubject.rank
         } · ${editingSubject.group}`,
       );
-      setFType(editingSubject.type);
-      setFSubjectCode(editingSubject.type === 'Cá nhân' ? getMainSubjectCode(editingSubject) : 'TT');
+      setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFCode(getDisplayMilitaryCode(editingSubject));
       setFStatus(editingSubject.status);
       setFName(editingSubject.name);
       setFRank(editingSubject.rank || '');
       setFPosition(editingSubject.position === '—' ? '' : editingSubject.position);
-      setFCollectiveLead(editingSubject.collectiveLead || '');
       setFGroup(editingSubject.group);
       setFNote(editingSubject.note || '');
       setFTransferDate('2026-11-30');
@@ -81,14 +74,12 @@ export function PersonnelFormPage() {
       setFTransferReason('');
     } else {
       setEditDiffPreview('');
-      setFType('Cá nhân');
       setFSubjectCode('SQ');
       setFCode('');
       setFStatus('Đang hoạt động');
       setFName('');
       setFRank('');
       setFPosition('');
-      setFCollectiveLead('');
       setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
       setFNote('');
       setFTransferDate('2026-11-30');
@@ -104,11 +95,9 @@ export function PersonnelFormPage() {
     const rank = fRank.trim();
     const pos = fPosition.trim();
 
-    if (!name || (fType === 'Cá nhân' && (!rank || !pos))) {
+    if (!name || !rank || !pos) {
       setFormError(
-        fType === 'Cá nhân'
-          ? 'Vui lòng nhập đầy đủ Họ và tên, Cấp bậc và Chức vụ.'
-          : 'Vui lòng nhập Họ và tên.',
+        'Vui lòng nhập đầy đủ Họ và tên, Cấp bậc và Chức vụ.',
       );
       return;
     }
@@ -130,7 +119,7 @@ export function PersonnelFormPage() {
       return;
     }
 
-    const prefix = fType === 'Cá nhân' ? fSubjectCode : 'TT';
+    const prefix = fSubjectCode;
 
     const transferSummary =
       fStatus === 'Đã chuyển công tác'
@@ -145,12 +134,10 @@ export function PersonnelFormPage() {
     const payload: Omit<SubjectRecord, 'id' | 'changes'> = {
       subjectCode: prefix,
       militaryCode: code || '',
-      type: fType,
       name,
-      rank: fType === 'Cá nhân' ? rank : '',
+      rank,
       orgLevel: '',
-      position: fType === 'Cá nhân' ? pos : '—',
-      collectiveLead: fType === 'Tập thể' ? fCollectiveLead.trim() : '',
+      position: pos,
       group: fGroup,
       joined: '',
       status: fStatus,
@@ -159,7 +146,7 @@ export function PersonnelFormPage() {
 
     if (editingSubject) {
       updateSubject(editingSubject.id, payload);
-      showToast(`Đã cập nhật đối tượng ${name}.`);
+      showToast(`Đã cập nhật hồ sơ quân nhân ${name}.`);
       navigate('personnel');
     } else {
       const res = await addSubject(payload);
@@ -167,14 +154,14 @@ export function PersonnelFormPage() {
         setFormError(res.error || 'Mã số quân nhân đã tồn tại.');
         return;
       }
-      showToast(`Đã thêm ${name} vào danh sách đối tượng chấm điểm.`);
+      showToast(`Đã thêm ${name} vào danh sách quân nhân chấm điểm.`);
       navigate('personnel');
     }
   };
 
   return (
     <Layout
-      title={isEditing ? 'Danh sách quân nhân / Cập nhật đối tượng' : 'Danh sách quân nhân / Thêm đối tượng mới'}
+      title={isEditing ? 'Danh sách quân nhân / Cập nhật hồ sơ quân nhân' : 'Danh sách quân nhân / Thêm quân nhân mới'}
       backAction={{
         label: 'Quay lại Danh sách quân nhân',
         onClick: () => goBack('personnel'),
@@ -194,44 +181,11 @@ export function PersonnelFormPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="f-type"
-                className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-              >
-                Loại đối tượng <span className="text-error">*</span>
-              </label>
-              <select
-                id="f-type"
-                disabled={isEditing}
-                value={fType}
-                onChange={(e) => setFType(e.target.value as SubjectType)}
-                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-60 transition-all"
-              >
-                <option value="Cá nhân">Cá nhân</option>
-                <option value="Tập thể">Tập thể</option>
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="f-status"
-                className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-              >
-                Trạng thái
-              </label>
-              <select
-                id="f-status"
-                value={fStatus}
-                onChange={(e) => setFStatus(e.target.value as SubjectStatus)}
-                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-              >
-                <option value="Đang hoạt động">Đang hoạt động</option>
-                <option value="Mới tiếp nhận">Mới tiếp nhận</option>
-                <option value="Đã chuyển công tác">Đã chuyển công tác</option>
-                <option value="Ngừng quản lý">Ngừng quản lý</option>
-              </select>
-            </div>
+          <div>
+            <label htmlFor="f-status" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Trạng thái</label>
+            <select id="f-status" value={fStatus} onChange={(e) => setFStatus(e.target.value as SubjectStatus)} className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5">
+              <option value="Đang hoạt động">Đang hoạt động</option><option value="Mới tiếp nhận">Mới tiếp nhận</option><option value="Đã chuyển công tác">Đã chuyển công tác</option><option value="Ngừng quản lý">Ngừng quản lý</option>
+            </select>
           </div>
 
           {fStatus === 'Đã chuyển công tác' && (
@@ -292,13 +246,12 @@ export function PersonnelFormPage() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {fType === 'Cá nhân' ? (
-              <div>
+            <div>
                 <label
                   htmlFor="f-subject-code"
                   className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
                 >
-                  Đối tượng <span className="text-error">*</span>
+                  Nhóm quân nhân <span className="text-error">*</span>
                 </label>
                 <select
                   id="f-subject-code"
@@ -306,30 +259,13 @@ export function PersonnelFormPage() {
                   onChange={(e) => setFSubjectCode(e.target.value)}
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                 >
-                  {INDIVIDUAL_SUBJECT_CODES.map((c) => (
+                  {PERSONNEL_GROUP_CODES.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.label}
                     </option>
                   ))}
                 </select>
-              </div>
-            ) : (
-              <div>
-                <label
-                  htmlFor="f-subject-code-tt"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Đối tượng
-                </label>
-                <input
-                  type="text"
-                  id="f-subject-code-tt"
-                  disabled
-                  value="TT – Tập thể / Đơn vị"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 opacity-70"
-                />
-              </div>
-            )}
+            </div>
             <div>
               <label
                 htmlFor="f-code"
@@ -354,129 +290,29 @@ export function PersonnelFormPage() {
               htmlFor="f-name"
               className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
             >
-              {fType === 'Tập thể' ? 'Tên' : 'Họ và tên'} <span className="text-error">*</span>
+              Họ và tên <span className="text-error">*</span>
             </label>
             <input
               type="text"
               id="f-name"
               value={fName}
               onChange={(e) => setFName(e.target.value)}
-              placeholder={fType === 'Tập thể' ? 'Nhập tên tập thể...' : 'VD: Nguyễn Văn A'}
+              placeholder="VD: Nguyễn Văn A"
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
             />
           </div>
 
-          {fType === 'Cá nhân' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="f-rank"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Cấp bậc <span className="text-error">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    id="f-rank"
-                    value={fRank}
-                    onFocus={() => setRankDropdownOpen(true)}
-                    onBlur={() => window.setTimeout(() => setRankDropdownOpen(false), 120)}
-                    onChange={(e) => {
-                      setFRank(e.target.value);
-                      setRankDropdownOpen(true);
-                    }}
-                    placeholder="Chọn hoặc nhập cấp bậc..."
-                    autoComplete="off"
-                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 pl-3.5 pr-9 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setRankDropdownOpen((prev) => !prev);
-                    }}
-                    aria-label="Chọn cấp bậc"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant hover:text-on-surface"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-                  {rankDropdownOpen &&
-                    (() => {
-                      const rankQuery = fRank.trim().toLowerCase();
-                      const isExact = MILITARY_RANKS.some((r) => r.toLowerCase() === rankQuery);
-                      const options =
-                        !rankQuery || isExact
-                          ? MILITARY_RANKS
-                          : MILITARY_RANKS.filter((r) => r.toLowerCase().includes(rankQuery));
-                      if (options.length === 0) return null;
-                      return (
-                        <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg py-1">
-                          {options.map((rank) => {
-                            const selected = rank.toLowerCase() === fRank.trim().toLowerCase();
-                            return (
-                              <li key={rank}>
-                                <button
-                                  type="button"
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    setFRank(rank);
-                                    setRankDropdownOpen(false);
-                                  }}
-                                  className={`w-full text-left px-3 py-1.5 font-body text-[14px] transition-colors ${
-                                    selected
-                                      ? 'bg-primary/10 text-primary font-medium'
-                                      : 'text-on-surface hover:bg-surface-container-low'
-                                  }`}
-                                >
-                                  {rank}
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      );
-                    })()}
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="f-position"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Chức vụ <span className="text-error">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="f-position"
-                  value={fPosition}
-                  onChange={(e) => setFPosition(e.target.value)}
-                  placeholder="VD: Nhân viên nghiệp vụ"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                />
-              </div>
-            </div>
-          ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <div>
-                <label
-                  htmlFor="f-collective-lead"
-                  className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                >
-                  Người phụ trách tập thể
-                </label>
-                <input
-                  type="text"
-                  id="f-collective-lead"
-                  value={fCollectiveLead}
-                  onChange={(e) => setFCollectiveLead(e.target.value)}
-                  placeholder="VD: Nguyễn Minh An"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                />
-              </div>
+              <label htmlFor="f-rank" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Cấp bậc <span className="text-error">*</span></label>
+              <input id="f-rank" list="military-ranks" value={fRank} onChange={(e) => setFRank(e.target.value)} placeholder="Chọn hoặc nhập cấp bậc..." className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+              <datalist id="military-ranks">{MILITARY_RANKS.map((rank) => <option key={rank} value={rank} />)}</datalist>
             </div>
-          )}
+            <div>
+              <label htmlFor="f-position" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">Chức vụ <span className="text-error">*</span></label>
+              <input id="f-position" value={fPosition} onChange={(e) => setFPosition(e.target.value)} placeholder="VD: Nhân viên nghiệp vụ" className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -513,7 +349,7 @@ export function PersonnelFormPage() {
               id="f-note"
               value={fNote}
               onChange={(e) => setFNote(e.target.value)}
-              placeholder="Thông tin bổ sung về đối tượng thi đua..."
+              placeholder="Thông tin bổ sung về quân nhân..."
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
             />
           </div>
@@ -531,7 +367,7 @@ export function PersonnelFormPage() {
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 shadow-xs transition-all"
             >
               <Save className="w-4 h-4" />
-              <span>{isEditing ? 'Cập nhật đối tượng' : 'Lưu đối tượng'}</span>
+              <span>{isEditing ? 'Cập nhật hồ sơ quân nhân' : 'Lưu hồ sơ quân nhân'}</span>
             </button>
           </div>
         </form>

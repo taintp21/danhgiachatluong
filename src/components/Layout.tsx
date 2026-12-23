@@ -91,7 +91,7 @@ export function Layout({
   subtitle,
   showMonthSelector = false,
   showSearch = false,
-  searchPlaceholder = 'Tìm đối tượng, tổ, đơn vị...',
+  searchPlaceholder = 'Tìm quân nhân, đơn vị...',
   backAction,
   headerActions,
   maxWidthClass = 'max-w-[1360px]',

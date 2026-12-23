@@ -7,7 +7,7 @@ import type { SystemLogCategory } from '../types/emulation';
 
 const CATEGORIES: SystemLogCategory[] = [
   'Chấm điểm',
-  'Đối tượng',
+  'Quân nhân',
   'Tiêu chí',
   'Tài khoản',
   'Ngưỡng & Công thức',
@@ -19,7 +19,7 @@ function getCategoryTextClass(cat: SystemLogCategory): string {
   switch (cat) {
     case 'Chấm điểm':
       return 'text-primary';
-    case 'Đối tượng':
+    case 'Quân nhân':
       return 'text-info';
     case 'Tiêu chí':
       return 'text-tertiary';
@@ -129,7 +129,7 @@ export function SystemLogPage() {
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Tìm thao tác, đối tượng, chi tiết hoặc người thực hiện..."
+            placeholder="Tìm thao tác, quân nhân, chi tiết hoặc người thực hiện..."
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </div>
@@ -201,7 +201,7 @@ export function SystemLogPage() {
                   Thao tác
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Đối tượng tác động
+                  Quân nhân tác động
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
                   Chi tiết thay đổi

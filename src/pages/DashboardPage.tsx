@@ -66,8 +66,7 @@ export function DashboardPage() {
     const monthScores = scores.filter((sc) => sc.period === selectedMonth);
     const scoreMap = new Map(monthScores.map((sc) => [sc.subjectId, sc]));
 
-    let savedIndiv = 0;
-    let savedOrg = 0;
+    let savedCount = 0;
     let draftCount = 0;
 
     const scoredScores: number[] = [];
@@ -76,10 +75,9 @@ export function DashboardPage() {
     filteredSubjects.forEach((subj) => {
       const entry = scoreMap.get(subj.id);
       if (entry && entry.status === 'Đã lưu') {
-        if (subj.type === 'Cá nhân') savedIndiv += 1;
-        else savedOrg += 1;
+        savedCount += 1;
         scoredScores.push(entry.finalScore);
-        const cls = classifyScore(entry.finalScore, subj.type, entry.article14Violation);
+        const cls = classifyScore(entry.finalScore, entry.article14Violation);
         tierCounts[cls.key] += 1;
       } else {
         draftCount += 1;
@@ -87,7 +85,7 @@ export function DashboardPage() {
     });
 
     const total = filteredSubjects.length;
-    const savedTotal = savedIndiv + savedOrg;
+    const savedTotal = savedCount;
     const progressNum = total > 0 ? (savedTotal / total) * 100 : 0;
     const progressPct = progressNum.toFixed(1);
     const avgScore =
@@ -102,8 +100,6 @@ export function DashboardPage() {
       progressNum,
       progressPct,
       savedTotal,
-      savedIndiv,
-      savedOrg,
       draftCount,
       avgScore,
       totalScoringTurns: savedTotal + monthLogsCount,
@@ -136,8 +132,8 @@ export function DashboardPage() {
       {
         id: 'personnel',
         title: 'Danh sách quân nhân',
-        description: 'Tra cứu, thêm mới và quản lý hồ sơ cá nhân, tập thể.',
-        meta: `${activeSubjects.length} đối tượng · ${orgUnits.length} đơn vị`,
+        description: 'Tra cứu, thêm mới và quản lý hồ sơ quân nhân.',
+        meta: `${activeSubjects.length} quân nhân · ${orgUnits.length} đơn vị`,
         icon: IdCard,
       },
       {

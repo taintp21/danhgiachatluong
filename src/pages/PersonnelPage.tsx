@@ -29,8 +29,8 @@ import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
-import { INDIVIDUAL_SUBJECT_CODES, MILITARY_RANKS } from '../data/initialData';
-import type { SubjectRecord, SubjectStatus, SubjectType } from '../types/emulation';
+import { PERSONNEL_GROUP_CODES, MILITARY_RANKS } from '../data/initialData';
+import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
@@ -42,8 +42,6 @@ function formatDateVN(iso: string): string {
 
 function getMainSubjectCode(p: SubjectRecord): string {
   if (p.subjectCode) return p.subjectCode;
-  if (p.type === 'Tập thể' || p.id.startsWith('TT-')) return 'TT';
-  if (p.id.startsWith('HSQ-BS')) return 'HSQ-BS';
   if (p.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
 }
@@ -91,7 +89,6 @@ export function PersonnelPage() {
       if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
     };
   }, [search, debouncedSearch]);
-  const [typeFilter, setTypeFilter] = useState('all');
   const [codeFilter, setCodeFilter] = useState('all');
   const [groupFilter, setGroupFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -110,7 +107,6 @@ export function PersonnelPage() {
     return () => { active = false; };
   }, [orgUnits]);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [draftTypeFilter, setDraftTypeFilter] = useState('all');
   const [draftCodeFilter, setDraftCodeFilter] = useState('all');
   const [draftGroupFilter, setDraftGroupFilter] = useState('all');
   const [draftStatusFilter, setDraftStatusFilter] = useState('all');
@@ -131,12 +127,11 @@ export function PersonnelPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [filterDrawerOpen]);
 
-  const activeFilterCount = [typeFilter, codeFilter, groupFilter, statusFilter].filter(
+  const activeFilterCount = [codeFilter, groupFilter, statusFilter].filter(
     (v) => v !== 'all',
   ).length;
 
   const openFilterDrawer = () => {
-    setDraftTypeFilter(typeFilter);
     setDraftCodeFilter(codeFilter);
     setDraftGroupFilter(groupFilter);
     setDraftStatusFilter(statusFilter);
@@ -144,7 +139,6 @@ export function PersonnelPage() {
   };
 
   const handleApplyFilters = () => {
-    setTypeFilter(draftTypeFilter);
     setCodeFilter(draftCodeFilter);
     setGroupFilter(draftGroupFilter);
     setStatusFilter(draftStatusFilter);
@@ -152,7 +146,6 @@ export function PersonnelPage() {
   };
 
   const handleResetDraftFilters = () => {
-    setDraftTypeFilter('all');
     setDraftCodeFilter('all');
     setDraftGroupFilter('all');
     setDraftStatusFilter('all');
@@ -177,12 +170,11 @@ export function PersonnelPage() {
   }, [subjects, currentUser?.scope, isAdmin]);
 
   const kpis = useMemo(() => {
-    const indivSubjects = scopedSubjects.filter((s) => s.type === 'Cá nhân');
+    const indivSubjects = scopedSubjects;
     const isSubjectActive = (s: SubjectRecord) =>
       s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
     const sqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'SQ');
     const qncnList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'QNCN');
-    const hsqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'HSQ-BS');
 
     return {
       totalCount: scopedSubjects.length,
@@ -191,8 +183,6 @@ export function PersonnelPage() {
       sqActive: sqList.filter(isSubjectActive).length,
       qncnCount: qncnList.length,
       qncnActive: qncnList.filter(isSubjectActive).length,
-      hsqCount: hsqList.length,
-      hsqActive: hsqList.filter(isSubjectActive).length,
     };
   }, [scopedSubjects]);
 
@@ -208,11 +198,10 @@ export function PersonnelPage() {
           mainCode.toLowerCase().includes(q) ||
           p.name.toLowerCase().includes(q) ||
           (p.position || '').toLowerCase().includes(q);
-        const matchT = typeFilter === 'all' || p.type === typeFilter;
         const matchC = codeFilter === 'all' || mainCode === codeFilter;
         const matchG = groupFilter === 'all' || p.group === groupFilter;
         const matchS = statusFilter === 'all' || p.status === statusFilter;
-        return matchQ && matchT && matchC && matchG && matchS;
+        return matchQ && matchC && matchG && matchS;
       })
       .sort((a, b) => {
         const valA =
@@ -225,7 +214,7 @@ export function PersonnelPage() {
             : b[sortField] || '';
         return sortAsc ? valA.localeCompare(valB, 'vi') : valB.localeCompare(valA, 'vi');
       });
-  }, [scopedSubjects, debouncedSearch, typeFilter, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
+  }, [scopedSubjects, debouncedSearch, codeFilter, groupFilter, statusFilter, sortField, sortAsc]);
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
@@ -247,7 +236,7 @@ export function PersonnelPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [debouncedSearch, typeFilter, codeFilter, groupFilter, statusFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, codeFilter, groupFilter, statusFilter]);
 
   useEffect(() => {
     const currentIds = new Set(subjects.map((subject) => subject.id));
@@ -371,8 +360,7 @@ export function PersonnelPage() {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Danh sách quân nhân');
     ws.columns = [
-      { header: 'Loại đối tượng', key: 'type', width: 16 },
-      { header: 'Đối tượng', key: 'subjectCode', width: 14 },
+      { header: 'Nhóm quân nhân', key: 'subjectCode', width: 18 },
       { header: 'Họ và tên', key: 'name', width: 28 },
       { header: 'Cấp bậc', key: 'level', width: 22 },
       { header: 'Chức vụ', key: 'position', width: 24 },
@@ -388,11 +376,10 @@ export function PersonnelPage() {
     headerRow.eachCell((cell) => { cell.border = { bottom: { style: 'medium', color: { argb: 'FF185C37' } } }; });
     filtered.forEach((p) => {
       const row = ws.addRow({
-        type: p.type,
         subjectCode: getMainSubjectCode(p),
         name: p.name,
-        level: p.type === 'Tập thể' ? '' : p.rank,
-        position: p.type === 'Tập thể' ? p.collectiveLead || '' : p.position,
+        level: p.rank,
+        position: p.position,
         group: p.group,
         status: p.status,
         note: p.note || '',
@@ -414,7 +401,7 @@ export function PersonnelPage() {
     a.click();
     URL.revokeObjectURL(url);
     showToast(
-      `Đã xuất ${filtered.length} đối tượng. Tệp đã được tải xuống thư mục Downloads.`,
+      `Đã xuất ${filtered.length} quân nhân. Tệp đã được tải xuống thư mục Downloads.`,
       'success',
     );
   };
@@ -439,39 +426,34 @@ export function PersonnelPage() {
         return;
       }
       const preview: Array<Omit<SubjectRecord, 'id' | 'changes'>> = [];
-      const rows: Array<{ rowNumber: number; cells: string[]; errors: string[] }> = [];
+      const rows: Array<{ rowNumber: number; cells: string[]; errors: string[]; unitDisplay?: string }> = [];
       // So sánh theo thông tin nhận diện nghiệp vụ, không dùng ID Excel hoặc ID DB.
       const normalizeDuplicateField = (value: unknown) => String(value ?? '')
         .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
-      const duplicateKey = (subject: Pick<SubjectRecord, 'type' | 'subjectCode' | 'name' | 'rank' | 'position' | 'collectiveLead' | 'group'>) =>
-        [subject.type, subject.subjectCode, subject.name, subject.rank,
-          subject.type === 'Cá nhân' ? subject.position : subject.collectiveLead,
+      const duplicateKey = (subject: Pick<SubjectRecord, 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>) =>
+        [subject.subjectCode, subject.name, subject.rank,
+          subject.position,
           normalizeOrgUnitLookupName(subject.group)]
           .map(normalizeDuplicateField).join('|');
       const existingKeys = new Set(subjects.map(duplicateKey));
       const importedKeys = new Set<string>();
-      const allowedTypes = ['Cá nhân', 'Tập thể'];
       const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
       const codeMap: Record<string, string> = {
         'SQ': 'SQ', 'SĨ QUAN (SQ)': 'SQ', 'SĨ QUAN': 'SQ',
         'QNCN': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP (QNCN)': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP': 'QNCN',
-        'HSQ-BS': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ (HSQ-BS)': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ': 'HSQ-BS',
-        'TT': 'TT', 'TẬP THỂ': 'TT',
       };
       ws.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
-        const cells = Array.from({ length: 8 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
+        const cells = Array.from({ length: 7 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
         if (cells.every((value) => !value)) return;
-        const [typeRaw, codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-        const type = allowedTypes.includes(typeRaw) ? typeRaw as SubjectType : null;
+        const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
         const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
         const subjectCode = codeMap[codeRaw] || '';
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
         const rowErrors: string[] = [];
-        if (!type) rowErrors.push('Loại đối tượng phải là Cá nhân hoặc Tập thể');
         if (!name) rowErrors.push('Thiếu Họ và tên');
-        if (!subjectCode || (type === 'Cá nhân' && !['SQ','QNCN','HSQ-BS'].includes(subjectCode)) || (type === 'Tập thể' && subjectCode !== 'TT')) rowErrors.push('Đối tượng không đúng danh mục');
-        if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
+        if (!subjectCode || !['SQ','QNCN'].includes(subjectCode)) rowErrors.push('Nhóm quân nhân không đúng danh mục');
+        if (!MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         let resolvedGroup = group;
         let unitDisplay = group;
         if (!group) {
@@ -535,16 +517,15 @@ export function PersonnelPage() {
         }
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
         const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
-          subjectCode, militaryCode: '', type: type!, name,
-          rank: type === 'Cá nhân' ? level : '', orgLevel: '',
-          position: type === 'Cá nhân' ? posOrLead || '—' : '—',
-          collectiveLead: type === 'Tập thể' ? posOrLead : '',
+          subjectCode, militaryCode: '', name,
+          rank: level, orgLevel: '',
+          position: posOrLead || '—',
           group: resolvedGroup, joined: '', status, note,
         };
         if (!rowErrors.length) {
           const key = duplicateKey(candidate);
           if (existingKeys.has(key)) {
-            rowErrors.push('Đối tượng đã tồn tại trong hệ thống (trùng loại đối tượng, tên, cấp bậc, chức vụ và đơn vị)');
+            rowErrors.push('Hồ sơ quân nhân đã tồn tại trong hệ thống (trùng tên, cấp bậc, chức vụ và đơn vị)');
           } else if (importedKeys.has(key)) {
             rowErrors.push('Bị trùng với một dòng khác trong file Excel');
           } else {
@@ -590,7 +571,7 @@ export function PersonnelPage() {
         setImportProgress({ current: index + 1, total, imported, failed });
       }
       const summary = imported
-        ? 'Đã nhập ' + imported + ' đối tượng từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
+        ? 'Đã nhập ' + imported + ' quân nhân từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
         : 'Không có dòng hợp lệ nào được nhập từ file Excel.';
       showToast(summary, imported ? 'success' : 'error');
       setPendingImport([]);
@@ -658,15 +639,15 @@ export function PersonnelPage() {
   return (
     <Layout title="Danh sách quân nhân">
       {/* Personnel quick filters */}
-      <section aria-label="Quân số theo đối tượng" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+      <section aria-label="Quân số quân nhân" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <button
           type="button"
           onClick={() => {
             setCodeFilter('all'); 
-            setTypeFilter('all');
+            
           }}
           className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-            codeFilter === 'all' && typeFilter === 'all'
+            codeFilter === 'all'
               ? 'border-primary ring-1 ring-primary/20'
               : 'border-outline-variant'
           }`}
@@ -716,25 +697,7 @@ export function PersonnelPage() {
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.qncnCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.qncnActive} đang hoạt động</p>
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setCodeFilter((prev) => (prev === 'HSQ-BS' ? 'all' : 'HSQ-BS')); 
-            setTypeFilter('all');
-          }}
-          className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-            codeFilter === 'HSQ-BS'
-              ? 'border-primary ring-1 ring-primary/20'
-              : 'border-outline-variant'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Hạ sĩ quan - Binh sĩ (HSQ-BS)</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Footprints className="w-4 h-4" aria-hidden="true" /></div>
-          </div>
-          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.hsqCount}</p>
-          <p className="font-body text-[12px] text-on-surface-variant">{kpis.hsqActive} đang hoạt động</p>
-        </button>
+
 
       </section>
 
@@ -745,7 +708,7 @@ export function PersonnelPage() {
             htmlFor="person-search"
             className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
           >
-            Tìm kiếm đối tượng
+            Tìm kiếm quân nhân
           </label>
           <div className="relative">
             <Search className="w-4 h-4 text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -850,7 +813,7 @@ export function PersonnelPage() {
                     }}
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
-                    <span>Đối tượng</span>
+                    <span>Nhóm quân nhân</span>
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </th>
@@ -869,9 +832,6 @@ export function PersonnelPage() {
                     <span>Họ và tên</span>
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
-                </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
-                  Loại đối tượng
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Cấp bậc
@@ -893,7 +853,7 @@ export function PersonnelPage() {
             <tbody className="divide-y divide-outline-variant/70">
               {isSearchLoading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 9 : 8} className="px-4 py-12 text-center">
+                  <td colSpan={isAdmin ? 8 : 7} className="px-4 py-12 text-center">
                     <div className="inline-flex items-center justify-center gap-2.5 text-[13px] text-on-surface-variant" role="status" aria-live="polite">
                       <LoaderCircle className="w-4 h-4 text-primary animate-spin" />
                       <span>Đang tìm kiếm quân nhân…</span>
@@ -903,10 +863,10 @@ export function PersonnelPage() {
               ) : groupedUnits.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={isAdmin ? 9 : 8}
+                    colSpan={isAdmin ? 8 : 7}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
-                    Không có đối tượng nào khớp với điều kiện tìm kiếm.
+                    Không có hồ sơ quân nhân nào khớp với điều kiện tìm kiếm.
                   </td>
                 </tr>
               ) : (
@@ -915,7 +875,7 @@ export function PersonnelPage() {
                   return (
                     <React.Fragment key={unitName}>
                       <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
-                        <td colSpan={isAdmin ? 9 : 8} className="px-4 py-2.5">
+                        <td colSpan={isAdmin ? 8 : 7} className="px-4 py-2.5">
                           <button
                             type="button"
                             onClick={() => toggleUnitCollapse(unitName)}
@@ -934,7 +894,7 @@ export function PersonnelPage() {
                               </span>
                             </div>
                             <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums shrink-0">
-                              {totalItems} đối tượng
+                              {totalItems} quân nhân
                             </span>
                           </button>
                         </td>
@@ -943,9 +903,8 @@ export function PersonnelPage() {
                         items.map((p) => {
                           const isArchived =
                             p.status === 'Đã chuyển công tác' || p.status === 'Ngừng quản lý';
-                          const levelDisplay = p.type === 'Tập thể' ? '' : p.rank;
-                          const detailRoute =
-                            p.type === 'Tập thể' ? 'subject-detail' : 'personnel-detail';
+                          const levelDisplay = p.rank;
+                          const detailRoute = 'personnel-detail';
                           return (
                             <tr
                               key={p.id}
@@ -978,17 +937,6 @@ export function PersonnelPage() {
                                   {p.name}
                                 </button>
                               </td>
-                              <td className="px-4 py-3.5 whitespace-nowrap">
-                                <span
-                                  className={`font-body text-[13px] ${
-                                    p.type === 'Tập thể'
-                                      ? 'font-medium text-on-surface'
-                                      : 'text-on-surface-variant'
-                                  }`}
-                                >
-                                  {p.type}
-                                </span>
-                              </td>
                               <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
                                 {levelDisplay}
                               </td>
@@ -1015,7 +963,7 @@ export function PersonnelPage() {
                                     onClick={() => navigate('scoring', { subjectId: p.id })}
                                     disabled={isArchived}
                                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-info hover:text-info/80 transition-colors disabled:opacity-40 disabled:pointer-events-none"
-                                    title="Chấm điểm thi đua cho đối tượng này"
+                                    title="Chấm điểm thi đua cho quân nhân này"
                                   >
                                     <FileEdit className="w-3.5 h-3.5" />
                                     Chấm điểm
@@ -1069,7 +1017,7 @@ export function PersonnelPage() {
               <span className="font-mono font-semibold text-on-surface">
                 {filtered.length}
               </span>{' '}
-              đối tượng
+              quân nhân
             </span>
             </div>
           </>
@@ -1106,7 +1054,7 @@ export function PersonnelPage() {
           <div className="flex flex-col gap-4">
             <div className="bg-surface-container-low border border-outline-variant/60 rounded-lg p-3">
               <p className="font-label text-[12px] text-on-surface-variant">
-                Cá nhân thực hiện
+                Quân nhân thực hiện
               </p>
               <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
                 {transferTarget.name} — Hiện tại: {transferTarget.group}
@@ -1352,13 +1300,13 @@ export function PersonnelPage() {
             <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
               <table className="w-max min-w-[1050px] text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
-                  <tr>{['Dòng Excel','Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
+                  <tr>{['Dòng Excel','Nhóm quân nhân','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {importRows.map((row) => (
                     <tr key={row.rowNumber} className={row.errors.length ? 'bg-error/5' : ''}>
                       <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
-                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{index === 5 ? (row.unitDisplay || cell || '—') : (cell || '—')}</td>)}
+                      {row.cells.map((cell, index) => <td key={index} className="px-3 py-2 whitespace-nowrap">{index === 4 ? (row.unitDisplay || cell || '—') : (cell || '—')}</td>)}
                       <td className="px-3 py-2 min-w-[220px]">
                         {row.errors.length ? (
                           <ul className="space-y-1 text-error">
@@ -1390,14 +1338,14 @@ export function PersonnelPage() {
                 <thead className="bg-surface-container text-on-surface-variant"><tr>{['Cột','Tên trường','Giới hạn dữ liệu'].map((v) => <th key={v} className="px-3 py-2 font-semibold">{v}</th>)}</tr></thead>
                 <tbody className="divide-y divide-outline-variant">
                   {[
-                    ['A','Loại đối tượng','Cá nhân; Tập thể'],
-                    ['B','Đối tượng','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN); Hạ sĩ quan - Binh sĩ (HSQ-BS); Tập thể (TT)'],
-                    ['C','Họ và tên','Nhập họ tên đầy đủ'],
-                    ['D','Cấp bậc',`Cấp bậc cá nhân: ${MILITARY_RANKS.join(', ')}`],
-                    ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
-                    ['F','Đơn vị',orgUnits.join('; ')],
-                    ['G','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
-                    ['H','Ghi chú','Nội dung tự do'],
+                    ['A','Nhóm quân nhân','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN)'],
+                    ['B','Họ và tên','Nhập họ tên đầy đủ'],
+                    ['C','Cấp bậc',`Cấp bậc: ${MILITARY_RANKS.join(', ')}`],
+                    ['D','Chức vụ','Tên chức vụ'],
+                    ['E','Đơn vị',orgUnits.join('; ')],
+                    ['F','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
+                    ['G','Ghi chú','Nội dung tự do'],
+
                   ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}{(r[0] === 'G' || r[0] === 'H') && i === 1 && <span className="block mt-1 text-[11px] text-on-surface-variant">(Có thể để trống)</span>}</td>)}</tr>)}
                 </tbody>
               </table>
@@ -1433,7 +1381,7 @@ export function PersonnelPage() {
               <header className="px-5 py-4 border-b border-outline-variant flex items-start justify-between gap-3 shrink-0">
                 <div>
                   <h2 id="filter-drawer-title" className="font-title text-[16px] font-semibold text-on-surface">
-                    Bộ lọc đối tượng
+                    Bộ lọc quân nhân
                   </h2>
                   <p className="font-body text-[12.5px] text-on-surface-variant mt-0.5">
                     Chọn điều kiện lọc rồi nhấn Lưu để áp dụng
@@ -1452,29 +1400,10 @@ export function PersonnelPage() {
               <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
                 <div>
                   <label
-                    htmlFor="person-type-filter"
-                    className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
-                  >
-                    Loại đối tượng
-                  </label>
-                  <select
-                    id="person-type-filter"
-                    value={draftTypeFilter}
-                    onChange={(e) => setDraftTypeFilter(e.target.value)}
-                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                  >
-                    <option value="all">Tất cả loại</option>
-                    <option value="Cá nhân">Cá nhân</option>
-                    <option value="Tập thể">Tập thể</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label
                     htmlFor="person-code-filter"
                     className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
                   >
-                    Đối tượng
+                    Quân nhân
                   </label>
                   <select
                     id="person-code-filter"
@@ -1482,13 +1411,12 @@ export function PersonnelPage() {
                     onChange={(e) => setDraftCodeFilter(e.target.value)}
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   >
-                    <option value="all">Tất cả đối tượng</option>
-                    {INDIVIDUAL_SUBJECT_CODES.map((c) => (
+                    <option value="all">Tất cả quân nhân</option>
+                    {PERSONNEL_GROUP_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.label}
                       </option>
                     ))}
-                    <option value="TT">TT – Tập thể / Đơn vị</option>
                   </select>
                 </div>
 
@@ -1541,7 +1469,6 @@ export function PersonnelPage() {
                   type="button"
                   onClick={handleResetDraftFilters}
                   disabled={
-                    draftTypeFilter === 'all' &&
                     draftCodeFilter === 'all' &&
                     draftGroupFilter === 'all' &&
                     draftStatusFilter === 'all'

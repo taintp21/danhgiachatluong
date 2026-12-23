@@ -35,7 +35,7 @@ export function ReportPage() {
         return {
           subject: subj,
           score: sc.finalScore,
-          classification: classifyScore(sc.finalScore, subj.type, sc.article14Violation),
+          classification: classifyScore(sc.finalScore, sc.article14Violation),
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
@@ -48,7 +48,7 @@ export function ReportPage() {
       mSaved.forEach((sc) => {
         const subj = subjects.find((s) => s.id === sc.subjectId);
         if (!subj) return;
-        const cls = classifyScore(sc.finalScore, subj.type, sc.article14Violation);
+        const cls = classifyScore(sc.finalScore, sc.article14Violation);
         if (cls.key === 'xs' || cls.key === 'tot') {
           goodOrAbove += 1;
         }
@@ -148,7 +148,6 @@ export function ReportPage() {
           militaryCode:
             (r.subject.militaryCode !== undefined ? r.subject.militaryCode : r.subject.id) || '—',
           name: r.subject.name,
-          type: r.subject.type,
           unit: r.subject.group,
           score: r.score,
           classificationLabel: r.classification.label,
@@ -224,7 +223,7 @@ export function ReportPage() {
               So sánh tỷ lệ giữa các tháng
             </h2>
             <p className="font-body text-[13px] text-on-surface-variant mt-0.5">
-              Tỷ lệ % đối tượng đạt mức Hoàn thành tốt trở lên
+              Tỷ lệ % quân nhân đạt mức Hoàn thành tốt trở lên
             </p>
           </div>
 

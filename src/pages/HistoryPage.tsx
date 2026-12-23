@@ -88,7 +88,7 @@ export function HistoryPage() {
             htmlFor="hist-subject"
             className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
           >
-            Đối tượng
+            Quân nhân
           </label>
           <input
             type="search"
@@ -161,7 +161,7 @@ export function HistoryPage() {
                   Thời gian
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Đối tượng
+                  Quân nhân
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">
                   Điểm cũ
