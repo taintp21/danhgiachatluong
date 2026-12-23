@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Eye, EyeOff, Lock, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
@@ -43,31 +43,29 @@ export function UserFormPage() {
   );
   const blockedMainAdminEdit = isEditing && isEditingMainAdmin && !isEditingSelf;
 
-  const [username, setUsername] = useState('');
-  const [fullname, setFullname] = useState('');
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const fullnameRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState<'Người chấm' | 'Quản lý hệ thống'>('Người chấm');
   // Tài khoản mới không tự gán đơn vị phụ trách; người tạo chủ động lựa chọn.
   const [selectedScopes, setSelectedScopes] = useState<string[]>([]);
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; fullname?: string; scope?: string; password?: string; confirmPassword?: string }>({});
 
   useEffect(() => {
     if (editingUser) {
-      setUsername(editingUser.username);
-      setFullname(editingUser.name);
       setRole(editingUser.role);
       const valid = parseUserScopes(editingUser.scope).filter((u) => orgUnits.includes(u));
       setSelectedScopes(valid);
     } else {
-      setUsername('');
-      setFullname('');
       setRole('Người chấm');
       setSelectedScopes([]);
     }
-    setPassword('');
-    setConfirmPassword('');
+    if (usernameRef.current) usernameRef.current.value = editingUser?.username ?? '';
+    if (fullnameRef.current) fullnameRef.current.value = editingUser?.name ?? '';
+    if (passwordRef.current) passwordRef.current.value = '';
+    if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
     setShowPassword(false);
   }, [editingUser, orgUnits]);
 
@@ -92,6 +90,10 @@ export function UserFormPage() {
       showToast('Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.', 'error');
       return;
     }
+    const username = usernameRef.current?.value ?? '';
+    const fullname = fullnameRef.current?.value ?? '';
+    const password = passwordRef.current?.value ?? '';
+    const confirmPassword = confirmPasswordRef.current?.value ?? '';
     const usernameError = isEditingMainAdmin && normalizeUsername(username) === 'admin'
       ? null
       : validateUsername(username);
@@ -226,8 +228,8 @@ export function UserFormPage() {
               <input
                 type="text"
                 id="u-username"
-                value={username}
-                onChange={(e) => { setUsername(e.target.value); clearFieldError('username'); }}
+                ref={usernameRef} defaultValue={editingUser?.username ?? ''}
+                onChange={() => clearFieldError('username')}
                 placeholder="vd: hoang.huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
@@ -243,9 +245,9 @@ export function UserFormPage() {
               <input
                 type="text"
                 id="u-fullname"
-                value={fullname}
+                ref={fullnameRef} defaultValue={editingUser?.name ?? ''}
                 maxLength={30}
-                onChange={(e) => { setFullname(e.target.value); clearFieldError('fullname'); }}
+                onChange={() => clearFieldError('fullname')}
                 placeholder="vd: Hoàng Gia Huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
@@ -341,8 +343,8 @@ export function UserFormPage() {
                   type={showPassword ? 'text' : 'password'}
                   id="u-password"
                   autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, password: undefined })); }}
+                  ref={passwordRef} defaultValue=""
+                  onChange={() => setFieldErrors((prev) => prev.password ? ({ ...prev, password: undefined }) : prev)}
                   placeholder={isEditing ? 'Để trống nếu giữ nguyên...' : 'Tối thiểu 6 ký tự...'}
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 pl-3.5 pr-10 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
@@ -371,8 +373,8 @@ export function UserFormPage() {
                   type={showPassword ? 'text' : 'password'}
                   id="u-confirm-password"
                   autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => { setConfirmPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined })); }}
+                  ref={confirmPasswordRef} defaultValue=""
+                  onChange={() => setFieldErrors((prev) => prev.confirmPassword ? ({ ...prev, confirmPassword: undefined }) : prev)}
                   placeholder={isEditing ? 'Nhập lại mật khẩu mới...' : 'Nhập lại mật khẩu...'}
                   className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 pl-3.5 pr-10 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
