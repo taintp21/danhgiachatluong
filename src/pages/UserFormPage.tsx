@@ -279,7 +279,11 @@ export function UserFormPage() {
                           : [...orgUnits],
                       )
                     }
-                    className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest font-label text-[12px] font-medium text-on-surface hover:bg-surface-container-low transition-colors"
+                    className={`px-3 py-1.5 rounded-md border font-label text-[12px] font-semibold transition-colors ${ 
+                      orgUnits.length > 0 && selectedScopes.length === orgUnits.length
+                        ? 'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200'
+                        : 'border-primary bg-primary text-on-primary hover:opacity-90'
+                    }`}
                   >
                     {orgUnits.length > 0 && selectedScopes.length === orgUnits.length
                       ? 'Bỏ chọn'
