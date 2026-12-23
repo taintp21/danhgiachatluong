@@ -430,8 +430,8 @@ export function PersonnelPage() {
       // So sánh theo thông tin nhận diện nghiệp vụ, không dùng ID Excel hoặc ID DB.
       const normalizeDuplicateField = (value: unknown) => String(value ?? '')
         .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
-      const duplicateKey = (subject: Pick<SubjectRecord, 'type' | 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>) =>
-        [subject.type, subject.subjectCode, subject.name, subject.rank,
+      const duplicateKey = (subject: Pick<SubjectRecord, 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>) =>
+        [subject.subjectCode, subject.name, subject.rank,
           subject.position,
           normalizeOrgUnitLookupName(subject.group)]
           .map(normalizeDuplicateField).join('|');
@@ -447,7 +447,6 @@ export function PersonnelPage() {
         const cells = Array.from({ length: 7 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
         if (cells.every((value) => !value)) return;
         const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-        const type: SubjectRecord['type'] = 'Quân nhân';
         const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
         const subjectCode = codeMap[codeRaw] || '';
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
@@ -518,7 +517,7 @@ export function PersonnelPage() {
         }
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
         const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
-          subjectCode, militaryCode: '', type, name,
+          subjectCode, militaryCode: '', name,
           rank: level, orgLevel: '',
           position: posOrLead || '—',
           group: resolvedGroup, joined: '', status, note,
