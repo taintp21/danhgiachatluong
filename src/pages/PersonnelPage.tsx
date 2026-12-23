@@ -366,7 +366,6 @@ export function PersonnelPage() {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Danh sách quân nhân');
     ws.columns = [
-      { header: 'Loại đối tượng', key: 'type', width: 16 },
       { header: 'Đối tượng', key: 'subjectCode', width: 14 },
       { header: 'Họ và tên', key: 'name', width: 28 },
       { header: 'Cấp bậc', key: 'level', width: 22 },
@@ -383,7 +382,6 @@ export function PersonnelPage() {
     headerRow.eachCell((cell) => { cell.border = { bottom: { style: 'medium', color: { argb: 'FF185C37' } } }; });
     filtered.forEach((p) => {
       const row = ws.addRow({
-        type: p.type,
         subjectCode: getMainSubjectCode(p),
         name: p.name,
         level: p.rank,
@@ -453,18 +451,17 @@ export function PersonnelPage() {
       };
       ws.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
-        const cells = Array.from({ length: 8 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
+        const cells = Array.from({ length: 7 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
         if (cells.every((value) => !value)) return;
-        const [typeRaw, codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-        const type = allowedTypes.includes(typeRaw) ? typeRaw as SubjectType : null;
+        const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
+        const type: SubjectType = 'Cá nhân';
         const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
         const subjectCode = codeMap[codeRaw] || '';
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
         const rowErrors: string[] = [];
-        if (!type) rowErrors.push('Loại hồ sơ phải là Cá nhân');
         if (!name) rowErrors.push('Thiếu Họ và tên');
         if (!subjectCode || !['SQ','QNCN'].includes(subjectCode)) rowErrors.push('Nhóm quân nhân không đúng danh mục');
-        if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
+        if (!MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         let resolvedGroup = group;
         let unitDisplay = group;
         if (!group) {
@@ -528,7 +525,7 @@ export function PersonnelPage() {
         }
         if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
         const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
-          subjectCode, militaryCode: '', type: type!, name,
+          subjectCode, militaryCode: '', type, name,
           rank: level, orgLevel: '',
           position: posOrLead || '—',
           collectiveLead: '',
