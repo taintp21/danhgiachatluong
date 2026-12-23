@@ -157,7 +157,7 @@ export function SubjectSearchBox({
                 const displayId = s.militaryCode !== undefined ? s.militaryCode : s.id;
                 const entry = monthScoreMap.get(s.id);
                 const cls = entry
-                  ? classifyScore(entry.finalScore, s.type, entry.article14Violation)
+                  ? classifyScore(entry.finalScore, entry.article14Violation)
                   : null;
                 const isScoreable =
                   s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
