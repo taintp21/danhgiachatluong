@@ -137,8 +137,6 @@ export function SubjectSearchBox({
             <span className="font-title text-[12.5px] font-semibold text-on-surface tabular-nums">
               Quân nhân · {matchedSubjects.length}
             </span>
-            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface-container">
-            </div>
           </div>
 
           {matchedSubjects.length === 0 ? (
