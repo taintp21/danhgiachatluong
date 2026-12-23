@@ -73,7 +73,6 @@ export function SubjectSearchBox({
           s.type,
           s.rank,
           s.position,
-          s.collectiveLead,
           s.group,
           s.status,
           s.note,
