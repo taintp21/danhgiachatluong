@@ -66,8 +66,7 @@ export function DashboardPage() {
     const monthScores = scores.filter((sc) => sc.period === selectedMonth);
     const scoreMap = new Map(monthScores.map((sc) => [sc.subjectId, sc]));
 
-    let savedIndiv = 0;
-    let savedOrg = 0;
+    let savedCount = 0;
     let draftCount = 0;
 
     const scoredScores: number[] = [];
@@ -76,8 +75,7 @@ export function DashboardPage() {
     filteredSubjects.forEach((subj) => {
       const entry = scoreMap.get(subj.id);
       if (entry && entry.status === 'Đã lưu') {
-        savedIndiv += 1;
-        else savedOrg += 1;
+        savedCount += 1;
         scoredScores.push(entry.finalScore);
         const cls = classifyScore(entry.finalScore, entry.article14Violation);
         tierCounts[cls.key] += 1;
@@ -87,7 +85,7 @@ export function DashboardPage() {
     });
 
     const total = filteredSubjects.length;
-    const savedTotal = savedIndiv + savedOrg;
+    const savedTotal = savedCount;
     const progressNum = total > 0 ? (savedTotal / total) * 100 : 0;
     const progressPct = progressNum.toFixed(1);
     const avgScore =
@@ -102,8 +100,6 @@ export function DashboardPage() {
       progressNum,
       progressPct,
       savedTotal,
-      savedIndiv,
-      savedOrg,
       draftCount,
       avgScore,
       totalScoringTurns: savedTotal + monthLogsCount,
