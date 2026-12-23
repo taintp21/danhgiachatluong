@@ -562,7 +562,6 @@ export function readFullState(): BackendStatePayload {
     rank: r.rank,
     orgLevel: r.org_level,
     position: r.position,
-    ...(r.collective_lead ? { collectiveLead: r.collective_lead } : {}),
     group: r.group_name,
     joined: r.joined,
     status: ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'].includes(r.status)
@@ -787,7 +786,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
       INSERT INTO subjects (id, subject_code, military_code, type, name, rank, org_level, position, collective_lead, group_name, joined, status, note, changes_json)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    for (const s of state.subjects.filter((item) => item.type !== 'Tập thể')) {
+    for (const s of state.subjects) {
       insertSubject.run(
         s.id,
         s.subjectCode ?? null,
@@ -797,7 +796,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         s.rank,
         s.orgLevel,
         s.position,
-        s.collectiveLead ?? null,
+        null,
         s.group,
         s.joined,
         s.status,
@@ -1057,7 +1056,6 @@ export function createSubjectDb(
 }
 
 export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): number {
-  if (s.type === 'Tập thể') throw new Error('Không còn hỗ trợ hồ sơ tập thể.');
   return runInTx(() => {
     const version = getResourceVersion('subjects', s.id) + 1;
     db.prepare(
@@ -1074,7 +1072,7 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       s.rank,
       s.orgLevel,
       s.position,
-      s.collectiveLead ?? null,
+      null,
       s.group,
       s.joined,
       s.status,
