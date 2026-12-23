@@ -21,7 +21,7 @@ export type RouteId =
   | 'settings'
   | 'system-log';
 
-export type SubjectType = 'Cá nhân';
+export type SubjectType = 'Quân nhân';
 
 export type SubjectStatus =
   | 'Đang hoạt động'
