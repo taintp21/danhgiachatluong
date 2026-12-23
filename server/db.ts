@@ -391,6 +391,12 @@ export async function initDatabase(): Promise<void> {
     WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%');
     DELETE FROM subjects
     WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%';
+    DELETE FROM scores
+    WHERE subject_id IN (SELECT id FROM subjects WHERE subject_code = 'HSQ-BS' OR id LIKE 'HSQ-BS-%');
+    DELETE FROM audit_logs
+    WHERE subject_id IN (SELECT id FROM subjects WHERE subject_code = 'HSQ-BS' OR id LIKE 'HSQ-BS-%');
+    DELETE FROM subjects
+    WHERE subject_code = 'HSQ-BS' OR id LIKE 'HSQ-BS-%';
   `);
   db.prepare("UPDATE subjects SET type = 'Quân nhân' WHERE type = 'Cá nhân'").run();
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
