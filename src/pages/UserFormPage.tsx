@@ -81,7 +81,7 @@ export function UserFormPage() {
     e.preventDefault();
     setFieldErrors({});
     if (!isAdmin) {
-      showToast('Chỉ Admin (Quản lý hệ thống) mới có quyền thực hiện thao tác này.', 'error');
+      showToast('Chỉ Admin mới có quyền thực hiện thao tác này.', 'error');
       return;
     }
     if (editingUser && isEditingSuperAdmin && !isSuperAdmin) {
@@ -186,7 +186,7 @@ export function UserFormPage() {
           <p className="font-body text-[13.5px] text-on-surface-variant max-w-md">
             {blockedMainAdminEdit
               ? 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ tài khoản đó chỉnh sửa.'
-              : 'Chỉ tài khoản có quyền Quản lý hệ thống (Admin / Quản trị) mới được phép tạo hoặc chỉnh sửa thông tin tài khoản.'}
+              : 'Chỉ Admin mới được phép tạo hoặc chỉnh sửa thông tin tài khoản.'}
           </p>
           <button
             type="button"
@@ -255,7 +255,7 @@ export function UserFormPage() {
                 htmlFor="u-role"
                 className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
               >
-                Vai trò
+                Loại tài khoản
               </label>
               <select
                 id="u-role"
@@ -271,8 +271,8 @@ export function UserFormPage() {
                     : 'bg-surface-container-low/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none'
                 }`}
               >
-                <option value="Người chấm">Người chấm</option>
-                <option value="Quản lý hệ thống">Quản lý hệ thống</option>
+                <option value="Người chấm">Người dùng</option>
+                <option value="Quản lý hệ thống">Admin</option>
               </select>
             </div>
 
@@ -282,7 +282,7 @@ export function UserFormPage() {
                   htmlFor="u-scope-admin"
                   className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
                 >
-                  Phạm vi hệ thống
+                  Phạm vi quản trị
                 </label>
                 <div
                   id="u-scope-admin"
@@ -300,13 +300,13 @@ export function UserFormPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-label text-[13px] font-semibold text-on-surface">
-                    Đơn vị / Phạm vi phụ trách <span className="text-error">*</span>
+                    Đơn vị phụ trách <span className="text-error">*</span>
                   </p>
                   <p className="font-body text-[12px] text-primary font-semibold mt-1">
                     Đã chọn {selectedScopes.length} / {orgUnits.length} đơn vị
                   </p>
                   <p className="font-body text-[12px] text-on-surface-variant">
-                    Có thể chọn một hoặc nhiều đơn vị mà tài khoản này được phép đăng nhập và chấm điểm.
+                    Có thể chọn một hoặc nhiều đơn vị mà tài khoản này được phép quản lý công việc.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
