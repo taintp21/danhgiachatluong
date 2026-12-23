@@ -426,7 +426,7 @@ export function PersonnelPage() {
         return;
       }
       const preview: Array<Omit<SubjectRecord, 'id' | 'changes'>> = [];
-      const rows: Array<{ rowNumber: number; cells: string[]; errors: string[] }> = [];
+      const rows: Array<{ rowNumber: number; cells: string[]; errors: string[]; unitDisplay?: string }> = [];
       // So sánh theo thông tin nhận diện nghiệp vụ, không dùng ID Excel hoặc ID DB.
       const normalizeDuplicateField = (value: unknown) => String(value ?? '')
         .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
@@ -447,7 +447,7 @@ export function PersonnelPage() {
         const cells = Array.from({ length: 7 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
         if (cells.every((value) => !value)) return;
         const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-        const type: SubjectType = 'Cá nhân';
+        const type: SubjectRecord['type'] = 'Cá nhân';
         const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
         const subjectCode = codeMap[codeRaw] || '';
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
@@ -572,7 +572,7 @@ export function PersonnelPage() {
         setImportProgress({ current: index + 1, total, imported, failed });
       }
       const summary = imported
-        ? 'Đã nhập ' + imported + ' đối tượng từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
+        ? 'Đã nhập ' + imported + ' quân nhân từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
         : 'Không có dòng hợp lệ nào được nhập từ file Excel.';
       showToast(summary, imported ? 'success' : 'error');
       setPendingImport([]);
@@ -640,15 +640,15 @@ export function PersonnelPage() {
   return (
     <Layout title="Danh sách quân nhân">
       {/* Personnel quick filters */}
-      <section aria-label="Quân số theo đối tượng" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+      <section aria-label="Quân số theo quân nhân" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <button
           type="button"
           onClick={() => {
             setCodeFilter('all'); 
-            setTypeFilter('all');
+            
           }}
           className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-            codeFilter === 'all' && typeFilter === 'all'
+            codeFilter === 'all'
               ? 'border-primary ring-1 ring-primary/20'
               : 'border-outline-variant'
           }`}
@@ -814,7 +814,7 @@ export function PersonnelPage() {
                     }}
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
-                    <span>Đối tượng</span>
+                    <span>Quân nhân</span>
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </th>
@@ -870,7 +870,7 @@ export function PersonnelPage() {
                     colSpan={isAdmin ? 9 : 8}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
-                    Không có đối tượng nào khớp với điều kiện tìm kiếm.
+                    Không có quân nhân nào khớp với điều kiện tìm kiếm.
                   </td>
                 </tr>
               ) : (
@@ -974,7 +974,7 @@ export function PersonnelPage() {
                                     onClick={() => navigate('scoring', { subjectId: p.id })}
                                     disabled={isArchived}
                                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-info hover:text-info/80 transition-colors disabled:opacity-40 disabled:pointer-events-none"
-                                    title="Chấm điểm thi đua cho đối tượng này"
+                                    title="Chấm điểm thi đua cho quân nhân này"
                                   >
                                     <FileEdit className="w-3.5 h-3.5" />
                                     Chấm điểm
@@ -1028,7 +1028,7 @@ export function PersonnelPage() {
               <span className="font-mono font-semibold text-on-surface">
                 {filtered.length}
               </span>{' '}
-              đối tượng
+              quân nhân
             </span>
             </div>
           </>
@@ -1311,7 +1311,7 @@ export function PersonnelPage() {
             <div className="max-h-[55vh] overflow-auto rounded-lg border border-outline-variant">
               <table className="w-max min-w-[1050px] text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-surface-container text-on-surface-variant">
-                  <tr>{['Dòng Excel','Loại đối tượng','Đối tượng','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
+                  <tr>{['Dòng Excel','Nhóm quân nhân','Quân nhân','Họ và tên','Cấp bậc','Chức vụ','Đơn vị','Trạng thái','Ghi chú','Kết quả'].map((v) => <th key={v} className="px-3 py-2 font-semibold whitespace-nowrap">{v}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {importRows.map((row) => (
@@ -1392,7 +1392,7 @@ export function PersonnelPage() {
               <header className="px-5 py-4 border-b border-outline-variant flex items-start justify-between gap-3 shrink-0">
                 <div>
                   <h2 id="filter-drawer-title" className="font-title text-[16px] font-semibold text-on-surface">
-                    Bộ lọc đối tượng
+                    Bộ lọc quân nhân
                   </h2>
                   <p className="font-body text-[12.5px] text-on-surface-variant mt-0.5">
                     Chọn điều kiện lọc rồi nhấn Lưu để áp dụng
@@ -1414,7 +1414,7 @@ export function PersonnelPage() {
                     htmlFor="person-code-filter"
                     className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
                   >
-                    Đối tượng
+                    Quân nhân
                   </label>
                   <select
                     id="person-code-filter"
@@ -1422,7 +1422,7 @@ export function PersonnelPage() {
                     onChange={(e) => setDraftCodeFilter(e.target.value)}
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   >
-                    <option value="all">Tất cả đối tượng</option>
+                    <option value="all">Tất cả quân nhân</option>
                     {INDIVIDUAL_SUBJECT_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.label}
