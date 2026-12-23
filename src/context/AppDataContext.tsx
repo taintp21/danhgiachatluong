@@ -1023,7 +1023,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const currentUserName = useMemo(() => {
     if (currentUser) return currentUser.name;
-    return 'Người dùng';
+    return 'Người chấm';
   }, [currentUser, role]);
 
   const isSuperAdmin = Boolean(
@@ -1033,7 +1033,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     isSuperAdmin || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
   const isAdmin = isAccountAdmin;
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
-  const currentUserRoleLabel = isAdmin ? 'Admin' : 'Người dùng';
+  const currentUserRoleLabel = isAdmin ? 'Quản lý hệ thống' : 'Người chấm';
   const currentUserInitials = useMemo(() => getInitials(currentUserName), [currentUserName]);
 
   useEffect(() => {
@@ -1084,12 +1084,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     (nextRole: RoleType) => {
       if (!isAccountAdmin) {
         showToast(
-          'Chỉ Admin mới được sử dụng chế độ hiển thị vai trò.',
+          'Chỉ Quản lý hệ thống mới được sử dụng chế độ hiển thị vai trò.',
           'error',
         );
         return;
       }
-      const nextRoleLabel = nextRole === 'officer' ? 'Người dùng' : 'Admin';
+      const nextRoleLabel = nextRole === 'officer' ? 'Người chấm' : 'Quản lý hệ thống';
       setRoleState(nextRole);
       if (
         nextRole !== 'reviewer' &&
@@ -1166,11 +1166,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const navigate = useCallback(
     (route: RouteId, options?: NavigateOptions) => {
       if (route === 'system-log' && role !== 'reviewer') {
-        showToast('Chỉ Admin mới có quyền truy cập Nhật ký hệ thống.', 'error');
+        showToast('Chỉ Quản lý hệ thống mới có quyền truy cập Nhật ký hệ thống.', 'error');
         return;
       }
       if ((route === 'settings' || route === 'thresholds') && role !== 'reviewer') {
-        showToast('Chỉ Admin mới có quyền truy cập Cài đặt.', 'error');
+        showToast('Chỉ Quản lý hệ thống mới có quyền truy cập Cài đặt.', 'error');
         return;
       }
       if (route === 'criteria' && !canManageCriteria) {
@@ -1182,7 +1182,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (route === 'user-form' && role !== 'reviewer') {
-        showToast('Chỉ Admin mới có quyền thêm hoặc chỉnh sửa tài khoản.', 'error');
+        showToast('Chỉ Quản lý hệ thống mới có quyền thêm hoặc chỉnh sửa tài khoản.', 'error');
         return;
       }
       const nextNavSection = options?.navSection ?? 'default';
@@ -1346,8 +1346,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             action: 'Đăng nhập hệ thống',
             target: `${matched.name} (${matched.username})`,
             detail: logUnit
-              ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${isAdminAccount ? 'Admin' : 'Người dùng'}`
-              : `Đăng nhập với vai trò ${isAdminAccount ? 'Admin' : 'Người dùng'}`,
+              ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${isAdminAccount ? 'Quản lý hệ thống' : 'Người chấm'}`
+              : `Đăng nhập với vai trò ${isAdminAccount ? 'Quản lý hệ thống' : 'Người chấm'}`,
             actor: matched.name,
             actorRole: matched.role,
           },
@@ -1839,7 +1839,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSubject = useCallback(
     async (id: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!isAdmin) return { ok: false, error: 'Chỉ Admin mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
       const target = subjects.find((subject) => subject.id === id);
       if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
       const sysLog = appendSystemLog({
@@ -1866,7 +1866,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSubjects = useCallback(
     async (ids: string[]): Promise<{ ok: boolean; error?: string }> => {
-      if (!isAdmin) return { ok: false, error: 'Chỉ Admin mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
       const uniqueIds = [...new Set(ids)];
       if (uniqueIds.length === 0) return { ok: false, error: 'Chưa chọn hồ sơ cần xóa.' };
       const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
@@ -2045,7 +2045,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const addUser = useCallback(
     (user: Omit<SystemUser, 'id' | 'roleKey'>) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin mới có quyền thực hiện thao tác này.' };
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thực hiện thao tác này.' };
       }
       const usernameError = validateUsername(user.username);
       const cleanUsername = normalizeUsername(user.username);
@@ -2088,7 +2088,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         category: 'Tài khoản',
         action: 'Tạo tài khoản mới',
         target: `${cleanName} (${cleanUsername})`,
-        detail: `Loại tài khoản: ${user.role === 'Quản lý hệ thống' ? 'Admin' : 'Người dùng'} · Đơn vị: ${cleanScope}`,
+        detail: `Vai trò: ${user.role === 'Quản lý hệ thống' ? 'Quản lý hệ thống' : 'Người chấm'} · Đơn vị: ${cleanScope}`,
       });
       if (canSyncApi()) {
         apiCreateUser(createdUser, sysLog).catch(() => {});
@@ -2101,7 +2101,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateUser = useCallback(
     (id: string, updates: Partial<Omit<SystemUser, 'id' | 'roleKey'>>) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin mới có quyền thực hiện thao tác này.' };
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thực hiện thao tác này.' };
       }
       const target = users.find((u) => u.id === id);
       if (!target) {
@@ -2128,7 +2128,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (targetIsSuperAdmin && !isSuperAdmin) {
         return {
           ok: false,
-          error: 'Chỉ Admin mới có quyền chỉnh sửa tài khoản này.',
+          error: 'Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.',
         };
       }
 
@@ -2186,7 +2186,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
               : (orgUnits[0] ?? MAIN_ADMIN_SCOPE);
 
       if (targetIsSuperAdmin && updates.active === false) {
-        return { ok: false, error: 'Không thể vô hiệu hóa tài khoản Admin.' };
+        return { ok: false, error: 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.' };
       }
 
       if (
@@ -2229,7 +2229,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         category: 'Tài khoản',
         action: 'Cập nhật tài khoản',
         target: `${cleanName} (${cleanUsername})`,
-        detail: `Loại tài khoản: ${nextRole === 'Quản lý hệ thống' ? 'Admin' : 'Người dùng'} · Đơn vị: ${cleanScope || target.scope}${
+        detail: `Vai trò: ${nextRole === 'Quản lý hệ thống' ? 'Quản lý hệ thống' : 'Người chấm'} · Đơn vị: ${cleanScope || target.scope}${
           updates.password !== undefined ? ' · Đã cập nhật mật khẩu' : ''
         }`,
       });
@@ -2248,7 +2248,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const target = users.find((u) => u.id === id);
       if (!target) return;
       if (target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id) {
-        showToast('Không thể vô hiệu hóa tài khoản Admin.', 'error');
+        showToast('Không thể vô hiệu hóa tài khoản Quản lý hệ thống.', 'error');
         return;
       }
       if (
@@ -2377,7 +2377,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const addOrgUnit = useCallback(
     (name: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin mới có quyền thêm đơn vị.' };
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
       }
       const normalized = name.trim().replace(/\s+/g, ' ');
       if (!normalized) {
@@ -2406,7 +2406,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateOrgUnit = useCallback(
     (prevName: string, nextName: string, parentName: string | null = null) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin mới có quyền sửa đơn vị.' };
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
       }
       const normalized = nextName.trim().replace(/\s+/g, ' ');
       if (!normalized) {
@@ -2451,7 +2451,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const deleteOrgUnit = useCallback(
     (name: string, descendants: string[] = [name]) => {
       if (role !== 'reviewer') {
-        return { ok: false, error: 'Chỉ Admin mới có quyền xóa đơn vị.' };
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
       }
       triggerCrudLoading('Đang xóa đơn vị...');
       setOrgUnits((prev) => prev.filter((u) => !descendants.includes(u)));

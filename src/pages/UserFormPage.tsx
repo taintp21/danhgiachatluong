@@ -81,11 +81,11 @@ export function UserFormPage() {
     e.preventDefault();
     setFieldErrors({});
     if (!isAdmin) {
-      showToast('Chỉ Admin mới có quyền thực hiện thao tác này.', 'error');
+      showToast('Chỉ Quản lý hệ thống mới có quyền thực hiện thao tác này.', 'error');
       return;
     }
     if (editingUser && isEditingSuperAdmin && !isSuperAdmin) {
-      showToast('Chỉ Admin mới có quyền chỉnh sửa tài khoản này.', 'error');
+      showToast('Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.', 'error');
       return;
     }
     const usernameError = isEditingMainAdmin && normalizeUsername(username) === 'admin'
@@ -186,7 +186,7 @@ export function UserFormPage() {
           <p className="font-body text-[13.5px] text-on-surface-variant max-w-md">
             {blockedMainAdminEdit
               ? 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ tài khoản đó chỉnh sửa.'
-              : 'Chỉ Admin mới được phép tạo hoặc chỉnh sửa thông tin tài khoản.'}
+              : 'Chỉ Quản lý hệ thống mới được phép tạo hoặc chỉnh sửa thông tin tài khoản.'}
           </p>
           <button
             type="button"
@@ -255,7 +255,7 @@ export function UserFormPage() {
                 htmlFor="u-role"
                 className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
               >
-                Loại tài khoản
+                Vai trò
               </label>
               <select
                 id="u-role"
@@ -271,8 +271,8 @@ export function UserFormPage() {
                     : 'bg-surface-container-low/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none'
                 }`}
               >
-                <option value="Người chấm">Người dùng</option>
-                <option value="Quản lý hệ thống">Admin</option>
+                <option value="Người chấm">Người chấm</option>
+                <option value="Quản lý hệ thống">Quản lý hệ thống</option>
               </select>
             </div>
 
