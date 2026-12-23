@@ -272,25 +272,35 @@ export function UsersPage() {
                           });
                         });
 
-                        const renderNodes = (nodes: Map<string, ScopeNode>, depth = 0): React.ReactNode =>
+                        const renderChildren = (nodes: Map<string, ScopeNode>): React.ReactNode =>
                           Array.from(nodes.values()).map((node) => (
-                            <div key={node.name} className="min-w-0">
-                              <div
-                                className={`flex items-center gap-1.5 py-0.5 ${depth ? 'ml-3 pl-2 border-l border-outline-variant' : ''}`}
+                            <span key={node.name} className="inline-flex flex-wrap items-center gap-1">
+                              <span
+                                className="inline-flex items-center rounded bg-surface-container-low px-1.5 py-0.5 text-[11.5px] leading-4 text-on-surface-variant"
+                                title={node.name}
                               >
-                                <span className={depth === 0 ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}>
-                                  {node.name}
-                                </span>
-                              </div>
+                                {node.name}
+                              </span>
                               {node.children.size > 0 && (
-                                <div className="space-y-0.5">
-                                  {renderNodes(node.children, depth + 1)}
-                                </div>
+                                <span className="inline-flex flex-wrap items-center gap-1">
+                                  {renderChildren(node.children)}
+                                </span>
                               )}
-                            </div>
+                            </span>
                           ));
 
-                        return <div className="space-y-1">{renderNodes(roots)}</div>;
+                        const renderRoots = Array.from(roots.values()).map((node) => (
+                          <div key={node.name} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-semibold text-on-surface whitespace-nowrap">{node.name}</span>
+                            {node.children.size > 0 && (
+                              <span className="inline-flex flex-wrap items-center gap-1">
+                                {renderChildren(node.children)}
+                              </span>
+                            )}
+                          </div>
+                        ));
+
+                        return <div className="space-y-1">{renderRoots}</div>;
                       })()
                     )}
                   </td>
