@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Award,
+  ArrowDown,
+  ArrowUp,
   ArrowUpDown,
   CheckCircle2,
   Clock,
@@ -36,8 +38,8 @@ export function ClassificationPage() {
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [sortField, setSortField] = useState<'rank' | 'name' | 'level' | 'org' | 'score'>('score');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [sortField, setSortField] = useState<'rank' | 'name' | 'level' | 'org' | 'score' | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const pageSize = 8;
 
   const monthOptions = useMemo(() => {
@@ -76,17 +78,20 @@ export function ClassificationPage() {
           period: monthShort,
         };
       })
-      .filter((r): r is NonNullable<typeof r> => r !== null)
-      .sort((a, b) => b.score - a.score);
+      .filter((r): r is NonNullable<typeof r> => r !== null);
   }, [subjects, scores, month, monthShort]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return records.filter(
+    const result = records.filter(
       (r) =>
         (orgFilter === 'all' || r.org === orgFilter || r.name === orgFilter) &&
         (!q || r.name.toLowerCase().includes(q)),
-    ).sort((a, b) => {
+    );
+
+    if (!sortField) return result;
+
+    return result.sort((a, b) => {
       let comparison = 0;
       if (sortField === 'rank') {
         if (a.rank === null && b.rank !== null) return 1;
@@ -103,28 +108,39 @@ export function ClassificationPage() {
     });
   }, [records, orgFilter, search, sortField, sortDirection]);
 
-  const toggleSort = (field: typeof sortField) => {
-    if (sortField === field) {
-      setSortDirection((current) => current === 'asc' ? 'desc' : 'asc');
-    } else {
+  const toggleSort = (field: Exclude<typeof sortField, null>) => {
+    if (sortField !== field) {
       setSortField(field);
-      setSortDirection(field === 'score' ? 'desc' : 'asc');
+      setSortDirection('asc');
+    } else if (sortDirection === 'asc') {
+      setSortDirection('desc');
+    } else {
+      setSortField(null);
+      setSortDirection('asc');
     }
     setPage(1);
   };
 
-  const sortHeader = (field: typeof sortField, label: string, align = '') => (
-    <button
-      type="button"
-      onClick={() => toggleSort(field)}
-      className={`inline-flex items-center gap-1.5 hover:text-on-surface ${align}`}
-      aria-label={`Sắp xếp theo ${label} ${sortField === field ? (sortDirection === 'asc' ? 'tăng dần' : 'giảm dần') : ''}`}
-    >
-      <span>{label}</span>
-      <span className="text-[10px] font-semibold">{sortField === field ? (sortDirection === 'asc' ? '↑' : '↓') : ''}</span>
-      <ArrowUpDown className={`w-3.5 h-3.5 ${sortField === field ? 'text-primary' : ''}`} />
-    </button>
-  );
+  const sortHeader = (field: Exclude<typeof sortField, null>, label: string, align = '') => {
+    const SortIcon = sortField !== field
+      ? ArrowUpDown
+      : sortDirection === 'asc'
+        ? ArrowUp
+        : ArrowDown;
+
+    return (
+      <button
+        type="button"
+        onClick={() => toggleSort(field)}
+        className={`inline-flex items-center gap-1.5 hover:text-on-surface ${align}`}
+        aria-label={`Sắp xếp theo ${label}: ${sortField !== field ? 'chưa sắp xếp' : sortDirection === 'asc' ? 'tăng dần' : 'giảm dần'}`}
+        title={`Sắp xếp theo ${label}`}
+      >
+        <span>{label}</span>
+        <SortIcon className={`w-3.5 h-3.5 ${sortField === field ? 'text-primary' : ''}`} />
+      </button>
+    );
+  };
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
