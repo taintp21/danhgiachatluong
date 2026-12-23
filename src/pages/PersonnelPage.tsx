@@ -268,6 +268,9 @@ export function PersonnelPage() {
 
   const groupedUnits = useMemo(() => {
     const directItems = new Map<string, SubjectRecord[]>();
+    if (sortMode !== 'unit') {
+      return [{ unitName: '', items: pageItems, depth: 0, totalItems: pageItems.length }];
+    }
     pageItems.forEach((item) => {
       const unitName = (item.group || '').trim() || 'Chưa phân đơn vị';
       const bucket = directItems.get(unitName);
@@ -362,7 +365,7 @@ export function PersonnelPage() {
       });
     }
     return visible;
-  }, [pageItems, orgUnits, unitHierarchy, collapsedUnits]);
+  }, [pageItems, orgUnits, unitHierarchy, collapsedUnits, sortMode]);
 
   const toggleUnitCollapse = (unitName: string) => {
     setCollapsedUnits((prev) => ({
@@ -894,7 +897,7 @@ export function PersonnelPage() {
                   const isCollapsed = Boolean(collapsedUnits[unitName]);
                   return (
                     <React.Fragment key={unitName}>
-                      <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
+                      {unitName && <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
                         <td colSpan={isAdmin ? 8 : 7} className="px-4 py-2.5">
                           <button
                             type="button"
@@ -918,7 +921,7 @@ export function PersonnelPage() {
                             </span>
                           </button>
                         </td>
-                      </tr>
+                      </tr>}
                       {!isCollapsed &&
                         items.map((p) => {
                           const isArchived =
