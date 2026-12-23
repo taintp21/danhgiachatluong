@@ -71,7 +71,7 @@ function matchesSimpleQuery(query: string, fields: Array<string | undefined>): b
 
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
-  if (s.type === 'Cá nhân') {
+  if (s.type === 'Quân nhân') {
     return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
   }
   return [s.name, code].filter(Boolean).join(' · ');
@@ -335,8 +335,8 @@ export function ScoringPage() {
   const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && currentSnapshot !== savedSnapshot;
   const requiresAdjustmentReason = Boolean(existingRecord && hasChanges && isAdmin);
 
-  // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của đối tượng hoàn tất.
-  // Tránh lấy state của đối tượng trước đó làm baseline khi vừa đổi đối tượng.
+  // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của quân nhân hoàn tất.
+  // Tránh lấy state của quân nhân trước đó làm baseline khi vừa đổi quân nhân.
   useEffect(() => {
     if (scoringContextKey && baselineReadyFor === scoringContextKey) {
       setSavedSnapshot(currentSnapshot);
@@ -930,7 +930,7 @@ export function ScoringPage() {
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-body text-[11px] text-on-surface-variant truncate">
-                              {s.type === 'Cá nhân'
+                              {s.type === 'Quân nhân'
                                 ? `${s.rank} · ${s.group}`
                                 : `${s.group}`}
                             </span>
