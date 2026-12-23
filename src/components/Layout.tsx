@@ -135,12 +135,14 @@ export function Layout({
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [systemLogOpen, setSystemLogOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [seenSystemLogIds, setSeenSystemLogIds] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('td_seen_system_log_ids') || '[]'); } catch { return []; }
   });
   const notifRef = useRef<HTMLDivElement>(null);
+  const systemLogRef = useRef<HTMLDivElement>(null);
   const desktopNavRef = useRef<HTMLElement>(null);
   const hasMountedMainContent = useRef(false);
 
@@ -168,6 +170,9 @@ export function Layout({
     function handleOutside(e: MouseEvent) {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
+      }
+      if (systemLogRef.current && !systemLogRef.current.contains(e.target as Node)) {
+        setSystemLogOpen(false);
       }
     }
     document.addEventListener('mousedown', handleOutside);
@@ -735,20 +740,58 @@ export function Layout({
       {currentRoute !== 'dashboard' && isAdmin && (
       <div className="fixed bottom-4 right-4 z-40 no-print flex flex-col items-center gap-2">
         {isAdmin && (
-          <button
-            type="button"
-            onClick={() => navigate('system-log', { clearHistory: true })}
-            title="Nhật ký hệ thống"
-            aria-label={`Nhật ký hệ thống${unreadSystemLogCount ? `, ${unreadSystemLogCount} mục mới` : ''}`}
-            className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant bg-surface-container-lowest/95 backdrop-blur-md text-on-surface hover:text-primary shadow-lg transition-colors"
-          >
-            <ScrollText className="w-5 h-5" />
-            {unreadSystemLogCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center">
-                {unreadSystemLogCount > 99 ? '99+' : unreadSystemLogCount}
-              </span>
-            )}
-          </button>
+          <div ref={systemLogRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setSystemLogOpen((open) => !open)}
+              title="Nhật ký hệ thống"
+              aria-label={`Nhật ký hệ thống${unreadSystemLogCount ? `, ${unreadSystemLogCount} mục mới` : ''}`}
+              aria-expanded={systemLogOpen}
+              className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant bg-surface-container-lowest/95 backdrop-blur-md text-on-surface hover:text-primary shadow-lg transition-colors"
+            >
+              <ScrollText className="w-5 h-5" />
+              {unreadSystemLogCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadSystemLogCount > 99 ? '99+' : unreadSystemLogCount}
+                </span>
+              )}
+            </button>
+            <AnimatePresence>
+              {systemLogOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                  transition={{ duration: 0.14, ease: 'easeOut' }}
+                  className="absolute right-0 bottom-12 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl"
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3">
+                    <span className="font-title text-[13px] font-semibold text-on-surface">Nhật ký hệ thống gần đây</span>
+                    <span className="text-[11px] text-on-surface-variant">{Math.min(systemLogs.length, 3)} mục</span>
+                  </div>
+                  <div className="divide-y divide-outline-variant">
+                    {systemLogs.slice(0, 3).map((log) => (
+                      <div key={log.id} className="px-4 py-3">
+                        <p className="text-[12.5px] font-semibold text-on-surface">{log.action}</p>
+                        <p className="mt-0.5 line-clamp-2 text-[12px] text-on-surface-variant">{log.detail || log.target}</p>
+                        <p className="mt-1 text-[10.5px] text-outline">{log.time} · {log.actor}</p>
+                      </div>
+                    ))}
+                    {systemLogs.length === 0 && (
+                      <p className="px-4 py-5 text-center text-[12px] text-on-surface-variant">Chưa có nội dung nhật ký.</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setSystemLogOpen(false); navigate('system-log', { clearHistory: true }); }}
+                    className="flex w-full items-center justify-center gap-2 border-t border-outline-variant bg-surface-container-low/70 px-4 py-3 text-[12.5px] font-semibold text-primary hover:bg-surface-container-low transition-colors"
+                  >
+                    Mở trang Nhật ký hệ thống <ChevronRight className="h-4 w-4" />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         )}
         {isAdmin && (
           <button

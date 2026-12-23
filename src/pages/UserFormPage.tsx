@@ -71,6 +71,10 @@ export function UserFormPage() {
     setShowPassword(false);
   }, [editingUser, orgUnits]);
 
+  const clearFieldError = (field: 'username' | 'fullname') => {
+    setFieldErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous);
+  };
+
   const toggleScope = (unit: string) => {
     setSelectedScopes((prev) =>
       prev.includes(unit) ? prev.filter((item) => item !== unit) : [...prev, unit],
@@ -223,7 +227,7 @@ export function UserFormPage() {
                 type="text"
                 id="u-username"
                 value={username}
-                onChange={(e) => { setUsername(e.target.value); setFieldErrors((prev) => ({ ...prev, username: undefined })); }}
+                onChange={(e) => { setUsername(e.target.value); clearFieldError('username'); }}
                 placeholder="vd: hoang.huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
@@ -241,7 +245,7 @@ export function UserFormPage() {
                 id="u-fullname"
                 value={fullname}
                 maxLength={30}
-                onChange={(e) => { setFullname(e.target.value); setFieldErrors((prev) => ({ ...prev, fullname: undefined })); }}
+                onChange={(e) => { setFullname(e.target.value); clearFieldError('fullname'); }}
                 placeholder="vd: Hoàng Gia Huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
