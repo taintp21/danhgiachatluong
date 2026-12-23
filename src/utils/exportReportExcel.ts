@@ -166,6 +166,21 @@ export async function exportClassificationReportExcel({
         if (col === 5) {
           cell.numFmt = '0.0';
         }
+        if (col === 6) {
+          const label = record.classificationLabel.toLocaleLowerCase('vi');
+          const palette = label.includes('xuất sắc')
+            ? { fill: 'FFDDF4E5', font: 'FF166534' }
+            : label.includes('tốt')
+              ? { fill: 'FFDBEAFE', font: 'FF1D4ED8' }
+              : label.includes('khá')
+                ? { fill: 'FFCFFAFE', font: 'FF0E7490' }
+                : label.includes('không')
+                  ? { fill: 'FFFEE2E2', font: 'FFB91C1C' }
+                  : { fill: 'FFFEF3C7', font: 'FF92400E' };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: palette.fill } };
+          cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: palette.font } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        }
       }
       row.height = 22;
     });
