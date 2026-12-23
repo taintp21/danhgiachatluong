@@ -179,7 +179,7 @@ export function PersonnelDetailPage() {
                     <td className="px-5 py-3">
                       {row.score !== null ? (
                         (() => {
-                          const cls = classifyScore(row.score, person.type, row.article14Violation);
+                          const cls = classifyScore(row.score, row.article14Violation);
                           return (
                             <span
                               className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold ${getToneTextClasses(cls.tone)}`}
