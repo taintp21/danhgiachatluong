@@ -396,11 +396,7 @@ export function ClassificationPage() {
                           type="button"
                           onClick={() =>
                             navigate(
-                              !isSaved
-                                ? 'scoring'
-                                : r.subjectType === 'Quân nhân'
-                                  ? 'personnel-detail'
-                                  : 'subject-detail',
+                              !isSaved ? 'scoring' : 'personnel-detail',
                               { subjectId: r.subjectId },
                             )
                           }
