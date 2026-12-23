@@ -31,7 +31,6 @@ export function SubjectsPage() {
       return {
         id: subj.id,
         name: subj.name,
-        type: subj.type,
         level: levelLabel,
         group: groupLabel,
         score: scoreVal,
