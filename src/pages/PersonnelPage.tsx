@@ -834,9 +834,6 @@ export function PersonnelPage() {
                   </button>
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
-                  Nhóm quân nhân
-                </th>
-                <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Cấp bậc
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
@@ -856,7 +853,7 @@ export function PersonnelPage() {
             <tbody className="divide-y divide-outline-variant/70">
               {isSearchLoading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 9 : 8} className="px-4 py-12 text-center">
+                  <td colSpan={isAdmin ? 8 : 7} className="px-4 py-12 text-center">
                     <div className="inline-flex items-center justify-center gap-2.5 text-[13px] text-on-surface-variant" role="status" aria-live="polite">
                       <LoaderCircle className="w-4 h-4 text-primary animate-spin" />
                       <span>Đang tìm kiếm quân nhân…</span>
@@ -866,7 +863,7 @@ export function PersonnelPage() {
               ) : groupedUnits.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={isAdmin ? 9 : 8}
+                    colSpan={isAdmin ? 8 : 7}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
                     Không có hồ sơ quân nhân nào khớp với điều kiện tìm kiếm.
@@ -878,7 +875,7 @@ export function PersonnelPage() {
                   return (
                     <React.Fragment key={unitName}>
                       <tr className="bg-surface-container-low/80 border-t border-outline-variant/80 first:border-t-0">
-                        <td colSpan={isAdmin ? 9 : 8} className="px-4 py-2.5">
+                        <td colSpan={isAdmin ? 8 : 7} className="px-4 py-2.5">
                           <button
                             type="button"
                             onClick={() => toggleUnitCollapse(unitName)}
@@ -939,13 +936,6 @@ export function PersonnelPage() {
                                 >
                                   {p.name}
                                 </button>
-                              </td>
-                              <td className="px-4 py-3.5 whitespace-nowrap">
-                                <span
-                                  className="font-body text-[13px] text-on-surface-variant"
-                                >
-                                  Quân nhân
-                                </span>
                               </td>
                               <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
                                 {levelDisplay}
