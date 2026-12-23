@@ -386,11 +386,11 @@ export async function initDatabase(): Promise<void> {
   // This is intentionally idempotent so existing LAN databases are cleaned once safely.
   db.exec(`
     DELETE FROM scores
-    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%');
+    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR UPPER(TRIM(subject_code)) = 'TT' OR id LIKE 'TT-%');
     DELETE FROM audit_logs
-    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%');
+    WHERE subject_id IN (SELECT id FROM subjects WHERE type = 'Tập thể' OR UPPER(TRIM(subject_code)) = 'TT' OR id LIKE 'TT-%');
     DELETE FROM subjects
-    WHERE type = 'Tập thể' OR subject_code = 'TT' OR id LIKE 'TT-%';
+    WHERE type = 'Tập thể' OR UPPER(TRIM(subject_code)) = 'TT' OR id LIKE 'TT-%';
     DELETE FROM scores
     WHERE subject_id IN (SELECT id FROM subjects WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%');
     DELETE FROM audit_logs
