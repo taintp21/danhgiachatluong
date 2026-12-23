@@ -13,7 +13,7 @@ export function buildDefaultTiers(
       label: 'Hoàn thành xuất sắc nhiệm vụ',
       minScore: t3,
       requirement:
-        'Thực hiện toàn diện, tự giác, gương mẫu; có tác dụng lan tỏa tích cực trong tập thể',
+        'Thực hiện toàn diện, tự giác, gương mẫu; có tác dụng lan tỏa tích cực trong đơn vị',
       tone: 'success',
     },
     {
