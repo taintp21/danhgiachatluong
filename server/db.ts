@@ -1063,7 +1063,7 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       s.id,
       s.subjectCode ?? null,
       s.militaryCode ?? null,
-      s.type,
+      'Quân nhân',
       s.name,
       s.rank,
       s.orgLevel,
