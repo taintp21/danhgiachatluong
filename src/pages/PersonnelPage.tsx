@@ -42,8 +42,6 @@ function formatDateVN(iso: string): string {
 
 function getMainSubjectCode(p: SubjectRecord): string {
   if (p.subjectCode) return p.subjectCode;
-  if (p.type === 'Tập thể' || p.id.startsWith('TT-')) return 'TT';
-  if (p.id.startsWith('HSQ-BS')) return 'HSQ-BS';
   if (p.id.startsWith('QNCN')) return 'QNCN';
   return 'SQ';
 }
@@ -177,12 +175,11 @@ export function PersonnelPage() {
   }, [subjects, currentUser?.scope, isAdmin]);
 
   const kpis = useMemo(() => {
-    const indivSubjects = scopedSubjects.filter((s) => s.type === 'Cá nhân');
+    const indivSubjects = scopedSubjects.filter((s) => s.type !== 'Tập thể');
     const isSubjectActive = (s: SubjectRecord) =>
       s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
     const sqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'SQ');
     const qncnList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'QNCN');
-    const hsqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'HSQ-BS');
 
     return {
       totalCount: scopedSubjects.length,
@@ -191,8 +188,6 @@ export function PersonnelPage() {
       sqActive: sqList.filter(isSubjectActive).length,
       qncnCount: qncnList.length,
       qncnActive: qncnList.filter(isSubjectActive).length,
-      hsqCount: hsqList.length,
-      hsqActive: hsqList.filter(isSubjectActive).length,
     };
   }, [scopedSubjects]);
 
@@ -450,13 +445,11 @@ export function PersonnelPage() {
           .map(normalizeDuplicateField).join('|');
       const existingKeys = new Set(subjects.map(duplicateKey));
       const importedKeys = new Set<string>();
-      const allowedTypes = ['Cá nhân', 'Tập thể'];
+      const allowedTypes = ['Cá nhân'];
       const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
       const codeMap: Record<string, string> = {
         'SQ': 'SQ', 'SĨ QUAN (SQ)': 'SQ', 'SĨ QUAN': 'SQ',
         'QNCN': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP (QNCN)': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP': 'QNCN',
-        'HSQ-BS': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ (HSQ-BS)': 'HSQ-BS', 'HẠ SĨ QUAN - BINH SĨ': 'HSQ-BS',
-        'TT': 'TT', 'TẬP THỂ': 'TT',
       };
       ws.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
@@ -468,9 +461,9 @@ export function PersonnelPage() {
         const subjectCode = codeMap[codeRaw] || '';
         const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
         const rowErrors: string[] = [];
-        if (!type) rowErrors.push('Loại đối tượng phải là Cá nhân hoặc Tập thể');
+        if (!type) rowErrors.push('Loại hồ sơ phải là Cá nhân');
         if (!name) rowErrors.push('Thiếu Họ và tên');
-        if (!subjectCode || (type === 'Cá nhân' && !['SQ','QNCN','HSQ-BS'].includes(subjectCode)) || (type === 'Tập thể' && subjectCode !== 'TT')) rowErrors.push('Đối tượng không đúng danh mục');
+        if (!subjectCode || !['SQ','QNCN'].includes(subjectCode)) rowErrors.push('Nhóm quân nhân không đúng danh mục');
         if (type === 'Cá nhân' && !MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
         let resolvedGroup = group;
         let unitDisplay = group;
@@ -716,25 +709,7 @@ export function PersonnelPage() {
           <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.qncnCount}</p>
           <p className="font-body text-[12px] text-on-surface-variant">{kpis.qncnActive} đang hoạt động</p>
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setCodeFilter((prev) => (prev === 'HSQ-BS' ? 'all' : 'HSQ-BS')); 
-            setTypeFilter('all');
-          }}
-          className={`group h-full text-left bg-surface-container-lowest border rounded-xl p-5 flex flex-col justify-between gap-3 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/70 hover:bg-surface-container-low/60 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-            codeFilter === 'HSQ-BS'
-              ? 'border-primary ring-1 ring-primary/20'
-              : 'border-outline-variant'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Hạ sĩ quan - Binh sĩ (HSQ-BS)</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Footprints className="w-4 h-4" aria-hidden="true" /></div>
-          </div>
-          <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.hsqCount}</p>
-          <p className="font-body text-[12px] text-on-surface-variant">{kpis.hsqActive} đang hoạt động</p>
-        </button>
+
 
       </section>
 
@@ -943,7 +918,7 @@ export function PersonnelPage() {
                         items.map((p) => {
                           const isArchived =
                             p.status === 'Đã chuyển công tác' || p.status === 'Ngừng quản lý';
-                          const levelDisplay = p.type === 'Tập thể' ? '' : p.rank;
+                          const levelDisplay = p.rank;
                           const detailRoute =
                             p.type === 'Tập thể' ? 'subject-detail' : 'personnel-detail';
                           return (
@@ -986,7 +961,7 @@ export function PersonnelPage() {
                                       : 'text-on-surface-variant'
                                   }`}
                                 >
-                                  {p.type}
+                                  Quân nhân
                                 </span>
                               </td>
                               <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
@@ -1390,8 +1365,8 @@ export function PersonnelPage() {
                 <thead className="bg-surface-container text-on-surface-variant"><tr>{['Cột','Tên trường','Giới hạn dữ liệu'].map((v) => <th key={v} className="px-3 py-2 font-semibold">{v}</th>)}</tr></thead>
                 <tbody className="divide-y divide-outline-variant">
                   {[
-                    ['A','Loại đối tượng','Cá nhân; Tập thể'],
-                    ['B','Đối tượng','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN); Hạ sĩ quan - Binh sĩ (HSQ-BS); Tập thể (TT)'],
+                    ['A','Loại hồ sơ','Cá nhân'],
+                    ['B','Nhóm quân nhân','Sĩ quan (SQ); Quân nhân chuyên nghiệp (QNCN)'],
                     ['C','Họ và tên','Nhập họ tên đầy đủ'],
                     ['D','Cấp bậc',`Cấp bậc cá nhân: ${MILITARY_RANKS.join(', ')}`],
                     ['E','Chức vụ','Tên chức vụ hoặc người đại diện'],
@@ -1465,7 +1440,6 @@ export function PersonnelPage() {
                   >
                     <option value="all">Tất cả loại</option>
                     <option value="Cá nhân">Cá nhân</option>
-                    <option value="Tập thể">Tập thể</option>
                   </select>
                 </div>
 
@@ -1488,7 +1462,6 @@ export function PersonnelPage() {
                         {c.label}
                       </option>
                     ))}
-                    <option value="TT">TT – Tập thể / Đơn vị</option>
                   </select>
                 </div>
 
