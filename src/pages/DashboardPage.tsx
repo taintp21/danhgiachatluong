@@ -76,7 +76,7 @@ export function DashboardPage() {
     filteredSubjects.forEach((subj) => {
       const entry = scoreMap.get(subj.id);
       if (entry && entry.status === 'Đã lưu') {
-        if (subj.type === 'Cá nhân') savedIndiv += 1;
+        savedIndiv += 1;
         else savedOrg += 1;
         scoredScores.push(entry.finalScore);
         const cls = classifyScore(entry.finalScore, subj.type, entry.article14Violation);
@@ -136,8 +136,8 @@ export function DashboardPage() {
       {
         id: 'personnel',
         title: 'Danh sách quân nhân',
-        description: 'Tra cứu, thêm mới và quản lý hồ sơ cá nhân, tập thể.',
-        meta: `${activeSubjects.length} đối tượng · ${orgUnits.length} đơn vị`,
+        description: 'Tra cứu, thêm mới và quản lý hồ sơ quân nhân.',
+        meta: `${activeSubjects.length} quân nhân · ${orgUnits.length} đơn vị`,
         icon: IdCard,
       },
       {
