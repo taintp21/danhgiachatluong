@@ -279,15 +279,21 @@ export function UserFormPage() {
                           : [...orgUnits],
                       )
                     }
-                    className={`px-3 py-1.5 rounded-md border font-label text-[12px] font-semibold transition-colors ${ 
-                      orgUnits.length > 0 && selectedScopes.length === orgUnits.length
-                        ? 'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200'
-                        : 'border-primary bg-primary text-on-primary hover:opacity-90'
-                    }`}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-label text-[12px] font-medium hover:bg-primary/15 transition-colors whitespace-nowrap"
                   >
-                    {orgUnits.length > 0 && selectedScopes.length === orgUnits.length
-                      ? 'Bỏ chọn'
-                      : 'Chọn tất cả'}
+                    <input
+                      type="checkbox"
+                      readOnly
+                      checked={orgUnits.length > 0 && selectedScopes.length === orgUnits.length}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 rounded border-outline-variant text-primary pointer-events-none accent-primary"
+                    />
+                    <span>
+                      {orgUnits.length > 0 && selectedScopes.length === orgUnits.length
+                        ? 'Bỏ chọn tất cả'
+                        : 'Chọn tất cả'}
+                    </span>
                   </button>
                 </div>
               </div>
