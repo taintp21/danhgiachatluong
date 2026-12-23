@@ -298,31 +298,33 @@ export function UserFormPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              <div className="flex flex-col gap-1.5">
                 {orgUnits.map((unit) => {
                   const checked = selectedScopes.includes(unit);
+                  const segments = unit.split(' / ');
+                  const depth = segments.length - 1;
+                  const label = segments[segments.length - 1];
+                  const parentPath = segments.slice(0, -1).join(' / ');
                   return (
                     <button
                       key={unit}
                       type="button"
                       onClick={() => toggleScope(unit)}
                       aria-pressed={checked}
+                      style={{ marginLeft: `${depth * 18}px`, width: `calc(100% - ${depth * 18}px)` }}
                       className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left transition-colors ${
                         checked
                           ? 'border-primary bg-primary/10 text-on-surface font-medium'
                           : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low/70'
                       }`}
                     >
-                      <span
-                        className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
-                          checked
-                            ? 'bg-primary border-primary text-on-primary'
-                            : 'border-outline bg-surface-container-lowest'
-                        }`}
-                      >
+                      <span className="w-4 h-4 rounded flex items-center justify-center border shrink-0">
                         {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
                       </span>
-                      <span className="font-body text-[13px] truncate">{unit}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-body text-[13px] truncate">{label}</span>
+                        {parentPath && <span className="block font-body text-[11px] text-on-surface-variant truncate">{parentPath}</span>}
+                      </span>
                     </button>
                   );
                 })}
