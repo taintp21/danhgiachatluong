@@ -35,7 +35,7 @@ export function ReportPage() {
         return {
           subject: subj,
           score: sc.finalScore,
-          classification: classifyScore(sc.finalScore, subj.type, sc.article14Violation),
+          classification: classifyScore(sc.finalScore, sc.article14Violation),
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
@@ -148,7 +148,7 @@ export function ReportPage() {
           militaryCode:
             (r.subject.militaryCode !== undefined ? r.subject.militaryCode : r.subject.id) || '—',
           name: r.subject.name,
-          type: r.subject.type,
+          type: 'Quân nhân',
           unit: r.subject.group,
           score: r.score,
           classificationLabel: r.classification.label,
