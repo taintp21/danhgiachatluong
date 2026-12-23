@@ -2404,7 +2404,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const remap = (unit: string) => unit === prevName ? nextRoot : nextRoot + unit.slice(prevName.length);
       const replacements = new Map(affected.map((unit) => [unit, remap(unit)]));
       const affectedSet = new Set(affected);
-      if (orgUnits.some((unit) => !affectedSet.has(unit) && replacements.has(unit))) {
+      if (orgUnits.some((unit) => !affectedSet.has(unit) && [...replacements.values()].includes(unit))) {
         return { ok: false, error: 'Đơn vị đích đã tồn tại.' };
       }
       setOrgUnits((prev) => prev.map((unit) => replacements.get(unit) ?? unit));
