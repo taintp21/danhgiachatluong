@@ -320,9 +320,9 @@ export function getRouteLabel(route: RouteId): string {
 interface AppDataContextValue {
   isAuthenticated: boolean;
   role: RoleType;
-  isQuản lý hệ thống: boolean;
-  isAccountQuản lý hệ thống: boolean;
-  isSuperQuản lý hệ thống: boolean;
+  isAdmin: boolean;
+  isAccountAdmin: boolean;
+  isSuperAdmin: boolean;
   currentUser: SystemUser | undefined;
   currentUserName: string;
   currentUserRoleLabel: string;
@@ -700,37 +700,37 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             return [...persisted.users, ...missingSamples];
           })();
 
-      const hasSuperQuản lý hệ thống = base.some(
+      const hasSuperAdmin = base.some(
         (u) =>
           u.id === SUPER_ADMIN_USER.id ||
-          u.isSuperQuản lý hệ thống ||
+          u.isSuperAdmin ||
           u.username.toLowerCase() === SUPER_ADMIN_USER.username.toLowerCase(),
       );
-      return hasSuperQuản lý hệ thống ? base : [SUPER_ADMIN_USER, ...base];
+      return hasSuperAdmin ? base : [SUPER_ADMIN_USER, ...base];
     })();
 
     return baseUsers.map((u) => {
-      const isMainQuản lý hệ thống =
+      const isMainAdmin =
         u.id === 'usr-admin' || u.username.trim().toLowerCase() === 'admin';
       const isSuper =
-        isMainQuản lý hệ thống ||
+        isMainAdmin ||
         u.id === SUPER_ADMIN_USER.id ||
-        Boolean(u.isSuperQuản lý hệ thống) ||
+        Boolean(u.isSuperAdmin) ||
         u.username.toLowerCase() === SUPER_ADMIN_USER.username.toLowerCase();
       if (isSuper) {
         return {
           ...u,
           role: 'Quản lý hệ thống' as const,
           roleKey: 'reviewer' as const,
-          scope: isMainQuản lý hệ thống ? MAIN_ADMIN_SCOPE : SYSTEM_ADMIN_SCOPE,
+          scope: isMainAdmin ? MAIN_ADMIN_SCOPE : SYSTEM_ADMIN_SCOPE,
           active: true,
-          isSuperQuản lý hệ thống: true,
+          isSuperAdmin: true,
         };
       }
-      const isQuản lý hệ thốngAccount = u.role === 'Quản lý hệ thống' || u.roleKey === 'reviewer';
+      const isAdminAccount = u.role === 'Quản lý hệ thống' || u.roleKey === 'reviewer';
       return {
         ...u,
-        scope: isQuản lý hệ thốngAccount ? SYSTEM_ADMIN_SCOPE : normalizeScope(u.scope),
+        scope: isAdminAccount ? SYSTEM_ADMIN_SCOPE : normalizeScope(u.scope),
       };
     });
   });
@@ -1026,23 +1026,23 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     return 'Người chấm';
   }, [currentUser, role]);
 
-  const isSuperQuản lý hệ thống = Boolean(
-    currentUser?.isSuperQuản lý hệ thống || currentUser?.id === SUPER_ADMIN_USER.id,
+  const isSuperAdmin = Boolean(
+    currentUser?.isSuperAdmin || currentUser?.id === SUPER_ADMIN_USER.id,
   );
-  const isAccountQuản lý hệ thống =
-    isSuperQuản lý hệ thống || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
-  const isQuản lý hệ thống = isAccountQuản lý hệ thống;
+  const isAccountAdmin =
+    isSuperAdmin || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
+  const isAdmin = isAccountAdmin;
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
-  const currentUserRoleLabel = isQuản lý hệ thống ? 'Quản lý hệ thống' : 'Người chấm';
+  const currentUserRoleLabel = isAdmin ? 'Quản lý hệ thống' : 'Người chấm';
   const currentUserInitials = useMemo(() => getInitials(currentUserName), [currentUserName]);
 
   useEffect(() => {
     // Chưa nạp xong dữ liệu từ backend thì chưa biết user thật, không hạ quyền vội.
     if (isAppBooting) return;
-    if (!isAccountQuản lý hệ thống && role !== 'officer') {
+    if (!isAccountAdmin && role !== 'officer') {
       setRoleState('officer');
     }
-  }, [isAccountQuản lý hệ thống, role, isAppBooting]);
+  }, [isAccountAdmin, role, isAppBooting]);
 
   const selectedMonthMeta = useMemo(
     () => AVAILABLE_MONTHS.find((m) => m.value === selectedMonth) ?? AVAILABLE_MONTHS[0],
@@ -1082,7 +1082,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const setRole = useCallback(
     (nextRole: RoleType) => {
-      if (!isAccountQuản lý hệ thống) {
+      if (!isAccountAdmin) {
         showToast(
           'Chỉ Quản lý hệ thống mới được sử dụng chế độ hiển thị vai trò.',
           'error',
@@ -1107,7 +1107,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         detail: `Chuyển chế độ hiển thị sang ${nextRoleLabel}`,
       });
     },
-    [isAccountQuản lý hệ thống, currentUser, loggedInUsername, currentRoute, appendSystemLog, showToast, routerNavigate],
+    [isAccountAdmin, currentUser, loggedInUsername, currentRoute, appendSystemLog, showToast, routerNavigate],
   );
 
   useEffect(() => {
@@ -1273,7 +1273,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const goBack = useCallback(
     (fallbackRoute: RouteId = 'dashboard') => {
       const target = historyStack[historyStack.length - 1];
-      const isQuản lý hệ thốngRestricted =
+      const isAdminRestricted =
         target &&
         (target.route === 'system-log' ||
           target.route === 'settings' ||
@@ -1282,7 +1282,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         target &&
         (target.route === 'criteria' || target.route === 'criterion-form') &&
         !canManageCriteria;
-      if (target && !(isQuản lý hệ thốngRestricted && role !== 'reviewer') && !isCriteriaRestricted) {
+      if (target && !(isAdminRestricted && role !== 'reviewer') && !isCriteriaRestricted) {
         setHistoryStack((prev) => prev.slice(0, -1));
         setSelectedSubjectId(target.subjectId ?? '');
         setActiveNavSection(target.navSection ?? 'default');
@@ -1325,8 +1325,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         backendHydratedRef.current = true;
 
         const matched = authRes.user;
-        const isQuản lý hệ thốngAccount = Boolean(
-          matched.isSuperQuản lý hệ thống ||
+        const isAdminAccount = Boolean(
+          matched.isSuperAdmin ||
             matched.id === SUPER_ADMIN_USER.id ||
             matched.roleKey === 'reviewer' ||
             matched.role === 'Quản lý hệ thống',
@@ -1339,15 +1339,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         setActiveNavSection('default');
 
         routerNavigate(buildUrlForRoute('dashboard'));
-        const logUnit = isQuản lý hệ thốngAccount ? cleanUnit || SYSTEM_ADMIN_SCOPE : cleanUnit;
+        const logUnit = isAdminAccount ? cleanUnit || SYSTEM_ADMIN_SCOPE : cleanUnit;
         appendSystemLog(
           {
             category: 'Hệ thống',
             action: 'Đăng nhập hệ thống',
             target: `${matched.name} (${matched.username})`,
             detail: logUnit
-              ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${isQuản lý hệ thốngAccount ? 'Quản lý hệ thống' : 'Người chấm'}`
-              : `Đăng nhập với vai trò ${isQuản lý hệ thốngAccount ? 'Quản lý hệ thống' : 'Người chấm'}`,
+              ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${isAdminAccount ? 'Quản lý hệ thống' : 'Người chấm'}`
+              : `Đăng nhập với vai trò ${isAdminAccount ? 'Quản lý hệ thống' : 'Người chấm'}`,
             actor: matched.name,
             actorRole: matched.role,
           },
@@ -1381,17 +1381,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           error: 'Đơn vị, tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.',
         };
       }
-      const isQuản lý hệ thốngAccount = Boolean(
-        matched.isSuperQuản lý hệ thống ||
+      const isAdminAccount = Boolean(
+        matched.isSuperAdmin ||
           matched.id === SUPER_ADMIN_USER.id ||
           matched.roleKey === 'reviewer' ||
           matched.role === 'Quản lý hệ thống',
       );
       const requestedUnits = cleanUnit.split(',').map((value) => value.trim()).filter(Boolean);
-      if (!isQuản lý hệ thốngAccount && requestedUnits.length === 0) {
+      if (!isAdminAccount && requestedUnits.length === 0) {
         return { ok: false, error: 'Vui lòng chọn ít nhất một đơn vị.' };
       }
-      if (!isQuản lý hệ thốngAccount && requestedUnits.some((requested) => !userHasScope(matched.scope, requested))) {
+      if (!isAdminAccount && requestedUnits.some((requested) => !userHasScope(matched.scope, requested))) {
         return {
           ok: false,
           error:
@@ -1399,7 +1399,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         };
       }
       if (
-        isQuản lý hệ thốngAccount &&
+        isAdminAccount &&
         requestedUnits.some((requested) => requested !== SYSTEM_ADMIN_SCOPE && requested !== MAIN_ADMIN_SCOPE)
       ) {
         return {
@@ -1421,7 +1421,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setActiveNavSection('default');
 
       routerNavigate(buildUrlForRoute('dashboard'));
-      const logUnit = isQuản lý hệ thốngAccount ? cleanUnit || SYSTEM_ADMIN_SCOPE : cleanUnit;
+      const logUnit = isAdminAccount ? cleanUnit || SYSTEM_ADMIN_SCOPE : cleanUnit;
       appendSystemLog({
         category: 'Hệ thống',
         action: 'Đăng nhập hệ thống',
@@ -1533,7 +1533,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const existing = scores.find(
         (s) => s.subjectId === payload.subjectId && s.period === payload.period,
       );
-      if (existing && !isAccountQuản lý hệ thống) {
+      if (existing && !isAccountAdmin) {
         return {
           ok: false,
           error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.',
@@ -1662,7 +1662,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true };
     },
-    [scores, subjects, currentUserName, isAccountQuản lý hệ thống, appendSystemLog, canSyncApi, showToast],
+    [scores, subjects, currentUserName, isAccountAdmin, appendSystemLog, canSyncApi, showToast],
   );
 
   const addSubject = useCallback(
@@ -1839,7 +1839,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSubject = useCallback(
     async (id: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!isQuản lý hệ thống) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
       const target = subjects.find((subject) => subject.id === id);
       if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
       const sysLog = appendSystemLog({
@@ -1861,12 +1861,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: message };
       }
     },
-    [isQuản lý hệ thống, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
+    [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
   );
 
   const deleteSubjects = useCallback(
     async (ids: string[]): Promise<{ ok: boolean; error?: string }> => {
-      if (!isQuản lý hệ thống) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
       const uniqueIds = [...new Set(ids)];
       if (uniqueIds.length === 0) return { ok: false, error: 'Chưa chọn hồ sơ cần xóa.' };
       const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
@@ -1891,7 +1891,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: message };
       }
     },
-    [isQuản lý hệ thống, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
+    [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState],
   );
 
   const addCriterion = useCallback(
@@ -2108,7 +2108,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: 'Không tìm thấy tài khoản cần cập nhật.' };
       }
 
-      const targetIsMainQuản lý hệ thống = Boolean(
+      const targetIsMainAdmin = Boolean(
         target.id === 'usr-admin' ||
           target.username.trim().toLowerCase() === 'admin' ||
           target.scope === MAIN_ADMIN_SCOPE,
@@ -2117,15 +2117,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         (currentUser && target.id === currentUser.id) ||
           target.username.trim().toLowerCase() === loggedInUsername.trim().toLowerCase(),
       );
-      if (targetIsMainQuản lý hệ thống && !isSelfAccount) {
+      if (targetIsMainAdmin && !isSelfAccount) {
         return {
           ok: false,
           error: 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa.',
         };
       }
 
-      const targetIsSuperQuản lý hệ thống = Boolean(target.isSuperQuản lý hệ thống || target.id === SUPER_ADMIN_USER.id);
-      if (targetIsSuperQuản lý hệ thống && !isSuperQuản lý hệ thống) {
+      const targetIsSuperAdmin = Boolean(target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id);
+      if (targetIsSuperAdmin && !isSuperAdmin) {
         return {
           ok: false,
           error: 'Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.',
@@ -2153,13 +2153,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const rawUpdateName = updates.name?.trim();
       const cleanName =
         updates.name !== undefined
-          ? targetIsSuperQuản lý hệ thống && rawUpdateName?.toLowerCase() === 'quản trị'
+          ? targetIsSuperAdmin && rawUpdateName?.toLowerCase() === 'quản trị'
             ? 'Quản trị'
             : capitalizePersonName(updates.name)
           : target.name;
       const nameError = validateFullName(cleanName);
       if (nameError) return { ok: false, error: nameError };
-      const nextRole: SystemUser['role'] = targetIsSuperQuản lý hệ thống
+      const nextRole: SystemUser['role'] = targetIsSuperAdmin
         ? 'Quản lý hệ thống'
         : (updates.role ?? target.role);
       const nextRoleKey: RoleType =
@@ -2173,11 +2173,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         )
         .filter((u): u is string => Boolean(u));
       const existingScopes = parseUserScopes(target.scope).filter((u) => orgUnits.includes(u));
-      const isTargetMainQuản lý hệ thống =
+      const isTargetMainAdmin =
         target.id === 'usr-admin' || target.username.trim().toLowerCase() === 'admin';
-      const cleanScope = isTargetMainQuản lý hệ thống
+      const cleanScope = isTargetMainAdmin
         ? MAIN_ADMIN_SCOPE
-        : targetIsSuperQuản lý hệ thống || nextRoleKey === 'reviewer'
+        : targetIsSuperAdmin || nextRoleKey === 'reviewer'
           ? SYSTEM_ADMIN_SCOPE
           : parsedScopes.length > 0
             ? formatUserScopes(parsedScopes)
@@ -2185,7 +2185,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
               ? formatUserScopes(existingScopes)
               : (orgUnits[0] ?? MAIN_ADMIN_SCOPE);
 
-      if (targetIsSuperQuản lý hệ thống && updates.active === false) {
+      if (targetIsSuperAdmin && updates.active === false) {
         return { ok: false, error: 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.' };
       }
 
@@ -2204,8 +2204,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         scope: cleanScope || target.scope,
         role: nextRole,
         roleKey: nextRoleKey,
-        active: targetIsSuperQuản lý hệ thống ? true : (updates.active ?? target.active),
-        isSuperQuản lý hệ thống: targetIsSuperQuản lý hệ thống ? true : target.isSuperQuản lý hệ thống,
+        active: targetIsSuperAdmin ? true : (updates.active ?? target.active),
+        isSuperAdmin: targetIsSuperAdmin ? true : target.isSuperAdmin,
         password: updates.password !== undefined ? updates.password : target.password,
       };
 
@@ -2239,7 +2239,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true };
     },
-    [role, isSuperQuản lý hệ thống, users, orgUnits, currentUser, loggedInUsername, appendSystemLog, canSyncApi],
+    [role, isSuperAdmin, users, orgUnits, currentUser, loggedInUsername, appendSystemLog, canSyncApi],
   );
 
   const toggleUserActive = useCallback(
@@ -2247,7 +2247,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (role !== 'reviewer') return;
       const target = users.find((u) => u.id === id);
       if (!target) return;
-      if (target.isSuperQuản lý hệ thống || target.id === SUPER_ADMIN_USER.id) {
+      if (target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id) {
         showToast('Không thể vô hiệu hóa tài khoản Quản lý hệ thống.', 'error');
         return;
       }
@@ -2282,22 +2282,22 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: 'Không tìm thấy hồ sơ người dùng hiện tại.' };
       }
       const isCurrentSuper = Boolean(
-        currentUser.isSuperQuản lý hệ thống || currentUser.id === SUPER_ADMIN_USER.id,
+        currentUser.isSuperAdmin || currentUser.id === SUPER_ADMIN_USER.id,
       );
       const cleanName =
         isCurrentSuper && updates.name.trim().toLowerCase() === 'quản trị'
           ? 'Quản trị'
           : capitalizePersonName(updates.name);
       const lockedUsername = currentUser.username;
-      const isMainQuản lý hệ thống =
+      const isMainAdmin =
         currentUser.id === 'usr-admin' || currentUser.username.trim().toLowerCase() === 'admin';
-      const isQuản lý hệ thốngAccount =
+      const isAdminAccount =
         isCurrentSuper ||
         currentUser.roleKey === 'reviewer' ||
         currentUser.role === 'Quản lý hệ thống';
-      const lockedScope = isMainQuản lý hệ thống
+      const lockedScope = isMainAdmin
         ? MAIN_ADMIN_SCOPE
-        : isQuản lý hệ thốngAccount
+        : isAdminAccount
           ? SYSTEM_ADMIN_SCOPE
           : currentUser.scope;
 
@@ -2474,9 +2474,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const value: AppDataContextValue = {
     isAuthenticated,
     role,
-    isQuản lý hệ thống,
-    isAccountQuản lý hệ thống,
-    isSuperQuản lý hệ thống,
+    isAdmin,
+    isAccountAdmin,
+    isSuperAdmin,
     currentUser,
     currentUserName,
     currentUserRoleLabel,
