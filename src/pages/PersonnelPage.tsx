@@ -813,7 +813,7 @@ export function PersonnelPage() {
                     }}
                     className="inline-flex items-center gap-1 hover:text-on-surface"
                   >
-                    <span>Quân nhân</span>
+                    <span>Nhóm quân nhân</span>
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </th>
