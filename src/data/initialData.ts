@@ -25,7 +25,7 @@ export const ORG_UNITS: readonly string[] = [];
 export const SYSTEM_ADMIN_SCOPE = 'Toàn đơn vị';
 export const MAIN_ADMIN_SCOPE = 'Toàn hệ thống';
 
-export const INDIVIDUAL_SUBJECT_CODES = [
+export const PERSONNEL_GROUP_CODES = [
   { code: 'SQ', label: 'Sĩ quan (SQ)' },
   { code: 'QNCN', label: 'Quân nhân chuyên nghiệp (QNCN)' },
 ] as const;
