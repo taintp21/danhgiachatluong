@@ -36,7 +36,6 @@ export function CriterionFormPage() {
     if (editingCriterion) {
       setCritParent(editingCriterion.parentCode ?? '');
       setCritCat(editingCriterion.cat);
-      const minMatch = editingCriterion.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
     } else {
       setCritParent('');
       setCritCat('Tiêu chí phụ');
