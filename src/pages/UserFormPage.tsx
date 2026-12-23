@@ -6,6 +6,7 @@ import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
 import { formatUserScopes, parseUserScopes } from '../utils/scopeUtils';
 import { normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
+import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
 export function UserFormPage() {
   const {
@@ -48,6 +49,7 @@ export function UserFormPage() {
   const [role, setRole] = useState<'Người chấm' | 'Quản lý hệ thống'>('Người chấm');
   // Tài khoản mới không tự gán đơn vị phụ trách; người tạo chủ động lựa chọn.
   const [selectedScopes, setSelectedScopes] = useState<string[]>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -68,6 +70,27 @@ export function UserFormPage() {
     if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
     setShowPassword(false);
   }, [editingUser, orgUnits]);
+
+  useEffect(() => {
+    let active = true;
+    apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {});
+    return () => { active = false; };
+  }, [orgUnits]);
+
+  const getUnitTreeDisplay = (unit: string) => {
+    const parts = unit.split(' / ');
+    if (parts.length > 1) return { label: parts[parts.length - 1], parentPath: parts.slice(0, -1).join(' / '), depth: parts.length - 1 };
+    const byName = new Map(unitHierarchy.map((item) => [item.name, item]));
+    const parents: string[] = [];
+    let parent = byName.get(unit)?.parentName ?? null;
+    const seen = new Set<string>([unit]);
+    while (parent && !seen.has(parent)) {
+      seen.add(parent);
+      parents.unshift(parent);
+      parent = byName.get(parent)?.parentName ?? null;
+    }
+    return { label: unit, parentPath: parents.join(' / '), depth: parents.length };
+  };
 
   const clearFieldError = (field: 'username' | 'fullname') => {
     setFieldErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous);
@@ -301,10 +324,7 @@ export function UserFormPage() {
               <div className="flex flex-col gap-1.5">
                 {orgUnits.map((unit) => {
                   const checked = selectedScopes.includes(unit);
-                  const segments = unit.split(' / ');
-                  const depth = segments.length - 1;
-                  const label = segments[segments.length - 1];
-                  const parentPath = segments.slice(0, -1).join(' / ');
+                  const { depth, label, parentPath } = getUnitTreeDisplay(unit);
                   return (
                     <button
                       key={unit}
