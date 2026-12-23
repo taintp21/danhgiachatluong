@@ -261,18 +261,36 @@ export function UsersPage() {
                       (() => {
                         const scopes = parseUserScopes(u.scope);
                         if (scopes.length <= 1) return u.scope;
-                        return (
-                          <div className="flex flex-wrap gap-1.5">
-                            {scopes.map((s) => (
-                              <span
-                                key={s}
-                                className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/80 text-[12px] text-on-surface"
+
+                        type ScopeNode = { name: string; children: Map<string, ScopeNode> };
+                        const roots = new Map<string, ScopeNode>();
+                        scopes.forEach((scope) => {
+                          let level = roots;
+                          scope.split(' / ').map((part) => part.trim()).filter(Boolean).forEach((part) => {
+                            if (!level.has(part)) level.set(part, { name: part, children: new Map() });
+                            level = level.get(part)!.children;
+                          });
+                        });
+
+                        const renderNodes = (nodes: Map<string, ScopeNode>, depth = 0): React.ReactNode =>
+                          Array.from(nodes.values()).map((node) => (
+                            <div key={node.name} className="min-w-0">
+                              <div
+                                className={`flex items-center gap-1.5 py-0.5 ${depth ? 'ml-3 pl-2 border-l border-outline-variant' : ''}`}
                               >
-                                {s}
-                              </span>
-                            ))}
-                          </div>
-                        );
+                                <span className={depth === 0 ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}>
+                                  {node.name}
+                                </span>
+                              </div>
+                              {node.children.size > 0 && (
+                                <div className="space-y-0.5">
+                                  {renderNodes(node.children, depth + 1)}
+                                </div>
+                              )}
+                            </div>
+                          ));
+
+                        return <div className="space-y-1">{renderNodes(roots)}</div>;
                       })()
                     )}
                   </td>
