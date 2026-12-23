@@ -9,8 +9,8 @@ import { normalizeUsername, validateFullName, validateUsername } from '../utils/
 
 export function UserFormPage() {
   const {
-    isQuản lý hệ thống,
-    isSuperQuản lý hệ thống,
+    isAdmin,
+    isSuperAdmin,
     currentUser,
     users,
     orgUnits,
@@ -26,10 +26,10 @@ export function UserFormPage() {
     ? users.find((u) => u.id === selectedSubjectId)
     : undefined;
   const isEditing = Boolean(editingUser);
-  const isEditingSuperQuản lý hệ thống = Boolean(
-    editingUser?.isSuperQuản lý hệ thống || editingUser?.id === 'usr-super-admin',
+  const isEditingSuperAdmin = Boolean(
+    editingUser?.isSuperAdmin || editingUser?.id === 'usr-super-admin',
   );
-  const isEditingMainQuản lý hệ thống = Boolean(
+  const isEditingMainAdmin = Boolean(
     editingUser &&
       (editingUser.id === 'usr-admin' ||
         editingUser.username.trim().toLowerCase() === 'admin' ||
@@ -41,7 +41,7 @@ export function UserFormPage() {
       (editingUser.id === currentUser.id ||
         editingUser.username.trim().toLowerCase() === currentUser.username.trim().toLowerCase()),
   );
-  const blockedMainQuản lý hệ thốngEdit = isEditing && isEditingMainQuản lý hệ thống && !isEditingSelf;
+  const blockedMainAdminEdit = isEditing && isEditingMainAdmin && !isEditingSelf;
 
   const [username, setUsername] = useState('');
   const [fullname, setFullname] = useState('');
@@ -80,15 +80,15 @@ export function UserFormPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
-    if (!isQuản lý hệ thống) {
+    if (!isAdmin) {
       showToast('Chỉ Quản lý hệ thống mới có quyền thực hiện thao tác này.', 'error');
       return;
     }
-    if (editingUser && isEditingSuperQuản lý hệ thống && !isSuperQuản lý hệ thống) {
+    if (editingUser && isEditingSuperAdmin && !isSuperAdmin) {
       showToast('Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.', 'error');
       return;
     }
-    const usernameError = isEditingMainQuản lý hệ thống && normalizeUsername(username) === 'admin'
+    const usernameError = isEditingMainAdmin && normalizeUsername(username) === 'admin'
       ? null
       : validateUsername(username);
     if (usernameError) {
@@ -105,7 +105,7 @@ export function UserFormPage() {
       return;
     }
 
-    const validScope = isEditingMainQuản lý hệ thống
+    const validScope = isEditingMainAdmin
       ? MAIN_ADMIN_SCOPE
       : role === 'Quản lý hệ thống'
         ? SYSTEM_ADMIN_SCOPE
@@ -168,7 +168,7 @@ export function UserFormPage() {
     navigate('users');
   };
 
-  if (!isQuản lý hệ thống || blockedMainQuản lý hệ thốngEdit || (isEditing && isEditingSuperQuản lý hệ thống && !isSuperQuản lý hệ thống)) {
+  if (!isAdmin || blockedMainAdminEdit || (isEditing && isEditingSuperAdmin && !isSuperAdmin)) {
     return (
       <Layout
         title={isEditing ? 'Quản lý tài khoản / Chỉnh sửa tài khoản' : 'Quản lý tài khoản / Tạo tài khoản mới'}
@@ -184,7 +184,7 @@ export function UserFormPage() {
             Không có quyền chỉnh sửa tài khoản
           </h2>
           <p className="font-body text-[13.5px] text-on-surface-variant max-w-md">
-            {blockedMainQuản lý hệ thốngEdit
+            {blockedMainAdminEdit
               ? 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ tài khoản đó chỉnh sửa.'
               : 'Chỉ Quản lý hệ thống mới được phép tạo hoặc chỉnh sửa thông tin tài khoản.'}
           </p>
@@ -260,13 +260,13 @@ export function UserFormPage() {
               <select
                 id="u-role"
                 value={role}
-                disabled={isEditingSuperQuản lý hệ thống}
+                disabled={isEditingSuperAdmin}
                 onChange={(e) => {
                   const nextRole = e.target.value as 'Người chấm' | 'Quản lý hệ thống';
                   setRole(nextRole);
                 }}
                 className={`w-full rounded-lg border border-outline-variant font-body text-[13.5px] py-2.5 px-3.5 ${
-                  isEditingSuperQuản lý hệ thống
+                  isEditingSuperAdmin
                     ? 'bg-surface-container text-on-surface-variant cursor-not-allowed'
                     : 'bg-surface-container-low/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none'
                 }`}
@@ -289,7 +289,7 @@ export function UserFormPage() {
                   className="w-full rounded-lg border border-outline-variant bg-surface-container text-on-surface-variant font-body text-[13.5px] py-2.5 px-3.5 flex items-center gap-2"
                 >
                   <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                  <span>{isEditingMainQuản lý hệ thống ? MAIN_ADMIN_SCOPE : SYSTEM_ADMIN_SCOPE}</span>
+                  <span>{isEditingMainAdmin ? MAIN_ADMIN_SCOPE : SYSTEM_ADMIN_SCOPE}</span>
                 </div>
               </div>
             )}
