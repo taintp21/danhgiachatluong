@@ -272,17 +272,18 @@ export function UserFormPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedScopes([...orgUnits])}
+                    onClick={() =>
+                      setSelectedScopes(
+                        orgUnits.length > 0 && selectedScopes.length === orgUnits.length
+                          ? []
+                          : [...orgUnits],
+                      )
+                    }
                     className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest font-label text-[12px] font-medium text-on-surface hover:bg-surface-container-low transition-colors"
                   >
-                    Chọn tất cả
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedScopes([])}
-                    className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest font-label text-[12px] font-medium text-on-surface-variant hover:bg-surface-container-low transition-colors"
-                  >
-                    Bỏ chọn
+                    {orgUnits.length > 0 && selectedScopes.length === orgUnits.length
+                      ? 'Bỏ chọn'
+                      : 'Chọn tất cả'}
                   </button>
                 </div>
               </div>
