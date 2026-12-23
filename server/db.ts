@@ -274,7 +274,6 @@ export async function initDatabase(): Promise<void> {
       rank TEXT NOT NULL,
       org_level TEXT NOT NULL,
       position TEXT NOT NULL,
-      collective_lead TEXT,
       group_name TEXT NOT NULL,
       joined TEXT NOT NULL,
       status TEXT NOT NULL,
@@ -383,7 +382,7 @@ export async function initDatabase(): Promise<void> {
   if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
 
-  // Remove legacy collective records and all data tied to those records.
+  // Remove legacy collective records and their associated score history.
   // This is intentionally idempotent so existing LAN databases are cleaned once safely.
   db.exec(`
     DELETE FROM scores
@@ -783,8 +782,8 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
 
     db.prepare('DELETE FROM subjects').run();
     const insertSubject = db.prepare(`
-      INSERT INTO subjects (id, subject_code, military_code, type, name, rank, org_level, position, collective_lead, group_name, joined, status, note, changes_json)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO subjects (id, subject_code, military_code, type, name, rank, org_level, position, group_name, joined, status, note, changes_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const s of state.subjects) {
       insertSubject.run(
@@ -796,7 +795,6 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         s.rank,
         s.orgLevel,
         s.position,
-        null,
         s.group,
         s.joined,
         s.status,
@@ -1061,8 +1059,8 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
     db.prepare(
       `INSERT OR REPLACE INTO subjects (
         id, subject_code, military_code, type, name, rank, org_level, position,
-        collective_lead, group_name, joined, status, note, changes_json, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        group_name, joined, status, note, changes_json, version
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       s.id,
       s.subjectCode ?? null,
@@ -1072,7 +1070,6 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       s.rank,
       s.orgLevel,
       s.position,
-      null,
       s.group,
       s.joined,
       s.status,
