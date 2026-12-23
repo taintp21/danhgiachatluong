@@ -1732,13 +1732,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
                 partial.position === '—' ? '—' : capitalizeSentence(partial.position),
             }
           : {}),
-        ...(partial.collectiveLead !== undefined
-          ? {
-              collectiveLead: partial.collectiveLead
-                ? capitalizePersonName(partial.collectiveLead)
-                : '',
-            }
-          : {}),
         ...(partial.group !== undefined ? { group: capitalizeSentence(partial.group) } : {}),
         ...(partial.orgLevel !== undefined
           ? { orgLevel: capitalizeSentence(partial.orgLevel) }
