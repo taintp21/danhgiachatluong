@@ -28,7 +28,7 @@ function getToneIcon(tone: ThresholdTone) {
 }
 
 export function ClassificationPage() {
-  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
+  const { subjects, scores, orgUnits, classifyScore, navigate } =
     useAppData();
 
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
@@ -118,31 +118,6 @@ export function ClassificationPage() {
       {/* Scope Tabs + Filter Bar */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
-          <div
-            className="inline-flex flex-wrap max-w-full rounded-lg bg-surface-container p-1 gap-1"
-            role="tablist"
-          >
-            {[
-              { id: 'all', label: 'Tất cả quân nhân' },
-              
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-md font-label text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                  tab.id === 'all'
-                    ? 'bg-surface-container-lowest text-on-surface shadow-xs font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
