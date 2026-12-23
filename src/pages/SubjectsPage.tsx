@@ -67,7 +67,7 @@ export function SubjectsPage() {
   const pageSlice = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <Layout title="Danh sách đối tượng thi đua" subtitle={selectedMonthLabel}>
+    <Layout title="Danh sách quân nhân" subtitle={selectedMonthLabel}>
       {/* Search & Filter Toolbar */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4 shadow-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3 flex-1 w-full min-w-0">
@@ -76,7 +76,7 @@ export function SubjectsPage() {
               htmlFor="subject-search"
               className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
             >
-              Tìm kiếm đối tượng
+              Tìm kiếm quân nhân
             </label>
             <div className="relative">
               <Search className="w-4 h-4 text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -88,7 +88,7 @@ export function SubjectsPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Tên cá nhân, tổ, đơn vị..."
+                placeholder="Tên quân nhân, đơn vị..."
                 className="w-full pl-9 pr-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13px] text-on-surface focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
               />
             </div>
@@ -118,7 +118,7 @@ export function SubjectsPage() {
         </div>
 
         <p className="font-body text-[13px] text-on-surface-variant shrink-0">
-          Hiển thị <span className="font-mono font-medium text-on-surface">{filtered.length}</span> đối tượng
+          Hiển thị <span className="font-mono font-medium text-on-surface">{filtered.length}</span> quân nhân
         </p>
       </section>
 
@@ -129,10 +129,10 @@ export function SubjectsPage() {
             <thead className="bg-surface-container-low/70 border-b border-outline-variant">
               <tr>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-                  Đối tượng
+                  Quân nhân
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-                  Loại đối tượng
+                  Nhóm quân nhân
                 </th>
                 <th className="px-4 py-3 font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
                   Đơn vị / Nhóm
@@ -168,7 +168,7 @@ export function SubjectsPage() {
                     colSpan={8}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
-                    Không tìm thấy đối tượng phù hợp với bộ lọc hiện tại.
+                    Không tìm thấy quân nhân phù hợp với bộ lọc hiện tại.
                   </td>
                 </tr>
               ) : (
@@ -217,7 +217,7 @@ export function SubjectsPage() {
                           type="button"
                           onClick={() =>
                             navigate(
-                              s.type === 'Cá nhân' ? 'personnel-detail' : 'subject-detail',
+                              'personnel-detail',
                               { subjectId: s.id },
                             )
                           }
@@ -254,7 +254,7 @@ export function SubjectsPage() {
           totalItems={filtered.length}
           pageSize={pageSize}
           onPageChange={setPage}
-          itemLabel="đối tượng"
+          itemLabel="quân nhân"
         />
       </section>
     </Layout>
