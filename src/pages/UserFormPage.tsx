@@ -255,15 +255,6 @@ export function UserFormPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
-              Vai trò
-            </label>
-            <div className="w-full rounded-lg border border-outline-variant bg-surface-container text-on-surface-variant font-body text-[13.5px] py-2.5 px-3.5">
-              {role}
-            </div>
-          </div>
-
           {role === 'Người chấm' && (
             <div className="rounded-xl border border-outline-variant bg-surface-container-low/30 p-4 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
