@@ -21,7 +21,7 @@ export type RouteId =
   | 'settings'
   | 'system-log';
 
-export type SubjectType = 'Cá nhân' | 'Tập thể';
+export type SubjectType = 'Cá nhân';
 
 export type SubjectStatus =
   | 'Đang hoạt động'
@@ -38,7 +38,6 @@ export interface SubjectRecord {
   rank: string;
   orgLevel: string;
   position: string;
-  collectiveLead?: string;
   group: string;
   joined: string;
   status: SubjectStatus;
@@ -140,7 +139,6 @@ export interface ThresholdRule {
 
 export interface ThresholdConfig {
   individual: ThresholdRule;
-  collective: ThresholdRule;
 }
 
 export interface ThresholdAuditEntry {
@@ -168,7 +166,7 @@ export interface ClassificationResult {
 
 export type SystemLogCategory =
   | 'Chấm điểm'
-  | 'Đối tượng'
+  | 'Quân nhân'
   | 'Tiêu chí'
   | 'Tài khoản'
   | 'Ngưỡng & Công thức'
