@@ -427,7 +427,7 @@ export function Layout({
                     'Bảng tiêu chí': 'criteria',
                     'Tiêu chí thi đua': 'criteria',
                     'Chấm điểm thi đua': 'scoring',
-                    'Xếp loại thi đua': 'classification',
+                    'Xếp loại hoàn thành nhiệm vụ': 'classification',
                     'Báo cáo': 'report',
                     'Cài đặt': 'settings',
                   };
