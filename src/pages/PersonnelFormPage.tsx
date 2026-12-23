@@ -58,8 +58,7 @@ export function PersonnelFormPage() {
     setRankDropdownOpen(false);
     if (editingSubject) {
       setEditDiffPreview(
-        `Thông tin hiện tại: ${editingSubject.type} · ${
-          editingSubject.rank
+        `Thông tin hiện tại: ${editingSubject.rank
         } · ${editingSubject.group}`,
       );
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
@@ -135,7 +134,6 @@ export function PersonnelFormPage() {
     const payload: Omit<SubjectRecord, 'id' | 'changes'> = {
       subjectCode: prefix,
       militaryCode: code || '',
-      type: 'Quân nhân',
       name,
       rank,
       orgLevel: '',
