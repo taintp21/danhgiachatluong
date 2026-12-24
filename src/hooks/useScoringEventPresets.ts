@@ -14,7 +14,7 @@ export interface EventPresetOption {
   isZeroMax: boolean;
 }
 
-function parseMinFromRangeLabel(rangeLabel: string | undefined, max: number): number {
+export function parseMinFromRangeLabel(rangeLabel: string | undefined, max: number): number {
   if (max <= 0) return 0;
   if (rangeLabel) {
     const match = rangeLabel.match(/từ\s*(\d+)/i);
