@@ -1,8 +1,8 @@
 import { Award, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Clock, MinusCircle, TrendingUp, XCircle } from 'lucide-react';
-import { Pagination } from '../Pagination';
-import { useAppData } from '../../context/AppDataContext';
-import type { ThresholdTone } from '../../types/emulation';
-import { getToneTextClasses } from '../../utils/thresholdUtils';
+import { Pagination } from './Pagination';
+import { useAppData } from '../context/AppDataContext';
+import type { ThresholdTone } from '../types/emulation';
+import { getToneTextClasses } from '../utils/thresholdUtils';
 
 type ClassificationSortField = 'rank' | 'name' | 'level' | 'org' | 'score';
 
