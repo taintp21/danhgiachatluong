@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import {
-  FileBarChart2,
-} from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { ClassificationTable } from '../components/ClassificationTable';
+import { ClassificationControlsPanel } from '../components/ClassificationControlsPanel';
 import { useAppData } from '../context/AppDataContext';
 import { CURRENT_MONTH_VALUE } from '../data/initialData';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
@@ -165,170 +163,24 @@ export function ClassificationPage() {
 
   return (
     <Layout title="Xếp loại hoàn thành nhiệm vụ" subtitle={periodLabel}>
-      {/* Scope Tabs + Filter Bar */}
-      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('report')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#1D4ED8] bg-[#2563EB] text-white font-label text-[13px] font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors whitespace-nowrap"
-            >
-              <FileBarChart2 className="w-4 h-4 text-white" />
-              <span>Báo cáo xếp loại</span>
-            </button></div>
-        </div>
-
-      {/* Summary KPI Cards */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5 items-stretch">
-        <article className="col-span-2 sm:col-span-1 h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-on-surface-variant">
-            Tổng xếp loại
-          </span>
-          <p className="font-display text-[30px] leading-9 font-bold text-on-surface tabular-nums">
-            {stats.savedCount}
-          </p>
-        </article>
-
-        <article className="h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-success">
-            Hoàn thành xuất sắc
-          </span>
-          <p className="font-display text-[30px] leading-9 font-bold text-success tabular-nums">
-            {stats.counts.xs}
-          </p>
-          <span className="font-mono text-[12.5px] text-on-surface-variant tabular-nums">
-            {stats.pct(stats.counts.xs)}
-          </span>
-        </article>
-
-        <article className="h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-primary">
-            Hoàn thành tốt
-          </span>
-          <p className="font-display text-[30px] leading-9 font-bold text-primary tabular-nums">
-            {stats.counts.tot}
-          </p>
-          <span className="font-mono text-[12.5px] text-on-surface-variant tabular-nums">
-            {stats.pct(stats.counts.tot)}
-          </span>
-        </article>
-
-        <article className="h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-info">
-            Hoàn thành khá
-          </span>
-          <p className="font-display text-[30px] leading-9 font-bold text-info tabular-nums">
-            {stats.counts.kha}
-          </p>
-          <span className="font-mono text-[12.5px] text-on-surface-variant tabular-nums">
-            {stats.pct(stats.counts.kha)}
-          </span>
-        </article>
-
-        <article className="h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-warning">
-            Hoàn thành nhiệm vụ
-          </span>
-          <p className="font-display text-[30px] leading-9 font-bold text-warning tabular-nums">
-            {stats.counts.ht}
-          </p>
-          <span className="font-mono text-[12.5px] text-on-surface-variant tabular-nums">
-            {stats.pct(stats.counts.ht)}
-          </span>
-        </article>
-
-        <article className="h-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-on-surface-variant">
-            Không hoàn thành
-          </span>
-          <p className="font-display text-[30px] leading-9 font-bold text-on-surface-variant tabular-nums">
-            {stats.counts.kht}
-          </p>
-          <span className="font-mono text-[12.5px] text-on-surface-variant tabular-nums">
-            {stats.pct(stats.counts.kht)}
-          </span>
-        </article>
-      </section>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => { setPeriodMode('month'); setPage(1); }}
-            aria-pressed={periodMode === 'month'}
-            className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'month' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
-          >
-            Theo tháng
-          </button>
-          <button
-            type="button"
-            onClick={() => { setPeriodMode('quarter'); setPage(1); }}
-            aria-pressed={periodMode === 'quarter'}
-            className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'quarter' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
-          >
-            Theo quý
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {periodMode === 'month' ? (
-            <div>
-              <label htmlFor="cls-month" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">
-                Tháng thi đua
-              </label>
-              <select
-                id="cls-month"
-                value={month}
-                onChange={(event) => { setMonth(event.target.value); setPage(1); }}
-                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-              >
-                {monthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </div>
-          ) : (
-            <div>
-              <label htmlFor="cls-quarter" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">
-                Quý đánh giá
-              </label>
-              <select
-                id="cls-quarter"
-                value={selectedQuarterOption?.value ?? ''}
-                onChange={(event) => { setSelectedQuarter(event.target.value); setPage(1); }}
-                disabled={quarterOptions.length === 0}
-                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 disabled:opacity-60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-              >
-                {quarterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-              {quarterOptions.length === 0 && <p className="mt-1.5 text-xs text-on-surface-variant">Chưa có quý nào kết thúc.</p>}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="cls-org" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Đơn vị</label>
-            <select
-              id="cls-org"
-              value={orgFilter}
-              onChange={(event) => { setOrgFilter(event.target.value); setPage(1); }}
-              className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              <option value="all">Tất cả đơn vị</option>
-              {orgUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="cls-search" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Tìm quân nhân</label>
-            <input
-              type="search"
-              id="cls-search"
-              value={search}
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-              placeholder="Nhập họ và tên..."
-              className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            />
-          </div>
-        </div>
-      </section>
+      <ClassificationControlsPanel
+        stats={stats}
+        periodMode={periodMode}
+        setPeriodMode={setPeriodMode}
+        month={month}
+        setMonth={setMonth}
+        selectedQuarter={selectedQuarterOption?.value ?? ''}
+        setSelectedQuarter={setSelectedQuarter}
+        quarterOptions={quarterOptions}
+        monthOptions={monthOptions}
+        orgFilter={orgFilter}
+        setOrgFilter={setOrgFilter}
+        orgUnits={orgUnits}
+        search={search}
+        setSearch={setSearch}
+        onFilterChange={() => setPage(1)}
+        onReport={() => navigate('report')}
+      />
 
       <ClassificationTable
         pageSlice={pageSlice}
