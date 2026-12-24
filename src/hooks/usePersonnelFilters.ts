@@ -18,6 +18,72 @@ interface UsePersonnelFiltersArgs {
   orgUnits: string[];
 }
 
+export interface PersonnelKpis {
+  totalCount: number;
+  totalActive: number;
+  sqCount: number;
+  sqActive: number;
+  qncnCount: number;
+  qncnActive: number;
+}
+
+/** Calculate all personnel summary counters in one pass. */
+export function buildPersonnelKpis(subjects: SubjectRecord[]): PersonnelKpis {
+  const result: PersonnelKpis = {
+    totalCount: subjects.length,
+    totalActive: 0,
+    sqCount: 0,
+    sqActive: 0,
+    qncnCount: 0,
+    qncnActive: 0,
+  };
+
+  subjects.forEach((subject) => {
+    const isActive = subject.status === 'Đang hoạt động' || subject.status === 'Mới tiếp nhận';
+    const mainCode = getMainSubjectCode(subject);
+    if (isActive) result.totalActive += 1;
+    if (mainCode === 'SQ') {
+      result.sqCount += 1;
+      if (isActive) result.sqActive += 1;
+    }
+    if (mainCode === 'QNCN') {
+      result.qncnCount += 1;
+      if (isActive) result.qncnActive += 1;
+    }
+  });
+
+  return result;
+}
+
+/** Build stable depth-first unit ordering independently from text/filter changes. */
+export function buildPersonnelUnitOrder(
+  unitHierarchy: PersonnelUnitHierarchyNode[],
+  orgUnits: string[],
+): Map<string, number> {
+  const hierarchy = new Map<string, string | null>();
+  unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
+  orgUnits.forEach((name) => {
+    if (!hierarchy.has(name)) hierarchy.set(name, null);
+  });
+
+  const children = new Map<string | null, string[]>();
+  hierarchy.forEach((parent, name) => {
+    const siblings = children.get(parent) ?? [];
+    siblings.push(name);
+    children.set(parent, siblings);
+  });
+
+  const unitOrder = new Map<string, number>();
+  let nextOrder = 0;
+  const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
+    if (unitOrder.has(name)) return;
+    unitOrder.set(name, nextOrder++);
+    visit(name);
+  });
+  visit(null);
+  return unitOrder;
+}
+
 export function usePersonnelFilters({
   subjects,
   isAdmin,
@@ -36,46 +102,14 @@ export function usePersonnelFilters({
     return subjects.filter((subject) => userHasScope(scope, subject.group ?? ''));
   }, [subjects, scope, isAdmin]);
 
-  const kpis = useMemo(() => {
-    const isSubjectActive = (subject: SubjectRecord) =>
-      subject.status === 'Đang hoạt động' || subject.status === 'Mới tiếp nhận';
-    const sqList = scopedSubjects.filter((subject) => getMainSubjectCode(subject) === 'SQ');
-    const qncnList = scopedSubjects.filter((subject) => getMainSubjectCode(subject) === 'QNCN');
-
-    return {
-      totalCount: scopedSubjects.length,
-      totalActive: scopedSubjects.filter(isSubjectActive).length,
-      sqCount: sqList.length,
-      sqActive: sqList.filter(isSubjectActive).length,
-      qncnCount: qncnList.length,
-      qncnActive: qncnList.filter(isSubjectActive).length,
-    };
-  }, [scopedSubjects]);
+  const kpis = useMemo(() => buildPersonnelKpis(scopedSubjects), [scopedSubjects]);
+  const unitOrder = useMemo(
+    () => buildPersonnelUnitOrder(unitHierarchy, orgUnits),
+    [unitHierarchy, orgUnits],
+  );
 
   const filtered = useMemo(() => {
     const query = deferredSearch.toLowerCase().trim();
-    const hierarchy = new Map<string, string | null>();
-    unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
-    orgUnits.forEach((name) => {
-      if (!hierarchy.has(name)) hierarchy.set(name, null);
-    });
-
-    const children = new Map<string | null, string[]>();
-    hierarchy.forEach((parent, name) => {
-      const siblings = children.get(parent) ?? [];
-      siblings.push(name);
-      children.set(parent, siblings);
-    });
-
-    const unitOrder = new Map<string, number>();
-    let nextOrder = 0;
-    const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
-      if (unitOrder.has(name)) return;
-      unitOrder.set(name, nextOrder++);
-      visit(name);
-    });
-    visit(null);
-
     return scopedSubjects
       .filter((subject) => {
         const mainCode = getMainSubjectCode(subject);
@@ -113,8 +147,7 @@ export function usePersonnelFilters({
     statusFilter,
     sortField,
     sortMode,
-    unitHierarchy,
-    orgUnits,
+    unitOrder,
   ]);
 
   return { kpis, filtered };
