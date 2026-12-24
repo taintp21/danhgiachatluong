@@ -3,11 +3,9 @@ import {
   ChevronDown,
   ChevronRight,
   MinusCircle,
-  Pencil,
   Plus,
   PlusCircle,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
@@ -17,6 +15,7 @@ import { ScoringSubjectSelector } from '../components/scoring/ScoringSubjectSele
 import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSection';
 import { ScoringPresetEditor } from '../components/scoring/ScoringPresetEditor';
 import { ScoringPresetAddForm } from '../components/scoring/ScoringPresetAddForm';
+import { ScoringPresetRow } from '../components/scoring/ScoringPresetRow';
 import { Layout } from '../components/Layout';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
@@ -29,7 +28,6 @@ import { matchesSimpleQuery } from '../utils/searchText';
 import { createScoringSnapshot, hasScoringChanges } from '../utils/scoringSnapshot';
 import type {
   CriteriaScoreBreakdown,
-  CriterionItem,
   ScoreEvent,
 } from '../types/emulation';
 
@@ -479,102 +477,22 @@ export function ScoringPage() {
                     ) : (
                       <>
                         {bonusPresets.map((preset) => {
-                          if (editingPreset?.mode === 'bonus' && editingPreset.preset.id === preset.id) {
-                            return (
-                              <ScoringPresetEditor
-                                key={preset.id}
-                                mode="bonus"
-                                code={editCritCode}
-                                name={editCritName}
-                                maxPoints={editCritMax}
-                                onCodeChange={setEditCritCode}
-                                onNameChange={setEditCritName}
-                                onMaxPointsChange={setEditCritMax}
-                                onCancel={() => setEditingPreset(null)}
-                                onSave={handleSaveEditEventCriterion}
-                              />
-                            );
-                          }
-
                           const matched = findEventForPreset('bonus', preset.title);
-                          const checked = Boolean(matched);
-                          const currentPts = matched ? Math.abs(matched.points) : preset.points;
                           return (
-                            <div
+                            <ScoringPresetRow
                               key={preset.id}
-                              className={`flex items-start justify-between gap-2 px-2.5 py-2 rounded border transition-colors ${
-                                checked
-                                  ? 'bg-success-container/65 border-success/35 text-on-surface'
-                                  : 'border-transparent hover:bg-success-container/35 text-on-surface'
-                              }`}
-                            >
-                              <label className="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => togglePresetEvent('bonus', preset)}
-                                  className="mt-0.5 w-4 h-4 accent-success rounded shrink-0"
-                                />
-                                <div className="min-w-0">
-                                  <div className="flex items-start gap-1.5">
-                                    <span className="px-1.5 py-0.5 rounded bg-success-container text-on-success-container font-mono text-[10px] font-semibold shrink-0 mt-0.5">
-                                      {preset.code}
-                                    </span>
-                                    <span className="font-body text-[13px] leading-[18px]">
-                                      {preset.title}
-                                    </span>
-                                  </div>
-                                  <span className="block font-label text-[11px] text-on-surface-variant mt-0.5">
-                                    {preset.rangeLabel}
-                                  </span>
-                                </div>
-                              </label>
-
-                              <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                                {checked && (
-                                  <div className="flex items-center gap-1">
-                                    <span className="font-mono text-[12px] font-semibold text-success">
-                                      +
-                                    </span>
-                                    <input
-                                      type="number"
-                                      inputMode="numeric"
-                                      aria-label={`Điểm cộng cho ${preset.title}`}
-                                      min={preset.min}
-                                      max={preset.max}
-                                      step={1}
-                                      value={currentPts}
-                                      onChange={(e) =>
-                                        updatePresetEventPoints('bonus', preset, e.target.value)
-                                      }
-                                      className="w-14 rounded border border-success/40 bg-surface-container-lowest font-mono text-[13px] text-right text-on-surface py-1 px-2 focus:border-success focus:outline-none tabular-nums"
-                                    />
-                                  </div>
-                                )}
-                                {canManageCriteria && (
-                                  <div className="flex items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => openInlineEdit('bonus', preset)}
-                                      title={`Sửa ${preset.title}`}
-                                      aria-label={`Sửa ${preset.title}`}
-                                      className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-lowest transition-colors"
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeletingPreset({ mode: 'bonus', preset })}
-                                      title={`Xóa ${preset.title}`}
-                                      aria-label={`Xóa ${preset.title}`}
-                                      className="p-1 rounded text-on-surface-variant hover:text-error hover:bg-surface-container-lowest transition-colors"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                              mode="bonus"
+                              preset={preset}
+                              checked={Boolean(matched)}
+                              currentPoints={matched ? Math.abs(matched.points) : preset.points}
+                              canManageCriteria={canManageCriteria}
+                              onToggle={() => togglePresetEvent('bonus', preset)}
+                              onPointsChange={(value) =>
+                                updatePresetEventPoints('bonus', preset, value)
+                              }
+                              onEdit={() => openInlineEdit('bonus', preset)}
+                              onDelete={() => setDeletingPreset({ mode: 'bonus', preset })}
+                            />
                           );
                         })}
 
@@ -660,105 +578,22 @@ export function ScoringPage() {
                     ) : (
                       <>
                         {penaltyPresets.map((preset) => {
-                          if (
-                              editingPreset?.mode === 'penalty' &&
-                              editingPreset.preset.id === preset.id
-                            ) {
-                              return (
-                                <ScoringPresetEditor
-                                  key={preset.id}
-                                  mode="penalty"
-                                  code={editCritCode}
-                                  name={editCritName}
-                                  maxPoints={editCritMax}
-                                  onCodeChange={setEditCritCode}
-                                  onNameChange={setEditCritName}
-                                  onMaxPointsChange={setEditCritMax}
-                                  onCancel={() => setEditingPreset(null)}
-                                  onSave={handleSaveEditEventCriterion}
-                                />
-                              );
-                            }
-
                           const matched = findEventForPreset('penalty', preset.title);
-                          const checked = Boolean(matched);
-                          const currentPts = matched ? Math.abs(matched.points) : preset.points;
                           return (
-                            <div
+                            <ScoringPresetRow
                               key={preset.id}
-                              className={`flex items-start justify-between gap-2 px-2.5 py-2 rounded border transition-colors ${
-                                checked
-                                  ? 'bg-error-container/65 border-error/35 text-on-surface'
-                                  : 'border-transparent hover:bg-error-container/35 text-on-surface'
-                              }`}
-                            >
-                              <label className="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => togglePresetEvent('penalty', preset)}
-                                  className="mt-0.5 w-4 h-4 accent-error rounded shrink-0"
-                                />
-                                <div className="min-w-0">
-                                  <div className="flex items-start gap-1.5">
-                                    <span className="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-mono text-[10px] font-semibold shrink-0 mt-0.5">
-                                      {preset.code}
-                                    </span>
-                                    <span className="font-body text-[13px] leading-[18px]">
-                                      {preset.title}
-                                    </span>
-                                  </div>
-                                  <span className="block font-label text-[11px] text-on-surface-variant mt-0.5">
-                                    {preset.rangeLabel}
-                                  </span>
-                                </div>
-                              </label>
-
-                              <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                                {checked && (
-                                  <div className="flex items-center gap-1">
-                                    <span className="font-mono text-[12px] font-semibold text-error">
-                                      -
-                                    </span>
-                                    <input
-                                      type="number"
-                                      inputMode="numeric"
-                                      aria-label={`Điểm trừ cho ${preset.title}`}
-                                      min={preset.min}
-                                      max={preset.max}
-                                      step={1}
-                                      value={currentPts}
-                                      onChange={(e) =>
-                                        updatePresetEventPoints('penalty', preset, e.target.value)
-                                      }
-                                      className="w-14 rounded border border-error/40 bg-surface-container-lowest font-mono text-[13px] text-right text-on-surface py-1 px-2 focus:border-error focus:outline-none tabular-nums"
-                                    />
-                                  </div>
-                                )}
-                                {canManageCriteria && (
-                                  <div className="flex items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => openInlineEdit('penalty', preset)}
-                                      title={`Sửa ${preset.title}`}
-                                      aria-label={`Sửa ${preset.title}`}
-                                      className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-lowest transition-colors"
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeletingPreset({ mode: 'penalty', preset })}
-                                      title={`Xóa ${preset.title}`}
-                                      aria-label={`Xóa ${preset.title}`}
-                                      className="p-1 rounded text-on-surface-variant hover:text-error hover:bg-surface-container-lowest transition-colors"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                              mode="penalty"
+                              preset={preset}
+                              checked={Boolean(matched)}
+                              currentPoints={matched ? Math.abs(matched.points) : preset.points}
+                              canManageCriteria={canManageCriteria}
+                              onToggle={() => togglePresetEvent('penalty', preset)}
+                              onPointsChange={(value) =>
+                                updatePresetEventPoints('penalty', preset, value)
+                              }
+                              onEdit={() => openInlineEdit('penalty', preset)}
+                              onDelete={() => setDeletingPreset({ mode: 'penalty', preset })}
+                            />
                           );
                         })}
 
