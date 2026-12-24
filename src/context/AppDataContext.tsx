@@ -1602,8 +1602,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setOrgUnits(plan.orgUnits);
       setUsers(plan.users);
       setSubjects(plan.subjects);
-      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Cập nhật đơn vị / phạm vi phụ trách', target: nextRoot, detail: `${prevName} → ${nextRoot}` });
-      if (canSyncApi()) apiRenameOrgUnit(prevName, cleanNext, sysLog, parentName).catch(() => {});
+      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Cập nhật đơn vị / phạm vi phụ trách', target: plan.nextRoot, detail: `${prevName} → ${plan.nextRoot}` });
+      if (canSyncApi()) apiRenameOrgUnit(prevName, plan.cleanNext, sysLog, parentName).catch(() => {});
       return { ok: true };
     },
     [role, orgUnits, appendSystemLog, canSyncApi],
