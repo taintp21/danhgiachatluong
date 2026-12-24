@@ -49,6 +49,7 @@ import {
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
+import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
 import { createInitialAppDataState } from './appDataInitialState';
@@ -63,7 +64,6 @@ import {
   describeThresholdChanges,
   formatThresholdSummary,
   getNormalizedTiers,
-  toneToClassificationKey,
 } from '../utils/thresholdUtils';
 import type {
   AuditLogEntry,
@@ -814,37 +814,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, [canSyncApi]);
 
-  const computeFinalScore = useCallback(
-    (criteriaSum: number, bonus: number, penalty: number): number => {
-      const cappedBonus = Math.min(5, Math.max(0, bonus));
-      const raw = Math.max(0, criteriaSum + cappedBonus - penalty);
-      return Math.round(raw * 10) / 10;
-    },
-    [],
-  );
+  const computeFinalScore = useCallback(calculateFinalScoreValue, []);
 
   const classifyScore = useCallback(
-    (
-      score: number,
-      article14Violation = false,
-    ): ClassificationResult => {
-      if (article14Violation) {
-        return {
-          key: 'kht',
-          label: 'Không đạt (Vi phạm Điều 14)',
-          tone: 'neutral',
-        };
-      }
-      const tiersDesc = getNormalizedTiers(thresholds.individual);
-      const matched =
-        tiersDesc.find((tier) => score >= tier.minScore) ?? tiersDesc[tiersDesc.length - 1];
-      return {
-        key: matched.key ?? toneToClassificationKey(matched.tone),
-        label: matched.label,
-        tone: matched.tone,
-        colorHex: matched.colorHex,
-      };
-    },
+    (score: number, article14Violation = false): ClassificationResult =>
+      classifyScoreValue(score, thresholds, article14Violation),
     [thresholds],
   );
 
