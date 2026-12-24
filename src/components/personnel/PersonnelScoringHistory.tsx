@@ -1,7 +1,7 @@
 import { CheckCircle2, Clock } from 'lucide-react';
-import { useAppData } from '../context/AppDataContext';
-import { getToneTextClasses } from '../utils/thresholdUtils';
-import type { ScoreEvent } from '../types/emulation';
+import { useAppData } from '../../context/AppDataContext';
+import { getToneTextClasses } from '../../utils/thresholdUtils';
+import type { ScoreEvent } from '../../types/emulation';
 
 interface MonthlyScoreRecord {
   period: string;
