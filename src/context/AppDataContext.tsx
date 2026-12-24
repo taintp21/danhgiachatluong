@@ -25,8 +25,6 @@ import {
   apiLogin,
   apiMarkNotificationsRead,
   apiRenameOrgUnit,
-  apiUpdateThresholds,
-  apiUpsertScore,
   fetchBootstrapState,
   fetchPublicOrgUnits,
   getAuthToken,
@@ -38,7 +36,6 @@ import {
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
-import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue, buildScoreAuditArtifacts, buildScoreEntry, validateScoreSave, type ScoreRecordInput } from './appDataScoring';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
 import { createInitialAppDataState } from './appDataInitialState';
@@ -48,14 +45,14 @@ import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
 import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
-import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
+import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { normalizeUsername } from '../utils/textFormat';
-import { buildThresholdUpdatePlan } from './appDataThresholds';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './useSubjectOperations';
 import { useCriterionOperations } from './useCriterionOperations';
 import { useUserAccountOperations } from './useUserAccountOperations';
+import { useScoringOperations } from './useScoringOperations';
 import type {
   AuditLogEntry,
   ClassificationResult,
@@ -735,107 +732,23 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, [canSyncApi]);
 
-  const computeFinalScore = useCallback(calculateFinalScoreValue, []);
-
-  const classifyScore = useCallback(
-    (score: number, article14Violation = false): ClassificationResult =>
-      classifyScoreValue(score, thresholds, article14Violation),
-    [thresholds],
-  );
-
-  const saveScoreRecord = useCallback(
-    (payload: ScoreRecordInput) => {
-      const existing = scores.find(
-        (s) => s.subjectId === payload.subjectId && s.period === payload.period,
-      );
-      const validation = validateScoreSave(existing, isAccountAdmin, payload.reason);
-      if (!validation.ok) return { ok: false, error: validation.error };
-
-      const subject = subjects.find((s) => s.id === payload.subjectId);
-      const nowTime = getNowTimestamp();
-      const monthMeta =
-        AVAILABLE_MONTHS.find((m) => m.value === payload.period) ?? AVAILABLE_MONTHS[0];
-      const { entry: nextEntry, formattedReason } = buildScoreEntry(
-        payload,
-        existing,
-        currentUserName,
-        getTodayVN(),
-      );
-
-      triggerCrudLoading('Đang lưu điểm...');
-      setScores((prev) => {
-        const idx = prev.findIndex(
-          (s) => s.subjectId === payload.subjectId && s.period === payload.period,
-        );
-        if (idx >= 0) {
-          const copy = [...prev];
-          copy[idx] = nextEntry;
-          return copy;
-        }
-        return [nextEntry, ...prev];
-      });
-
-      let savedAuditLog: AuditLogEntry | undefined;
-      if (subject) {
-        const artifacts = buildScoreAuditArtifacts({
-          id: `log-${Date.now()}`,
-          notificationId: `notif-${Date.now()}`,
-          time: nowTime,
-          monthShort: monthMeta.short,
-          monthLabel: monthMeta.label,
-          subjectId: subject.id,
-          subjectName: subject.name,
-          previousScore: existing?.finalScore,
-          nextScore: payload.finalScore,
-          existingStatus: existing?.status,
-          formattedReason,
-          currentUserName,
-        });
-        savedAuditLog = artifacts.auditLog;
-        setAuditLogs((prev) => [artifacts.auditLog, ...prev]);
-        setNotifications((prev) => [artifacts.notification, ...prev]);
-      }
-
-      let sysLog: SystemLogEntry | undefined;
-      if (subject) {
-        const prevScore = existing ? existing.finalScore : null;
-        sysLog = appendSystemLog({
-          category: 'Chấm điểm',
-          action:
-            existing
-              ? 'Cập nhật kết quả chấm điểm'
-              : 'Lưu kết quả chấm điểm',
-          target: `${subject.name} (${monthMeta.short})`,
-          detail:
-            prevScore !== null && existing?.status === 'Đã lưu'
-              ? `Điểm ${prevScore.toFixed(1)} → ${payload.finalScore.toFixed(1)}${formattedReason ? ` · ${formattedReason}` : ''}`
-              : `Tổng điểm: ${payload.finalScore.toFixed(1)}${formattedReason ? ` · ${formattedReason}` : ''}`,
-        });
-      }
-
-      if (canSyncApi()) {
-        apiUpsertScore(nextEntry, savedAuditLog, sysLog, existing?.version ?? 0)
-          .then((version) => {
-            setScores((prev) => prev.map((item) =>
-              item.subjectId === nextEntry.subjectId && item.period === nextEntry.period
-                ? { ...item, version }
-                : item,
-            ));
-          })
-          .catch((error: unknown) => {
-            const message = error instanceof Error ? error.message : 'Không thể lưu điểm lên máy chủ.';
-            showToast(message, 'error');
-            // Reconcile the optimistic UI with the server's committed state.
-            fetchBootstrapState()
-              .then((latest) => setScores(latest.scores))
-              .catch(() => undefined);
-          });
-      }
-
-      return { ok: true };
-    },
-    [scores, subjects, currentUserName, isAccountAdmin, appendSystemLog, canSyncApi, showToast],
-  );
+  const { computeFinalScore, classifyScore, saveScoreRecord, updateThresholdRule } = useScoringOperations({
+    scores,
+    setScores,
+    subjects,
+    setAuditLogs,
+    setNotifications,
+    thresholds,
+    setThresholds,
+    setThresholdAudits,
+    role,
+    currentUserName,
+    isAccountAdmin,
+    appendSystemLog,
+    canSyncApi,
+    showToast,
+    triggerCrudLoading,
+  });
 
   const { addSubject, updateSubject, transferSubject, archiveSubject, deleteSubject, deleteSubjects } = useSubjectOperations({
     subjects,
@@ -874,32 +787,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     showToast,
     triggerCrudLoading,
   });
-
-  const updateThresholdRule = useCallback(
-    (rule: ThresholdRule) => {
-      if (role !== 'reviewer') return;
-      const plan = buildThresholdUpdatePlan(
-        thresholds.individual,
-        rule,
-        currentUserName,
-        `th-${Date.now()}`,
-        getNowTimestamp(),
-      );
-      const { nextThresholds, auditEntry, detail } = plan;
-      setThresholds(nextThresholds);
-      setThresholdAudits((prev) => [auditEntry, ...prev]);
-      const sysLog = appendSystemLog({
-        category: 'Ngưỡng điểm',
-        action: 'Cập nhật ngưỡng xếp loại',
-        target: 'Tất cả quân nhân',
-        detail,
-      });
-      if (canSyncApi()) {
-        apiUpdateThresholds(nextThresholds, auditEntry, sysLog).catch(() => {});
-      }
-    },
-    [role, thresholds, currentUserName, appendSystemLog, canSyncApi],
-  );
 
   const addOrgUnit = useCallback(
     (name: string, parentName: string | null = null) => {
