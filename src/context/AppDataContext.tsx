@@ -67,12 +67,7 @@ import { buildUserCreationPlan } from './appDataUserAccounts';
 import { buildUserUpdatePlan } from './appDataUserAccounts';
 import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
-import {
-  buildRuleFromTiers,
-  describeThresholdChanges,
-  formatThresholdSummary,
-  getNormalizedTiers,
-} from '../utils/thresholdUtils';
+import { buildThresholdUpdatePlan } from './appDataThresholds';
 import type {
   AuditLogEntry,
   ClassificationResult,
@@ -1328,33 +1323,21 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateThresholdRule = useCallback(
     (rule: ThresholdRule) => {
       if (role !== 'reviewer') return;
-      const prevRule = thresholds.individual;
-      const normalizedRule = rule.tiers ? buildRuleFromTiers(rule.tiers) : rule;
-      const summary = formatThresholdSummary(normalizedRule);
-      const changeDetails = describeThresholdChanges(prevRule, normalizedRule);
-      const tiersDesc = getNormalizedTiers(normalizedRule);
-      const detailText = tiersDesc
-        .map((t) => `${t.label}: ≥${t.minScore}`)
-        .join(' · ');
-
-      const nextThresholds: ThresholdConfig = {
-        individual: normalizedRule,
-      };
-      const auditEntry: ThresholdAuditEntry = {
-        id: `th-${Date.now()}`,
-        time: getNowTimestamp(),
-        target: 'Tất cả quân nhân',
-        thresholds: summary,
-        changeDetails,
-        user: currentUserName,
-      };
+      const plan = buildThresholdUpdatePlan(
+        thresholds.individual,
+        rule,
+        currentUserName,
+        `th-${Date.now()}`,
+        getNowTimestamp(),
+      );
+      const { nextThresholds, auditEntry, detail } = plan;
       setThresholds(nextThresholds);
       setThresholdAudits((prev) => [auditEntry, ...prev]);
       const sysLog = appendSystemLog({
         category: 'Ngưỡng điểm',
         action: 'Cập nhật ngưỡng xếp loại',
         target: 'Tất cả quân nhân',
-        detail: changeDetails.length > 0 ? changeDetails.join(' | ') : detailText,
+        detail,
       });
       if (canSyncApi()) {
         apiUpdateThresholds(nextThresholds, auditEntry, sysLog).catch(() => {});
