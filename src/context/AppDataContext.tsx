@@ -57,10 +57,11 @@ import {
   type BackendStatePayload,
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
-import type { AppDataContextValue, ToastAction, ToastState } from './appDataTypes';
+import type { AppDataContextValue } from './appDataTypes';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, type PersistedState } from './appDataPersistence';
 import { useThemePreference } from './useThemePreference';
+import { useAppToast } from './useAppToast';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
@@ -333,8 +334,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>(
     persisted.systemLogs ?? (IS_TAURI ? [] : INITIAL_SYSTEM_LOGS),
   );
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
   const [isCrudLoading, setIsCrudLoading] = useState<boolean>(false);
   const [crudLoadingLabel, setCrudLoadingLabel] = useState<string>('Đang lưu dữ liệu...');
@@ -490,39 +489,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     systemLogs,
   ]);
 
-  const dismissToast = useCallback(() => {
-    if (toastTimerRef.current !== null) { window.clearTimeout(toastTimerRef.current); toastTimerRef.current = null; }
-    setToast(null);
-  }, []);
-
-  const scheduleToastDismiss = useCallback((id: number) => {
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast((prev) => (prev?.id === id ? null : prev));
-      toastTimerRef.current = null;
-    }, 5000);
-  }, []);
-
-  const showToast = useCallback(
-    (message: string, tone: 'info' | 'success' | 'error' = 'success', action?: ToastAction) => {
-      const id = Date.now();
-      setToast({ message, tone, id, action });
-      scheduleToastDismiss(id);
-    },
-    [scheduleToastDismiss],
-  );
-
-  const pauseToast = useCallback(() => {
-    if (toastTimerRef.current !== null) { window.clearTimeout(toastTimerRef.current); toastTimerRef.current = null; }
-  }, []);
-
-  const resumeToast = useCallback(() => {
-    if (toast) scheduleToastDismiss(toast.id);
-  }, [toast, scheduleToastDismiss]);
-
-  useEffect(() => () => {
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-  }, []);
+  const { toast, showToast, pauseToast, resumeToast, dismissToast } = useAppToast();
 
   useEffect(() => {
     if (!isAuthenticated || !backendHydratedRef.current) return;
