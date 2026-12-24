@@ -20,8 +20,10 @@ import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
-import { hasSystemWideScope, userHasScope } from '../utils/scopeUtils';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
+import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
+import { matchesSimpleQuery } from '../utils/searchText';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -43,22 +45,6 @@ const ARTICLE_14_ITEMS: string[] = [
   'Viết đơn thư nặc danh, vượt cấp sai quy định.',
   'Vi phạm đạo đức gia đình, thuần phong mỹ tục và chuẩn mực văn hóa.',
 ];
-
-function normalizeText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[đĐ]/g, 'd')
-    .toLowerCase()
-    .trim();
-}
-
-function matchesSimpleQuery(query: string, fields: Array<string | undefined>): boolean {
-  const normalizedQuery = normalizeText(query);
-  if (!normalizedQuery) return true;
-  const haystack = normalizeText(fields.filter(Boolean).join(' '));
-  return normalizedQuery.split(/\s+/).every((token) => haystack.includes(token));
-}
 
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
@@ -121,80 +107,26 @@ export function ScoringPage() {
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
-  const activeSubjects = useMemo(
-    () =>
-      subjects.filter(
-        (s) => s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận',
-      ),
-    [subjects],
-  );
-
-  const initialSubject = useMemo(
-    () =>
-      selectedSubjectId
-        ? activeSubjects.find((s) => s.id === selectedSubjectId)
-        : undefined,
-    [activeSubjects, selectedSubjectId],
-  );
-
-  const [unitFilter, setUnitFilter] = useState<string>('all');
-
-  const unitSubjects = useMemo(() => {
-    if (unitFilter === 'all') {
-      return activeSubjects;
-    }
-    return activeSubjects.filter((subject) => userHasScope(unitFilter, subject.group));
-  }, [activeSubjects, unitFilter]);
-
-  const [subjectId, setSubjectId] = useState<string>(() => initialSubject?.id ?? '');
-  const [subjectQuery, setSubjectQuery] = useState('');
-  const [subjectDropdownOpen, setSubjectDropdownOpen] = useState(false);
-
-  useEffect(() => {
-    if (selectedSubjectId && initialSubject) {
-      setUnitFilter('all');
-      setSubjectId(initialSubject.id);
-    } else if (!selectedSubjectId) {
-      setSubjectId('');
-      setSubjectQuery('');
-    }
-  }, [initialSubject, selectedSubjectId]);
-
-  useEffect(() => {
-    if (subjectId && !unitSubjects.some((s) => s.id === subjectId)) {
-      setSubjectId('');
-    }
-  }, [unitSubjects, subjectId]);
-
-  const currentSubject = useMemo(
-    () => (subjectId ? activeSubjects.find((s) => s.id === subjectId) : undefined),
-    [activeSubjects, subjectId],
-  );
-
-  const scoreStatusMap = useMemo(() => {
-    const map = new Map<string, 'Đã lưu'>();
-    scores.forEach((sc) => {
-      if (sc.period === selectedMonth) {
-        map.set(sc.subjectId, sc.status);
-      }
-    });
-    return map;
-  }, [scores, selectedMonth]);
-
-  const filteredSubjects = useMemo(() => {
-    if (!subjectQuery.trim()) return unitSubjects;
-    return unitSubjects.filter((s) =>
-      matchesSimpleQuery(subjectQuery, [
-        s.name,
-        getMainSubjectCode(s),
-        getDisplayMilitaryCode(s),
-        s.rank,
-        s.position,
-        s.group,
-        scoreStatusMap.get(s.id) ?? 'Chưa chấm',
-      ]),
-    );
-  }, [unitSubjects, subjectQuery, scoreStatusMap]);
+  const {
+    activeSubjects,
+    unitFilter,
+    setUnitFilter,
+    unitSubjects,
+    subjectId,
+    setSubjectId,
+    subjectQuery,
+    setSubjectQuery,
+    subjectDropdownOpen,
+    setSubjectDropdownOpen,
+    currentSubject,
+    scoreStatusMap,
+    filteredSubjects,
+  } = useScoringSubjectSelection({
+    subjects,
+    scores,
+    selectedMonth,
+    selectedSubjectId,
+  });
 
   // Build dynamic sections from active criteria
   const sections = useMemo<CriteriaSection[]>(() => {
