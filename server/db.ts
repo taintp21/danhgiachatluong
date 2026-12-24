@@ -1069,7 +1069,7 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
         const criteriaBreakdown: Record<string, number> = {};
         let criteriaSum = 0;
         for (const criterion of scorable) {
-          const ratio = 0.84 + demoHash(`${subject.id}|${period}|${criterion.code}`) * 0.16;
+          const ratio = 0.72 + demoHash(`${subject.id}|${period}|${criterion.code}`) * 0.27;
           const value = Math.round(criterion.max_score * ratio * 10) / 10;
           criteriaBreakdown[criterion.code] = value;
           criteriaSum += value;
