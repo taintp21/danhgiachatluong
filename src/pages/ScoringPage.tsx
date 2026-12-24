@@ -15,6 +15,7 @@ import { Article14ScoringSection } from '../components/scoring/Article14ScoringS
 import { ScoringSummaryPanel } from '../components/scoring/ScoringSummaryPanel';
 import { ScoringSubjectSelector } from '../components/scoring/ScoringSubjectSelector';
 import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSection';
+import { ScoringPresetEditor } from '../components/scoring/ScoringPresetEditor';
 import { Layout } from '../components/Layout';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
@@ -479,67 +480,18 @@ export function ScoringPage() {
                         {bonusPresets.map((preset) => {
                           if (editingPreset?.mode === 'bonus' && editingPreset.preset.id === preset.id) {
                             return (
-                              <div
+                              <ScoringPresetEditor
                                 key={preset.id}
-                                className="p-3 rounded border border-success/50 bg-surface-container-lowest flex flex-col gap-2.5"
-                              >
-                                <div className="grid grid-cols-3 gap-2">
-                                  <div>
-                                    <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                                      Mã
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={editCritCode}
-                                      onChange={(e) => setEditCritCode(e.target.value)}
-                                      className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-success focus:outline-none"
-                                    />
-                                  </div>
-                                  <div className="col-span-2">
-                                    <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                                      Điểm tối đa
-                                    </label>
-                                    <input
-                                      type="number"
-                                      inputMode="numeric"
-                                      min={1}
-                                      step={1}
-                                      value={editCritMax}
-                                      onChange={(e) =>
-                                        setEditCritMax(e.target.value.replace(/[^0-9]/g, ''))
-                                      }
-                                      className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-success focus:outline-none tabular-nums"
-                                    />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                                    Tên mục điểm cộng <span className="text-error">*</span>
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={editCritName}
-                                    onChange={(e) => setEditCritName(e.target.value)}
-                                    className="w-full rounded border border-outline-variant bg-surface-container-low font-body text-[13px] text-on-surface py-1.5 px-2.5 focus:border-success focus:outline-none"
-                                  />
-                                </div>
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingPreset(null)}
-                                    className="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-low text-on-surface font-label text-[12px] font-medium hover:bg-surface-container"
-                                  >
-                                    Hủy
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={handleSaveEditEventCriterion}
-                                    className="px-3 py-1 rounded bg-success text-on-success font-label text-[12px] font-medium hover:opacity-90"
-                                  >
-                                    Lưu thay đổi
-                                  </button>
-                                </div>
-                              </div>
+                                mode="bonus"
+                                code={editCritCode}
+                                name={editCritName}
+                                maxPoints={editCritMax}
+                                onCodeChange={setEditCritCode}
+                                onNameChange={setEditCritName}
+                                onMaxPointsChange={setEditCritMax}
+                                onCancel={() => setEditingPreset(null)}
+                                onSave={handleSaveEditEventCriterion}
+                              />
                             );
                           }
 
@@ -755,73 +707,24 @@ export function ScoringPage() {
                       <>
                         {penaltyPresets.map((preset) => {
                           if (
-                            editingPreset?.mode === 'penalty' &&
-                            editingPreset.preset.id === preset.id
-                          ) {
-                            return (
-                              <div
-                                key={preset.id}
-                                className="p-3 rounded border border-error/50 bg-surface-container-lowest flex flex-col gap-2.5"
-                              >
-                                <div className="grid grid-cols-3 gap-2">
-                                  <div>
-                                    <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                                      Mã
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={editCritCode}
-                                      onChange={(e) => setEditCritCode(e.target.value)}
-                                      className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-error focus:outline-none"
-                                    />
-                                  </div>
-                                  <div className="col-span-2">
-                                    <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                                      Điểm trừ tối đa
-                                    </label>
-                                    <input
-                                      type="number"
-                                      inputMode="numeric"
-                                      min={1}
-                                      step={1}
-                                      value={editCritMax}
-                                      onChange={(e) =>
-                                        setEditCritMax(e.target.value.replace(/[^0-9]/g, ''))
-                                      }
-                                      className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-error focus:outline-none tabular-nums"
-                                    />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                                    Tên mục điểm trừ <span className="text-error">*</span>
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={editCritName}
-                                    onChange={(e) => setEditCritName(e.target.value)}
-                                    className="w-full rounded border border-outline-variant bg-surface-container-low font-body text-[13px] text-on-surface py-1.5 px-2.5 focus:border-error focus:outline-none"
-                                  />
-                                </div>
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingPreset(null)}
-                                    className="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-low text-on-surface font-label text-[12px] font-medium hover:bg-surface-container"
-                                  >
-                                    Hủy
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={handleSaveEditEventCriterion}
-                                    className="px-3 py-1 rounded bg-error text-on-error font-label text-[12px] font-medium hover:opacity-90"
-                                  >
-                                    Lưu thay đổi
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          }
+                              editingPreset?.mode === 'penalty' &&
+                              editingPreset.preset.id === preset.id
+                            ) {
+                              return (
+                                <ScoringPresetEditor
+                                  key={preset.id}
+                                  mode="penalty"
+                                  code={editCritCode}
+                                  name={editCritName}
+                                  maxPoints={editCritMax}
+                                  onCodeChange={setEditCritCode}
+                                  onNameChange={setEditCritName}
+                                  onMaxPointsChange={setEditCritMax}
+                                  onCancel={() => setEditingPreset(null)}
+                                  onSave={handleSaveEditEventCriterion}
+                                />
+                              );
+                            }
 
                           const matched = findEventForPreset('penalty', preset.title);
                           const checked = Boolean(matched);
