@@ -24,16 +24,13 @@ import {
   replaceAllCriteriaDb,
   sanitizeUser,
   saveThresholdsDb,
-  signToken,
   upsertCriterionDb,
   upsertScoreDb,
   upsertSubjectDb,
   createSubjectDb,
   upsertUserDb,
-  verifyPassword,
-  verifyToken,
-  type TokenClaims,
 } from './db';
+import { signToken, verifyPassword, verifyToken, type TokenClaims } from './auth';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
 import { scopesOverlap, userHasScope } from '../src/utils/scopeUtils';
 import type {
