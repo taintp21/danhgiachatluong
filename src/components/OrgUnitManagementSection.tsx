@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Building2,
-  Check,
   ChevronDown,
   CornerDownRight,
   FolderMinus,
