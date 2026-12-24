@@ -1291,7 +1291,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         isSuperAdmin,
       });
       if (!plan.ok) return { ok: false, error: plan.error };
-      const { updatedUserRecord, cleanUsername, cleanScope, nextRole, nextRoleKey, isEditingSelf } = plan;
+      const { updatedUserRecord, cleanUsername, cleanName, cleanScope, nextRole, nextRoleKey, isEditingSelf } = plan;
 
       triggerCrudLoading('Đang cập nhật tài khoản...');
       setUsers((prev) => prev.map((u) => (u.id === id ? updatedUserRecord : u)));
