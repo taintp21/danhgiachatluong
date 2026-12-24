@@ -48,8 +48,7 @@ import {
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
-import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
-import { buildScoreAuditArtifacts, buildScoreEntry, validateScoreSave, type ScoreRecordInput } from './appDataScoreRecord';
+import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue, buildScoreAuditArtifacts, buildScoreEntry, validateScoreSave, type ScoreRecordInput } from './appDataScoring';
 import { buildCriterionDeletionPlan, buildCriterionTogglePlan, buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
 import { buildSubjectDeletionPlan } from './appDataSubjectDeletion';
