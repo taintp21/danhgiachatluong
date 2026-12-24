@@ -23,7 +23,7 @@ import { capitalizeSentence } from '../utils/textFormat';
 import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
-import { matchesSimpleQuery } from '../utils/searchText';
+import { matchesSimpleQuery, normalizeText } from '../utils/searchText';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
