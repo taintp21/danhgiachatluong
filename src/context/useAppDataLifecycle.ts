@@ -29,7 +29,7 @@ import {
   STORAGE_KEY,
   type PersistedState,
 } from './appDataPersistence';
-import { buildUrlForRoute } from './appDataNavigation';
+import { buildUrlForRoute } from './navigation/appDataNavigation';
 
 interface UseAppDataLifecycleInput {
   isAuthenticated: boolean;
