@@ -51,6 +51,7 @@ import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationE
 import type { AppDataContextValue } from './appDataTypes';
 import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
 import { buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
+import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
 import { createInitialAppDataState } from './appDataInitialState';
@@ -977,20 +978,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
       )) return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
       if (!canSyncApi()) return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
-      const formattedName = capitalizePersonName(record.name);
-      const formattedRecord: Omit<SubjectRecord, 'id' | 'changes'> = {
-        ...record,
-        name: formattedName,
-        rank: capitalizeSentence(record.rank),
-        position: record.position === '—' ? '—' : capitalizeSentence(record.position),
-        group: capitalizeSentence(record.group),
-        orgLevel: capitalizeSentence(record.orgLevel),
-        note: capitalizeSentence(record.note),
-      };
-      const newRecord = {
-        ...formattedRecord,
-        changes: [`${formattedRecord.joined}: Thêm mới quân nhân vào ${formattedRecord.group}`],
-      };
+      const formattedRecord = formatNewSubjectRecord(record);
+      const newRecord = createSubjectRecordWithHistory(formattedRecord);
       if (!options?.suppressLoading) triggerCrudLoading('Đang lưu hồ sơ quân nhân...');
       try {
         const sysLog = appendSystemLog({
@@ -1013,34 +1002,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const updateSubject = useCallback(
     (id: string, partial: Partial<SubjectRecord>) => {
-      const todayVN = getTodayVN();
       const target = subjects.find((s) => s.id === id);
-      const formattedPartial: Partial<SubjectRecord> = {
-        ...partial,
-        ...(partial.name !== undefined ? { name: capitalizePersonName(partial.name) } : {}),
-        ...(partial.rank !== undefined ? { rank: capitalizeSentence(partial.rank) } : {}),
-        ...(partial.position !== undefined
-          ? {
-              position:
-                partial.position === '—' ? '—' : capitalizeSentence(partial.position),
-            }
-          : {}),
-        ...(partial.group !== undefined ? { group: capitalizeSentence(partial.group) } : {}),
-        ...(partial.orgLevel !== undefined
-          ? { orgLevel: capitalizeSentence(partial.orgLevel) }
-          : {}),
-        ...(partial.note !== undefined ? { note: capitalizeSentence(partial.note) } : {}),
-      };
-      const updatedTarget: SubjectRecord | undefined = target
-        ? {
-            ...target,
-            ...formattedPartial,
-            changes: [
-              `${todayVN}: Cập nhật thông tin (${target.group}, ${target.status}) → (${formattedPartial.group ?? target.group}, ${formattedPartial.status ?? target.status})`,
-              ...(target.changes || []),
-            ],
-          }
-        : undefined;
+      const formattedPartial = formatSubjectUpdates(partial);
+      const updatedTarget = buildUpdatedSubject(target, formattedPartial, getTodayVN());
       triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
@@ -1066,26 +1030,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     (id: string, dateVN: string, dest: string, reason: string) => {
       const target = subjects.find((s) => s.id === id);
       const cleanReason = capitalizeSentence(reason);
-      const updatedTarget: SubjectRecord | undefined = target
-        ? dest === '__EXTERNAL__'
-          ? {
-              ...target,
-              status: 'Đã chuyển công tác',
-              changes: [
-                `${dateVN}: Chuyển công tác ra ngoài hệ thống (${cleanReason})`,
-                ...(target.changes || []),
-              ],
-            }
-          : {
-              ...target,
-              group: dest,
-              status: 'Đang hoạt động',
-              changes: [
-                `${dateVN}: Điều chuyển từ ${target.group} → ${dest} (${cleanReason})`,
-                ...(target.changes || []),
-              ],
-            }
-        : undefined;
+      const updatedTarget = buildTransferredSubject(target, dateVN, dest, cleanReason);
 
       triggerCrudLoading('Đang điều chuyển quân nhân...');
       setSubjects((prev) =>
@@ -1111,18 +1056,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const archiveSubject = useCallback(
     (id: string) => {
-      const todayVN = getTodayVN();
       const target = subjects.find((s) => s.id === id);
-      const updatedTarget: SubjectRecord | undefined = target
-        ? {
-            ...target,
-            status: 'Ngừng quản lý',
-            changes: [
-              `${todayVN}: Chuyển trạng thái Ngừng quản lý`,
-              ...(target.changes || []),
-            ],
-          }
-        : undefined;
+      const updatedTarget = buildArchivedSubject(target, getTodayVN());
       triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
         prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
