@@ -60,9 +60,8 @@ export function ClassificationPage() {
 
   const monthShort =
     monthOptions.find((m) => m.value === month)?.short ?? monthOptions[0]?.short ?? '';
-  const periodLabel = periodMode === 'month' ? `Tháng ${monthShort}` : selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc';
-
   const selectedQuarterOption = quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
+  const periodLabel = periodMode === 'month' ? `Tháng ${monthShort}` : selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc';
   const monthRecords = useMemo(() => {
     const monthScores = scores.filter((score) => score.period === month);
     const sortedSaved = monthScores
