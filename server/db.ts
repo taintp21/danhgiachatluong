@@ -1,9 +1,6 @@
 import crypto from 'node:crypto';
 import { db } from './database';
 import { hashPassword, unusablePasswordHash } from './auth';
-export { db } from './database';
-export { verifyPassword, signToken, verifyToken } from './auth';
-export type { TokenClaims } from './auth';
 import {
   INITIAL_AUDIT_LOGS,
   INITIAL_CRITERIA,
@@ -28,6 +25,10 @@ import type {
   ThresholdConfig,
 } from '../src/types/emulation';
 
+export { db } from './database';
+export { verifyPassword, signToken, verifyToken } from './auth';
+export type { TokenClaims } from './auth';
+
 export interface BackendStatePayload {
   subjects: SubjectRecord[];
   scores: ScoreEntry[];
@@ -41,8 +42,6 @@ export interface BackendStatePayload {
   systemLogs: SystemLogEntry[];
 }
 
-import { db } from './database';
-export { db } from './database';
 
 
 
