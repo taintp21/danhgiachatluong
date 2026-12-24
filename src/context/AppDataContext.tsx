@@ -297,6 +297,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const { navigate, goBack } = useAppNavigation({
     role,
     isAuthenticated,
+    isAppBooting,
     initialLocation,
     locationPathname: location.pathname,
     locationHash: location.hash,
