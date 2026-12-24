@@ -59,6 +59,7 @@ import {
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
 import type { AppDataContextValue, ToastAction, ToastState } from './appDataTypes';
 import { loadPersisted, STORAGE_KEY, type PersistedState } from './appDataPersistence';
+import { useThemePreference } from './useThemePreference';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
@@ -87,7 +88,6 @@ import type {
   ThresholdRule,
 } from '../types/emulation';
 
-const THEME_STORAGE_KEY = 'td_theme';
 // Bản Tauri: dữ liệu nghiệp vụ luôn lấy từ máy chủ API (SQLite nằm trên máy chủ).
 // localStorage chỉ giữ phiên đăng nhập, không cache hồ sơ trên máy trạm.
 
@@ -356,30 +356,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setIsCrudLoading(false);
     }, 360);
   }, []);
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
-    try {
-      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
-    } catch {
-      return 'light';
-    }
-  });
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // ignore storage errors
-    }
-  }, [theme]);
-
-  const setTheme = useCallback((next: 'light' | 'dark') => {
-    setThemeState(next);
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+  const { theme, setTheme, toggleTheme } = useThemePreference();
 
   const applyBackendState = useCallback((data: BackendStatePayload) => {
     setSubjects(data.subjects);
