@@ -57,7 +57,7 @@ import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/
 import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { buildCurrentProfileUpdate } from './appDataProfile';
 import { buildUserActiveTogglePlan, buildUserCreationPlan, buildUserUpdatePlan } from './appDataUserAccounts';
-import { getInitials, getNowTimestamp } from './appDataFormatters';
+import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
 import { normalizeUsername } from '../utils/textFormat';
 import { buildThresholdUpdatePlan } from './appDataThresholds';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
