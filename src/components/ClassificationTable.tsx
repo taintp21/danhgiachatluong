@@ -100,7 +100,7 @@ export function ClassificationTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
-              {filtered.length === 0 ? (
+              {filteredCount === 0 ? (
                 <tr>
                   <td
                     colSpan={9}
@@ -183,9 +183,9 @@ export function ClassificationTable({
         <Pagination
           currentPage={safePage}
           totalPages={totalPages}
-          totalItems={filtered.length}
+          totalItems={filteredCount}
           pageSize={pageSize}
-          onPageChange={setPage}
+          onPageChange={onPageChange}
           itemLabel="quân nhân"
         />
       </section>
