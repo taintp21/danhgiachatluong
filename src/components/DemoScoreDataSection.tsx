@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Database, RefreshCw, Trash2 } from 'lucide-react';
-import { apiCreateDemoScoreBatch, apiDeleteDemoScoreBatch, apiGetDemoScoreBatches } from '../utils/apiClient';
+import { apiCreateDemoScoreBatch, apiDeleteAllDemoScoreBatches, apiDeleteDemoScoreBatch, apiGetDemoScoreBatches } from '../utils/apiClient';
 import type { DemoScoreBatch } from '../types/emulation';
 
 function formatDate(value: string): string {
@@ -37,6 +37,22 @@ export function DemoScoreDataSection() {
       window.location.reload();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Không thể tạo dữ liệu mẫu.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+
+  const deleteAllBatches = async () => {
+    if (!window.confirm('Xóa TOÀN BỘ dữ liệu chấm điểm mẫu? Tất cả kết quả và lịch sử thuộc các đợt mẫu sẽ bị xóa. Hồ sơ quân nhân, tài khoản, tiêu chí và dữ liệu thật được giữ nguyên.')) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const deleted = await apiDeleteAllDemoScoreBatches();
+      setMessage(`Đã xóa ${deleted.toLocaleString('vi-VN')} đợt dữ liệu mẫu. Trang sẽ tải lại để đồng bộ kết quả.`);
+      window.location.reload();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Không thể xóa toàn bộ dữ liệu mẫu.');
     } finally {
       setBusy(false);
     }
@@ -85,9 +101,14 @@ export function DemoScoreDataSection() {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-label text-[13.5px] font-semibold text-on-surface">Các đợt đã tạo</h3>
-            <button type="button" onClick={() => void loadBatches()} disabled={loading || busy} className="inline-flex items-center gap-1.5 text-[12px] font-medium text-on-surface-variant hover:text-on-surface disabled:opacity-50">
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Làm mới
-            </button>
+            <div className="flex items-center gap-3">
+              {batches.length > 0 && <button type="button" onClick={() => void deleteAllBatches()} disabled={busy || loading} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-error hover:underline disabled:opacity-50">
+                <Trash2 className="w-3.5 h-3.5" /> Xóa tất cả
+              </button>}
+              <button type="button" onClick={() => void loadBatches()} disabled={loading || busy} className="inline-flex items-center gap-1.5 text-[12px] font-medium text-on-surface-variant hover:text-on-surface disabled:opacity-50">
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Làm mới
+              </button>
+            </div>
           </div>
           {loading ? (
             <p className="text-[12.5px] text-on-surface-variant">Đang tải danh sách đợt dữ liệu…</p>
