@@ -21,7 +21,7 @@ export interface ClassificationRecord {
 interface ClassificationTableProps {
   pageSlice: ClassificationRecord[];
   filteredCount: number;
-  periodMode: 'month' | 'quarter';
+  periodMode: 'month' | 'quarter' | 'year';
   sortField: ClassificationSortField | null;
   sortDirection: 'asc' | 'desc';
   onToggleSort: (field: ClassificationSortField) => void;
@@ -143,24 +143,24 @@ export function ClassificationTable({
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-medium ${
-                            periodMode === 'quarter' || r.status === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant'
+                            periodMode !== 'month' || r.status === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant'
                           }`}
                         >
-                          {periodMode === 'quarter' ? (
+                          {periodMode !== 'month' ? (
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           ) : isSaved ? (
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           ) : (
                             <Clock className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{periodMode === 'quarter' ? 'Đã tổng hợp' : r.status}</span>
+                          <span>{periodMode !== 'month' ? 'Đã tổng hợp' : r.status}</span>
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-[13px] text-outline tabular-nums">
                         {r.period}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        {periodMode === 'quarter' ? (
+                        {periodMode !== 'month' ? (
                           <span className="text-on-surface-variant">—</span>
                         ) : (
                           <button
