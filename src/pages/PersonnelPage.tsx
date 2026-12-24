@@ -500,27 +500,29 @@ export function PersonnelPage() {
           const lookupParts = singleRoot && normalizedParts[0] !== normalizedRoot
             ? [normalizedRoot, ...normalizedParts]
             : normalizedParts;
-          const hierarchyByName = new Map<string, { name: string; parentName: string | null }[]>();
+          const hierarchyByName = new Map<string, { name: string; parentName: string | null }>();
           hierarchySource.forEach((unit) => {
-            const key = normalizeOrgUnitLookupName(unit.name);
-            const entries = hierarchyByName.get(key) ?? [];
-            entries.push(unit);
-            hierarchyByName.set(key, entries);
+            hierarchyByName.set(normalizeOrgUnitLookupName(unit.name), unit);
           });
-          const getUnitPath = (unit: { name: string; parentName: string | null }): string[] => {
-            const path: string[] = [];
-            const seen = new Set<string>();
-            let current: { name: string; parentName: string | null } | undefined = unit;
-            while (current) {
-              const key = normalizeOrgUnitLookupName(current.name);
-              if (seen.has(key)) break;
-              seen.add(key);
-              path.unshift(current.name);
-              if (!current.parentName) break;
-              const parentEntries = hierarchyByName.get(normalizeOrgUnitLookupName(current.parentName)) ?? [];
-              current = parentEntries.find((entry) => entry.name === current?.parentName) ?? parentEntries[0];
-            }
-            return path;
+          const getUnitPath = (
+            unit: { name: string; parentName: string | null },
+            seen = new Set<string>(),
+          ): string[] => {
+            const unitKey = normalizeOrgUnitLookupName(unit.name);
+            if (seen.has(unitKey)) return [unit.name.split(/\\s*\\/\\s*/).filter(Boolean).at(-1) || unit.name];
+            seen.add(unitKey);
+
+            // Dữ liệu hiện tại lưu tên đơn vị con dưới dạng đường dẫn đầy đủ
+            // (ví dụ "Trung đoàn 1 / Tiểu đoàn 2"). Vẫn hỗ trợ dữ liệu cũ
+            // chỉ lưu tên riêng và liên kết cha qua parentName.
+            const storedParts = unit.name.split(/\\s*\\/\\s*/).map((part) => part.trim()).filter(Boolean);
+            if (storedParts.length > 1) return storedParts;
+
+            if (!unit.parentName) return [unit.name];
+            const parent = hierarchyByName.get(normalizeOrgUnitLookupName(unit.parentName));
+            return parent
+              ? [...getUnitPath(parent, seen), unit.name]
+              : [unit.name];
           };
           const leafKey = lookupParts[lookupParts.length - 1] ?? '';
           const leafCandidates = hierarchySource.filter((unit) => normalizeOrgUnitLookupName(unit.name) === leafKey);
