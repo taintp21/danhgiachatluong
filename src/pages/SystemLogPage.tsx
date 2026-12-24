@@ -11,7 +11,6 @@ const CATEGORIES: SystemLogCategory[] = [
   'Tiêu chí',
   'Tài khoản',
   'Ngưỡng & Công thức',
-  'Hồ sơ cá nhân',
   'Hệ thống',
 ];
 
@@ -27,8 +26,6 @@ function getCategoryTextClass(cat: SystemLogCategory): string {
       return 'text-warning';
     case 'Ngưỡng & Công thức':
       return 'text-success';
-    case 'Hồ sơ cá nhân':
-      return 'text-on-surface';
     case 'Hệ thống':
     default:
       return 'text-on-surface-variant';
