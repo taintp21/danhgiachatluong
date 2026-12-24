@@ -291,10 +291,10 @@ function parseLocationToRoute(
     const id = decodeURIComponent(cleanPath.slice('/quan-ly-tai-khoan/chinh-sua/'.length));
     return { route: 'user-form', subjectId: id, navSection: 'default' };
   }
-  if (cleanPath === '/quan-ly-tai-khoan' || cleanPath === '/tai-khoan') {
+  if (cleanPath === '/quan-ly-tai-khoan') {
     return { route: 'users', subjectId: '', navSection: 'default' };
   }
-  if (cleanPath === '/ho-so-ca-nhan' || cleanPath === '/ho-so') {
+  if (cleanPath === '/tai-khoan' || cleanPath === '/ho-so-ca-nhan' || cleanPath === '/ho-so') {
     return { route: 'profile', subjectId: '', navSection: 'default' };
   }
   if (cleanPath === '/cai-dat') {
