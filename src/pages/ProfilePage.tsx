@@ -96,10 +96,10 @@ export function ProfilePage() {
       avatarUrl,
     });
     if (!res.ok) {
-      showToast(res.error || 'Không thể cập nhật hồ sơ cá nhân.', 'error');
+      showToast(res.error || 'Không thể cập nhật tài khoản.', 'error');
       return;
     }
-    showToast('Đã cập nhật hồ sơ cá nhân thành công.');
+    showToast('Đã cập nhật tài khoản thành công.');
   };
 
   const previewInitials = getInitials(name || currentUserName);

@@ -128,7 +128,7 @@ const ROUTE_LABELS: Record<RouteId, string> = {
   'criterion-form': 'Thông tin tiêu chí',
   users: 'Quản lý tài khoản',
   'user-form': 'Thông tin tài khoản',
-  profile: 'Hồ sơ cá nhân',
+  profile: 'Tài khoản',
   settings: 'Cài đặt',
   'system-log': 'Nhật ký hệ thống',
 };
@@ -150,7 +150,7 @@ const ROUTE_PATHS: Record<RouteId, string> = {
   'criterion-form': '/quan-ly-tieu-chi',
   users: '/quan-ly-tai-khoan',
   'user-form': '/quan-ly-tai-khoan',
-  profile: '/ho-so-ca-nhan',
+  profile: '/tai-khoan',
   settings: '/cai-dat',
   'system-log': '/nhat-ky-he-thong',
 };
@@ -2308,8 +2308,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         updates.avatarUrl !== undefined &&
         (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
       const sysLog = appendSystemLog({
-        category: 'Hồ sơ cá nhân',
-        action: 'Cập nhật hồ sơ cá nhân',
+        category: 'Tài khoản',
+        action: 'Cập nhật tài khoản',
         target: `${cleanName} (${lockedUsername})`,
         detail: `Đơn vị: ${lockedScope}${avatarChanged ? (updates.avatarUrl ? ' · Đã cập nhật ảnh đại diện' : ' · Đã xóa ảnh đại diện') : ''}`,
       });

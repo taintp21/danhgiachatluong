@@ -230,7 +230,6 @@ export function Layout({
   };
 
   const handleNavClick = (id: RouteId | 'settings') => {
-    setMobileNavOpen(false);
     navigate(id, { clearHistory: true });
   };
 

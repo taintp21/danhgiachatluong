@@ -168,7 +168,6 @@ export type SystemLogCategory =
   | 'Tài khoản'
   | 'Ngưỡng điểm'
   | 'Ngưỡng & Công thức'
-  | 'Hồ sơ cá nhân'
   | 'Hệ thống';
 
 export interface SystemLogEntry {
