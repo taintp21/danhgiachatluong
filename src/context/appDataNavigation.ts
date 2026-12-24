@@ -31,7 +31,7 @@ const ROUTE_LABELS: Record<RouteId, string> = {
   'criterion-form': 'Thông tin tiêu chí',
   users: 'Quản lý tài khoản',
   'user-form': 'Thông tin tài khoản',
-  profile: 'Tài khoản',
+  profile: 'Thông tin tài khoản',
   settings: 'Cài đặt',
   'system-log': 'Nhật ký hệ thống',
 };
