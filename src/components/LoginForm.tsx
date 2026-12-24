@@ -47,6 +47,8 @@ export function LoginForm({
 }: LoginFormProps) {
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const getOrgUnitLabel = (orgUnit: string) =>
+    orgUnit === systemAdminScope ? 'Chỉ huy Trung đoàn' : orgUnit;
 
   return (
     <>
@@ -79,7 +81,7 @@ export function LoginForm({
                   className="w-full min-h-[42px] flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low/50 px-3.5 py-2.5 text-left text-[14px] text-on-surface hover:border-primary/70 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
                 >
                   <span className={selectedUnits.length ? 'truncate' : 'text-on-surface-variant'}>
-                    {selectedUnits.length ? selectedUnits.join(', ') : 'Chọn đơn vị...'}
+                    {selectedUnits.length ? selectedUnits.map(getOrgUnitLabel).join(', ') : 'Chọn đơn vị...'}
                   </span>
                   <span className="flex items-center gap-2 shrink-0">
                     {selectedUnits.length > 0 && <span className="text-[11px] font-semibold text-primary">{selectedUnits.length} đã chọn</span>}
@@ -110,7 +112,7 @@ export function LoginForm({
                           })}
                           className="h-4 w-4 accent-primary disabled:opacity-40 disabled:cursor-not-allowed"
                         />
-                        <span>{orgUnit}</span>
+                        <span>{getOrgUnitLabel(orgUnit)}</span>
                       </label>
                     ))}
                     <div className="pt-1 mt-1 border-t border-outline-variant/60 flex justify-end">
