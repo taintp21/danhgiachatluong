@@ -63,6 +63,7 @@ import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } f
 import { buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { buildCurrentProfileUpdate } from './appDataProfile';
 import { buildUserCreationPlan } from './appDataUserAccounts';
+import { buildUserUpdatePlan } from './appDataUserAccounts';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
   buildRuleFromTiers,
@@ -1279,114 +1280,22 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: 'Không tìm thấy tài khoản cần cập nhật.' };
       }
 
-      const targetIsMainAdmin = Boolean(
-        target.id === 'usr-admin' ||
-          target.username.trim().toLowerCase() === 'admin' ||
-          target.scope === MAIN_ADMIN_SCOPE,
-      );
-      const isSelfAccount = Boolean(
-        (currentUser && target.id === currentUser.id) ||
-          target.username.trim().toLowerCase() === loggedInUsername.trim().toLowerCase(),
-      );
-      if (targetIsMainAdmin && !isSelfAccount) {
-        return {
-          ok: false,
-          error: 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa.',
-        };
-      }
-
-      const targetIsSuperAdmin = Boolean(target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id);
-      if (targetIsSuperAdmin && !isSuperAdmin) {
-        return {
-          ok: false,
-          error: 'Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.',
-        };
-      }
-
-      const usernameError = validateUsername(
-        updates.username !== undefined ? updates.username : target.username,
-      );
-      const cleanUsername =
-        updates.username !== undefined ? normalizeUsername(updates.username) : target.username;
-      if (usernameError) return { ok: false, error: usernameError };
-      if (
-        users.some(
-          (u) => u.id !== id && u.username.toLowerCase() === cleanUsername.toLowerCase(),
-        )
-      ) {
-        return { ok: false, error: `Tên đăng nhập ${cleanUsername} đã tồn tại.` };
-      }
-
-      if (updates.password !== undefined && updates.password.length < 6) {
-        return { ok: false, error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' };
-      }
-
-      const rawUpdateName = updates.name?.trim();
-      const cleanName =
-        updates.name !== undefined
-          ? targetIsSuperAdmin && rawUpdateName?.toLowerCase() === 'quản trị'
-            ? 'Quản trị'
-            : capitalizePersonName(updates.name)
-          : target.name;
-      const nameError = validateFullName(cleanName);
-      if (nameError) return { ok: false, error: nameError };
-      const nextRole: SystemUser['role'] = targetIsSuperAdmin
-        ? 'Quản lý hệ thống'
-        : (updates.role ?? target.role);
-      const nextRoleKey: RoleType =
-        nextRole === 'Quản lý hệ thống' ? 'reviewer' : 'officer';
-      const rawScope = updates.scope !== undefined ? updates.scope : target.scope;
-      const parsedScopes = parseUserScopes(rawScope)
-        .map(
-          (part) =>
-            orgUnits.find((unit) => unit === part) ??
-            orgUnits.find((unit) => unit.toLowerCase() === part.toLowerCase()),
-        )
-        .filter((u): u is string => Boolean(u));
-      const existingScopes = parseUserScopes(target.scope).filter((u) => orgUnits.includes(u));
-      const isTargetMainAdmin =
-        target.id === 'usr-admin' || target.username.trim().toLowerCase() === 'admin';
-      const cleanScope = isTargetMainAdmin
-        ? MAIN_ADMIN_SCOPE
-        : targetIsSuperAdmin || nextRoleKey === 'reviewer'
-          ? SYSTEM_ADMIN_SCOPE
-          : parsedScopes.length > 0
-            ? formatUserScopes(parsedScopes)
-            : existingScopes.length > 0
-              ? formatUserScopes(existingScopes)
-              : (orgUnits[0] ?? MAIN_ADMIN_SCOPE);
-
-      if (targetIsSuperAdmin && updates.active === false) {
-        return { ok: false, error: 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.' };
-      }
-
-      if (
-        updates.active === false &&
-        ((currentUser && id === currentUser.id) || target.username === loggedInUsername)
-      ) {
-        return { ok: false, error: 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập.' };
-      }
-
-      const updatedUserRecord: SystemUser = {
-        ...target,
-        ...updates,
-        username: cleanUsername,
-        name: cleanName,
-        scope: cleanScope || target.scope,
-        role: nextRole,
-        roleKey: nextRoleKey,
-        active: targetIsSuperAdmin ? true : (updates.active ?? target.active),
-        isSuperAdmin: targetIsSuperAdmin ? true : target.isSuperAdmin,
-        password: updates.password !== undefined ? updates.password : target.password,
-      };
+      const plan = buildUserUpdatePlan({
+        id,
+        target,
+        updates,
+        users,
+        orgUnits,
+        currentUser,
+        loggedInUsername,
+        isSuperAdmin,
+      });
+      if (!plan.ok) return { ok: false, error: plan.error };
+      const { updatedUserRecord, cleanUsername, cleanName, cleanScope, nextRole, nextRoleKey, isEditingSelf } = plan;
 
       triggerCrudLoading('Đang cập nhật tài khoản...');
       setUsers((prev) => prev.map((u) => (u.id === id ? updatedUserRecord : u)));
 
-      const isEditingSelf = Boolean(
-        (currentUser && id === currentUser.id) ||
-          target.username.toLowerCase() === loggedInUsername.toLowerCase(),
-      );
       if (isEditingSelf) {
         if (cleanUsername !== loggedInUsername) {
           setLoggedInUsername(cleanUsername);
