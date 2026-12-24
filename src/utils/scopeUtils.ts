@@ -50,7 +50,7 @@ export function userHasScope(userScope: string | undefined | null, targetUnit: s
 
 
 export function hasSystemWideScope(scope: string | undefined | null): boolean {
-  const allowed = new Set(['toàn hệ thống', 'toàn đơn vị']);
+  const allowed = new Set(['toàn hệ thống', 'chỉ huy trung đoàn']);
   return parseUserScopes(scope).some((item) => allowed.has(item.toLowerCase()));
 }
 

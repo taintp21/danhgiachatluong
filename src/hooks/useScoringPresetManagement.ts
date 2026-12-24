@@ -96,7 +96,7 @@ export function useScoringPresetManagement({
 
   const handleSaveNewEventCriterion = useCallback((mode: EventMode) => {
     if (!canManageCriteria) {
-      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền thêm mục mới.', 'error');
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền thêm mục mới.', 'error');
       return;
     }
     const cleanName = newCritName.trim();

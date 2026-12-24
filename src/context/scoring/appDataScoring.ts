@@ -107,7 +107,7 @@ export type ScoreSaveValidation = { ok: true } | { ok: false; error: string };
 
 export function validateScoreSave(existing: ScoreEntry | undefined, isAccountAdmin: boolean, reason: string): ScoreSaveValidation {
   if (existing && !isAccountAdmin) {
-    return { ok: false, error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.' };
+    return { ok: false, error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.' };
   }
   if (existing && !reason.trim()) {
     return { ok: false, error: 'Vui lòng nhập lý do khi chỉnh sửa kết quả đã lưu.' };

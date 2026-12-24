@@ -274,7 +274,7 @@ export function createApiRouter(): Router {
       if (!canReviseSavedScore) {
         res.status(403).json({
           ok: false,
-          error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.',
+          error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.',
           code: 'SCORE_REVISION_FORBIDDEN',
         });
         return;

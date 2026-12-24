@@ -22,7 +22,7 @@ export const AVAILABLE_MONTHS = [
 // Không nạp sẵn đơn vị mẫu. Quản trị viên tạo danh sách đơn vị thực tế trong Cài đặt.
 export const ORG_UNITS: readonly string[] = [];
 
-export const SYSTEM_ADMIN_SCOPE = 'Toàn đơn vị';
+export const SYSTEM_ADMIN_SCOPE = 'Chỉ huy Trung đoàn';
 export const MAIN_ADMIN_SCOPE = 'Toàn hệ thống';
 
 export const PERSONNEL_GROUP_CODES = [
