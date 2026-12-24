@@ -17,7 +17,7 @@ import type {
 } from '../types/emulation';
 
 export const STORAGE_KEY = 'td_app_state_v3';
-const LEGACY_STORAGE_KEYS = ['td_app_state_v2', 'td_app_state_v1'] as const;
+export const LEGACY_STORAGE_KEYS = ['td_app_state_v2', 'td_app_state_v1'] as const;
 
 export interface PersistedState {
   isAuthenticated?: boolean;
