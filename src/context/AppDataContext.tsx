@@ -150,7 +150,7 @@ const ROUTE_PATHS: Record<RouteId, string> = {
   'criterion-form': '/quan-ly-tieu-chi',
   users: '/quan-ly-tai-khoan',
   'user-form': '/quan-ly-tai-khoan',
-  profile: '/tai-khoan',
+  profile: '/thong-tin-tai-khoan',
   settings: '/cai-dat',
   'system-log': '/nhat-ky-he-thong',
 };
@@ -294,7 +294,7 @@ function parseLocationToRoute(
   if (cleanPath === '/quan-ly-tai-khoan') {
     return { route: 'users', subjectId: '', navSection: 'default' };
   }
-  if (cleanPath === '/tai-khoan' || cleanPath === '/ho-so-ca-nhan' || cleanPath === '/ho-so') {
+  if (cleanPath === '/thong-tin-tai-khoan') {
     return { route: 'profile', subjectId: '', navSection: 'default' };
   }
   if (cleanPath === '/cai-dat') {
