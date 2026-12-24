@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type ExcelJS from 'exceljs';
-import { userHasScope } from '../utils/scopeUtils';
+
 import {
   ArrowRightLeft,
   ArrowUpDown,
@@ -36,6 +36,7 @@ import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
+import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
 
 function SortDirectionIcon({ direction }: { direction: 'asc' | 'desc' }) {
   return (
@@ -162,76 +163,19 @@ export function PersonnelPage() {
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  const scopedSubjects = useMemo(() => {
-    if (isAdmin) return subjects;
-    return subjects.filter((subject) => userHasScope(currentUser?.scope, subject.group ?? ''));
-  }, [subjects, currentUser?.scope, isAdmin]);
-
-  const kpis = useMemo(() => {
-    const indivSubjects = scopedSubjects;
-    const isSubjectActive = (s: SubjectRecord) =>
-      s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
-    const sqList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'SQ');
-    const qncnList = indivSubjects.filter((s) => getMainSubjectCode(s) === 'QNCN');
-
-    return {
-      totalCount: scopedSubjects.length,
-      totalActive: scopedSubjects.filter(isSubjectActive).length,
-      sqCount: sqList.length,
-      sqActive: sqList.filter(isSubjectActive).length,
-      qncnCount: qncnList.length,
-      qncnActive: qncnList.filter(isSubjectActive).length,
-    };
-  }, [scopedSubjects]);
-
-  const filtered = useMemo(() => {
-    const q = deferredSearch.toLowerCase().trim();
-    const hierarchy = new Map<string, string | null>();
-    unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
-    orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
-    const children = new Map<string | null, string[]>();
-    hierarchy.forEach((parent, name) => {
-      const siblings = children.get(parent) ?? [];
-      siblings.push(name);
-      children.set(parent, siblings);
-    });
-    const unitOrder = new Map<string, number>();
-    let nextOrder = 0;
-    const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
-      if (unitOrder.has(name)) return;
-      unitOrder.set(name, nextOrder++);
-      visit(name);
-    });
-    visit(null);
-    return scopedSubjects
-      .filter((subject) => {
-        const mainCode = getMainSubjectCode(subject);
-        const displayCode = getDisplayMilitaryCode(subject);
-        const matchQ =
-          !q ||
-          displayCode.toLowerCase().includes(q) ||
-          mainCode.toLowerCase().includes(q) ||
-          subject.name.toLowerCase().includes(q) ||
-          (subject.position || '').toLowerCase().includes(q);
-        const matchC = codeFilter === 'all' || mainCode === codeFilter;
-        const matchG = groupFilter === 'all' || subject.group === groupFilter;
-        const matchS = statusFilter === 'all' || subject.status === statusFilter;
-        return matchQ && matchC && matchG && matchS;
-      })
-      .sort((a, b) => {
-        const value = (subject: SubjectRecord) => sortField === 'id'
-          ? getMainSubjectCode(subject)
-          : subject.name;
-        if (sortMode === 'unit') {
-          const unitCompare = (unitOrder.get(a.group) ?? Number.MAX_SAFE_INTEGER) - (unitOrder.get(b.group) ?? Number.MAX_SAFE_INTEGER);
-          if (unitCompare !== 0) return unitCompare;
-          return value(a).localeCompare(value(b), 'vi');
-        }
-        const comparison = value(a).localeCompare(value(b), 'vi');
-        if (comparison !== 0) return sortMode === 'asc' ? comparison : -comparison;
-        return a.name.localeCompare(b.name, 'vi');
-      });
-  }, [scopedSubjects, deferredSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode, unitHierarchy, orgUnits]);
+  const { scopedSubjects, kpis, filtered } = usePersonnelFilters({
+    subjects,
+    isAdmin,
+    scope: currentUser?.scope,
+    deferredSearch,
+    codeFilter,
+    groupFilter,
+    statusFilter,
+    sortField,
+    sortMode,
+    unitHierarchy,
+    orgUnits,
+  });
 
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
