@@ -50,6 +50,7 @@ import {
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
+import { buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
 import { createInitialAppDataState } from './appDataInitialState';
@@ -1201,13 +1202,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const addCriterion = useCallback(
     (item: Omit<CriterionItem, 'id'>) => {
       if (!canManageCriteria) return;
-      const formattedItem: Omit<CriterionItem, 'id'> = {
-        ...item,
-        name: capitalizeSentence(item.name),
-        desc: capitalizeSentence(item.desc),
-        levels: capitalizeSentence(item.levels),
-        rangeLabel: item.rangeLabel ? capitalizeSentence(item.rangeLabel) : undefined,
-      };
+      const formattedItem = formatCriterionInput(item);
       const createdCriterion: CriterionItem = { ...formattedItem, id: `crit-${Date.now()}` };
       triggerCrudLoading('Đang thêm tiêu chí...');
       setCriteria((prev) => [...prev, createdCriterion]);
@@ -1227,45 +1222,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateCriterion = useCallback(
     (id: string, updates: Partial<Omit<CriterionItem, 'id'>>) => {
       if (!canManageCriteria) return;
-      const target = criteria.find((c) => c.id === id);
-      const formattedUpdates: Partial<Omit<CriterionItem, 'id'>> = {
-        ...updates,
-        ...(updates.name !== undefined ? { name: capitalizeSentence(updates.name) } : {}),
-        ...(updates.desc !== undefined ? { desc: capitalizeSentence(updates.desc) } : {}),
-        ...(updates.levels !== undefined
-          ? { levels: capitalizeSentence(updates.levels) }
-          : {}),
-        ...(updates.rangeLabel !== undefined
-          ? {
-              rangeLabel: updates.rangeLabel
-                ? capitalizeSentence(updates.rangeLabel)
-                : undefined,
-            }
-          : {}),
-      };
+      const formattedUpdates = formatCriterionUpdates(updates);
+      const updatePlan = buildCriterionUpdatePlan(criteria, id, formattedUpdates);
       triggerCrudLoading('Đang cập nhật tiêu chí...');
-      const updatedMain = target ? { ...target, ...formattedUpdates } : undefined;
-      const oldCode = target?.code;
-      const nextCode = formattedUpdates.code;
-      const isMainCodeChanged =
-        target?.cat === 'Tiêu chí chính' && oldCode && nextCode && oldCode !== nextCode;
-      const affectedChildren: CriterionItem[] = isMainCodeChanged
-        ? criteria
-            .filter((c) => c.cat === 'Tiêu chí phụ' && c.parentCode === oldCode)
-            .map((c) => ({ ...c, parentCode: nextCode }))
-        : [];
-
-      setCriteria((prev) =>
-        prev.map((c) => {
-          if (c.id === id) {
-            return { ...c, ...formattedUpdates };
-          }
-          if (isMainCodeChanged && c.cat === 'Tiêu chí phụ' && c.parentCode === oldCode) {
-            return { ...c, parentCode: nextCode };
-          }
-          return c;
-        }),
-      );
+      const { target, updatedMain, affectedChildren } = updatePlan;
+      setCriteria(updatePlan.nextCriteria);
       if (target && updatedMain) {
         const sysLog = appendSystemLog({
           category: 'Tiêu chí',
