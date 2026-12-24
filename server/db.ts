@@ -456,7 +456,6 @@ export async function initDatabase(): Promise<void> {
     WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%';
   `);
   db.prepare("UPDATE subjects SET type = 'Quân nhân' WHERE type = 'Cá nhân'").run();
-  db.prepare("UPDATE system_logs SET category = 'Tài khoản' WHERE category = 'Hồ sơ cá nhân'").run();
   const savedThresholds = db.prepare("SELECT value_json FROM app_settings WHERE key = 'thresholds'").get() as { value_json: string } | undefined;
   if (savedThresholds) {
     try {
