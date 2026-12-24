@@ -1,4 +1,3 @@
-import { invoke } from '@tauri-apps/api/core';
 import React, {
   createContext,
   useCallback,
@@ -13,25 +12,18 @@ import {
   AVAILABLE_MONTHS,
   CURRENT_MONTH_VALUE,
   INITIAL_CRITERIA,
-  INITIAL_THRESHOLDS,
   SUPER_ADMIN_USER,
 } from '../data/initialData';
 import {
-  ApiError,
   apiAppendSystemLog,
   apiMarkNotificationsRead,
-  fetchBootstrapState,
-  fetchPublicOrgUnits,
   getAuthToken,
-  getRememberLogin,
-  IS_TAURI,
-  setAuthToken,
   type BackendStatePayload,
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { sanitizePersisted } from '../utils/sanitizeState';
-import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
+import { loadPersisted } from './appDataPersistence';
 import { createInitialAppDataState } from './appDataInitialState';
 import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
@@ -47,6 +39,7 @@ import { useScoringOperations } from './useScoringOperations';
 import { useOrgUnitOperations } from './useOrgUnitOperations';
 import { useAppNavigation } from './useAppNavigation';
 import { useAppAuthentication } from './useAppAuthentication';
+import { useAppDataLifecycle } from './useAppDataLifecycle';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -158,123 +151,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     setSystemLogs(data.systemLogs);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    const minSplashDelay = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 480);
-    });
-    // Chỉ tự khôi phục phiên trên Tauri khi người dùng đã bật "Ghi nhớ đăng nhập".
-    const token = getAuthToken();
-    if (!token) {
-      Promise.allSettled([fetchPublicOrgUnits(), minSplashDelay]).then(([unitsResult]) => {
-        if (cancelled) return;
-        if (unitsResult.status === 'fulfilled' && unitsResult.value.length > 0) {
-          setOrgUnits(unitsResult.value);
-        }
-        if (IS_TAURI) {
-          void invoke('report_startup_progress', {
-            progress: 96,
-            message: 'Đã tải cấu hình. Đang hoàn tất và chuẩn bị màn hình đăng nhập...',
-          }).catch(() => undefined);
-        }
-        setIsAppBooting(false);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    Promise.allSettled([fetchBootstrapState(), minSplashDelay]).then(([bootResult]) => {
-      if (cancelled) return;
-      if (bootResult.status === 'fulfilled') {
-        applyBackendState(bootResult.value);
-        backendHydratedRef.current = true;
-      } else if (bootResult.reason instanceof ApiError && bootResult.reason.status === 401) {
-        if (currentUser?.scope) {
-      const firstScope = currentUser.scope.split(',')[0].trim();
-      if (firstScope) {
-        try {
-          localStorage.setItem('td_last_login_unit', firstScope);
-        } catch {
-          // ignore
-        }
-      }
-    }
-    setAuthToken(null);
-        setIsAuthenticated(false);
-
-        routerNavigate(buildUrlForRoute('login'), { replace: true });
-      }
-      if (IS_TAURI) {
-        void invoke('report_startup_progress', {
-          progress: 96,
-          message: 'Đã kiểm tra phiên và dữ liệu. Đang hoàn tất...',
-        }).catch(() => undefined);
-      }
-      setIsAppBooting(false);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [applyBackendState, routerNavigate]);
-
-  useEffect(() => {
-    try {
-      if (IS_TAURI) {
-        const session: PersistedState = { isAuthenticated, role, loggedInUsername };
-        const serialized = JSON.stringify(session);
-        if (getRememberLogin()) {
-          localStorage.setItem(STORAGE_KEY, serialized);
-          sessionStorage.removeItem(STORAGE_KEY);
-        } else {
-          sessionStorage.setItem(STORAGE_KEY, serialized);
-          localStorage.removeItem(STORAGE_KEY);
-        }
-        // Dọn các bản lưu cũ (có thể chứa dữ liệu hỏng hoặc mật khẩu dạng chữ rõ).
-        for (const legacyKey of LEGACY_STORAGE_KEYS) localStorage.removeItem(legacyKey);
-        return;
-      }
-      const payload: PersistedState = {
-        isAuthenticated,
-        role,
-        loggedInUsername,
-        subjects,
-        scores,
-        auditLogs,
-        criteria,
-        users,
-        orgUnits,
-        thresholds,
-        thresholdAudits,
-        notifications,
-        systemLogs,
-        usersSampleSeeded: true,
-        defaultEventsCleared: true,
-        thresholdSamplesCleared: true,
-        fiveTierThresholdApplied: true,
-        khtGrayApplied: true,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // ignore storage errors
-    }
-  }, [
-    isAuthenticated,
-    role,
-    loggedInUsername,
-    subjects,
-    scores,
-    auditLogs,
-    criteria,
-    users,
-    orgUnits,
-    thresholds,
-    thresholdAudits,
-    notifications,
-    systemLogs,
-  ]);
-
   const { toast, showToast, pauseToast, resumeToast, dismissToast } = useAppToast();
 
   const handleVersionConflict = useCallback((event: Event) => {
@@ -293,6 +169,29 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (currentUser) return currentUser.name;
     return 'Người chấm';
   }, [currentUser, role]);
+
+  useAppDataLifecycle({
+    isAuthenticated,
+    role,
+    loggedInUsername,
+    subjects,
+    scores,
+    auditLogs,
+    criteria,
+    users,
+    orgUnits,
+    thresholds,
+    thresholdAudits,
+    notifications,
+    systemLogs,
+    currentUser,
+    setOrgUnits,
+    setIsAuthenticated,
+    setIsAppBooting,
+    backendHydratedRef,
+    applyBackendState,
+    routerNavigate,
+  });
 
   const isSuperAdmin = Boolean(
     currentUser?.isSuperAdmin || currentUser?.id === SUPER_ADMIN_USER.id,
