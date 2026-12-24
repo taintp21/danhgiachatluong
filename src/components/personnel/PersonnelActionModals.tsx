@@ -69,7 +69,7 @@ export function PersonnelActionModals({
             </button>
             <button
               type="button"
-              onClick={handleConfirmTransfer}
+              onClick={onConfirmTransfer}
               className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
             >
               Xác nhận chuyển công tác
@@ -160,7 +160,7 @@ export function PersonnelActionModals({
             </button>
             <button
               type="button"
-              onClick={handleConfirmArchive}
+              onClick={onConfirmArchive}
               className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
             >
               Xác nhận ngừng quản lý
