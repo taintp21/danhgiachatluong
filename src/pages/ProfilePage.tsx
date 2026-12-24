@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Save, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import { Layout } from '../components/Layout';
+import { UnsavedChangesPrompt, useUnsavedChangesPrompt } from '../components/UnsavedChangesPrompt';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { formatUserScopes, parseUserScopes } from '../utils/scopeUtils';
@@ -83,6 +84,7 @@ export function ProfilePage() {
   const initialAvatarUrl = currentUser?.avatarUrl ?? '';
 
   const hasChanges = name !== initialName || avatarUrl !== initialAvatarUrl;
+  const unsavedPrompt = useUnsavedChangesPrompt(hasChanges);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -318,6 +320,7 @@ export function ProfilePage() {
           </form>
         </section>
       </div>
+      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
     </Layout>
   );
 }

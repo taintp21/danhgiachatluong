@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
+import { UnsavedChangesPrompt, useUnsavedChangesPrompt } from '../components/UnsavedChangesPrompt';
 import { useAppData } from '../context/AppDataContext';
 import type { CriterionCategory } from '../types/emulation';
 import { hasSystemWideScope } from '../utils/scopeUtils';
@@ -31,6 +32,8 @@ export function CriterionFormPage() {
   const [critCat, setCritCat] = useState<CriterionCategory>('Tiêu chí phụ');
   const critMaxRef = useRef<HTMLInputElement>(null);
   const critRangeMinRef = useRef<HTMLInputElement>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const unsavedPrompt = useUnsavedChangesPrompt(hasUnsavedChanges);
 
   useEffect(() => {
     if (editingCriterion) {
@@ -104,6 +107,8 @@ export function CriterionFormPage() {
         rangeLabel: cleanRangeLabel,
       });
       showToast('Đã cập nhật tiêu chí thành công.');
+      unsavedPrompt.markClean();
+      setHasUnsavedChanges(false);
       navigate('criteria');
       return;
     }
@@ -121,6 +126,8 @@ export function CriterionFormPage() {
       active: true,
     });
     showToast('Đã thêm tiêu chí mới thành công.');
+    unsavedPrompt.markClean();
+    setHasUnsavedChanges(false);
     navigate('criteria');
   };
 
@@ -147,7 +154,7 @@ export function CriterionFormPage() {
       maxWidthClass="max-w-4xl"
     >
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handleSubmit} onChangeCapture={() => setHasUnsavedChanges(true)} className="flex flex-col gap-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label
@@ -305,6 +312,7 @@ export function CriterionFormPage() {
           </div>
         </form>
       </section>
+      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
     </Layout>
   );
 }

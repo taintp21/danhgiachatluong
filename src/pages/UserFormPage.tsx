@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, CornerDownRight, Eye, EyeOff, Lock, Minus, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
+import { UnsavedChangesPrompt, useUnsavedChangesPrompt } from '../components/UnsavedChangesPrompt';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
@@ -54,6 +55,8 @@ export function UserFormPage() {
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; fullname?: string; scope?: string; password?: string; confirmPassword?: string }>({});
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const unsavedPrompt = useUnsavedChangesPrompt(hasUnsavedChanges);
 
   useEffect(() => {
     if (editingUser) {
@@ -102,6 +105,7 @@ export function UserFormPage() {
     );
 
   const toggleScope = (unit: string) => {
+    setHasUnsavedChanges(true);
     const branch = getScopeBranch(unit);
     const branchSet = new Set(branch);
     const allSelected = branch.every((item) => selectedScopes.includes(item));
@@ -174,6 +178,8 @@ export function UserFormPage() {
         return;
       }
       showToast(`Đã cập nhật tài khoản ${normalizeUsername(username)}.`);
+      unsavedPrompt.markClean();
+      setHasUnsavedChanges(false);
       navigate('users');
       return;
     }
@@ -205,6 +211,8 @@ export function UserFormPage() {
       return;
     }
     showToast(`Đã tạo tài khoản ${normalizeUsername(username)}.`);
+    unsavedPrompt.markClean();
+    setHasUnsavedChanges(false);
     navigate('users');
   };
 
@@ -250,7 +258,7 @@ export function UserFormPage() {
       maxWidthClass="max-w-4xl"
     >
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handleSubmit} onChangeCapture={() => setHasUnsavedChanges(true)} className="flex flex-col gap-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label
@@ -306,13 +314,14 @@ export function UserFormPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      setHasUnsavedChanges(true);
                       setSelectedScopes(
                         orgUnits.length > 0 && selectedScopes.length === orgUnits.length
                           ? []
                           : [...orgUnits],
-                      )
-                    }
+                      );
+                    }}
                     className="inline-flex w-[148px] shrink-0 items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-label text-[12px] font-medium hover:bg-primary/15 transition-colors whitespace-nowrap"
                   >
                     <input
@@ -448,6 +457,7 @@ export function UserFormPage() {
           </div>
         </form>
       </section>
+      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
     </Layout>
   );
 }
