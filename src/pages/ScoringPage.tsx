@@ -3,11 +3,9 @@ import {
   ChevronDown,
   ChevronRight,
   MinusCircle,
-  Pencil,
   Plus,
   PlusCircle,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
@@ -30,7 +28,6 @@ import { matchesSimpleQuery } from '../utils/searchText';
 import { createScoringSnapshot, hasScoringChanges } from '../utils/scoringSnapshot';
 import type {
   CriteriaScoreBreakdown,
-  CriterionItem,
   ScoreEvent,
 } from '../types/emulation';
 
