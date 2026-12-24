@@ -10,13 +10,15 @@ const CATEGORIES: SystemLogCategory[] = [
   'Quân nhân',
   'Tiêu chí',
   'Tài khoản',
-  'Ngưỡng & Công thức',
-  'Hồ sơ cá nhân',
+  'Ngưỡng điểm',
   'Hệ thống',
 ];
 
 function normalizeLogCategory(category: string): SystemLogCategory {
-  return (category === 'Đối tượng' ? 'Quân nhân' : category) as SystemLogCategory;
+  if (category === 'Đối tượng') return 'Quân nhân';
+  if (category === 'Hồ sơ cá nhân') return 'Tài khoản';
+  if (category === 'Ngưỡng & Công thức') return 'Ngưỡng điểm';
+  return category as SystemLogCategory;
 }
 
 function normalizeLogAction(action: string): string {
@@ -39,10 +41,8 @@ function getCategoryTextClass(cat: SystemLogCategory): string {
       return 'text-tertiary';
     case 'Tài khoản':
       return 'text-warning';
-    case 'Ngưỡng & Công thức':
+    case 'Ngưỡng điểm':
       return 'text-success';
-    case 'Hồ sơ cá nhân':
-      return 'text-on-surface';
     case 'Hệ thống':
     default:
       return 'text-on-surface-variant';

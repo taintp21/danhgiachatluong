@@ -166,6 +166,7 @@ export type SystemLogCategory =
   | 'Quân nhân'
   | 'Tiêu chí'
   | 'Tài khoản'
+  | 'Ngưỡng điểm'
   | 'Ngưỡng & Công thức'
   | 'Hồ sơ cá nhân'
   | 'Hệ thống';
