@@ -29,6 +29,7 @@ import { Modal } from './Modal';
 import { PageSkeleton } from './Skeleton';
 import { SubjectSearchBox } from './SubjectSearchBox';
 import { hasSystemWideScope } from '../utils/scopeUtils';
+import { preloadRouteModule } from '../utils/routePreload';
 import type { RoleType, RouteId } from '../types/emulation';
 
 interface LayoutProps {
@@ -137,6 +138,7 @@ export function Layout({
   }, [title, currentRoute, selectedSubjectId]);
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [showNavigationSkeleton, setShowNavigationSkeleton] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [systemLogOpen, setSystemLogOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -147,7 +149,6 @@ export function Layout({
   const notifRef = useRef<HTMLDivElement>(null);
   const systemLogRef = useRef<HTMLDivElement>(null);
   const desktopNavRef = useRef<HTMLElement>(null);
-  const hasMountedMainContent = useRef(false);
 
   useLayoutEffect(() => {
     if (desktopNavRef.current) {
@@ -156,8 +157,13 @@ export function Layout({
   }, []);
 
   useEffect(() => {
-    hasMountedMainContent.current = true;
-  }, []);
+    if (navigation.state === 'idle') {
+      setShowNavigationSkeleton(false);
+      return;
+    }
+    const timeoutId = window.setTimeout(() => setShowNavigationSkeleton(true), 120);
+    return () => window.clearTimeout(timeoutId);
+  }, [navigation.state]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const unreadSystemLogCount = systemLogs.filter((log) => !seenSystemLogIds.includes(log.id)).length;
@@ -241,6 +247,8 @@ export function Layout({
       <button
         key={item.id}
         type="button"
+        onMouseEnter={() => preloadRouteModule(item.id)}
+        onFocus={() => preloadRouteModule(item.id)}
         onClick={() => handleNavClick(item.id)}
         title={isCollapsed ? item.label : undefined}
         aria-label={isCollapsed ? item.label : undefined}
@@ -380,7 +388,7 @@ export function Layout({
   return (
     <div className="app-workspace min-h-screen flex font-body antialiased" style={{ backgroundImage: "var(--td-app-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
       {/* Global Top Loading Bar (Navigation & CRUD) */}
-      {(isNavigating || isCrudLoading) && (
+      {((showNavigationSkeleton && isNavigating) || isCrudLoading) && (
         <div
           aria-hidden="true"
           className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-primary/15 overflow-hidden pointer-events-none no-print"
@@ -619,15 +627,11 @@ export function Layout({
         </header>
 
         {/* Main Content */}
-        <motion.main
-          key={`${currentRoute}:${selectedSubjectId}`}
-          initial={hasMountedMainContent.current ? { opacity: 0, y: 8 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.14, ease: 'easeOut' }}
+        <main
           className={`flex-1 px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 ${maxWidthClass} w-full mx-auto`}
         >
-          {isNavigating || isAppBooting ? <PageSkeleton route={currentRoute} /> : children}
-        </motion.main>
+          {isAppBooting || showNavigationSkeleton ? <PageSkeleton route={currentRoute} /> : children}
+        </main>
       </div>
 
       <AnimatePresence>
@@ -696,7 +700,7 @@ export function Layout({
       </div>
 
       {/* Global Loading Pill (Navigation & CRUD) */}
-      {(isCrudLoading || isNavigating) && (
+      {(isCrudLoading || (showNavigationSkeleton && isNavigating)) && (
         <div
           key="global-loading-pill"
           role="status"
