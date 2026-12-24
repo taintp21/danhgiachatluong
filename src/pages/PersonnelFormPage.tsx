@@ -146,6 +146,7 @@ export function PersonnelFormPage() {
     if (editingSubject) {
       updateSubject(editingSubject.id, payload);
       showToast(`Đã cập nhật hồ sơ quân nhân ${name}.`);
+      unsavedPrompt.markClean();
       setHasUnsavedChanges(false);
       navigate('personnel');
     } else {
@@ -155,6 +156,7 @@ export function PersonnelFormPage() {
         return;
       }
       showToast(`Đã thêm ${name} vào danh sách quân nhân chấm điểm.`);
+      unsavedPrompt.markClean();
       setHasUnsavedChanges(false);
       navigate('personnel');
     }
