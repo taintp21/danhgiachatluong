@@ -13,6 +13,7 @@ import {
   AVAILABLE_MONTHS,
   CURRENT_MONTH_VALUE,
   INITIAL_CRITERIA,
+  INITIAL_THRESHOLDS,
   MAIN_ADMIN_SCOPE,
   SUPER_ADMIN_USER,
   SYSTEM_ADMIN_SCOPE,
@@ -46,7 +47,7 @@ import {
   setRememberLogin,
   type BackendStatePayload,
 } from '../utils/apiClient';
-import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
+import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
