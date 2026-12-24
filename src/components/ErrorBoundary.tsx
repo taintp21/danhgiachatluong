@@ -158,7 +158,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                         <Copy size={13} /> {this.state.copied ? 'Đã sao chép' : 'Sao chép'}
                       </button>
                     </div>
-                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-xs leading-5 text-slate-700 dark:bg-slate-950 dark:text-slate-300">{this.props.context ? `Context: ${this.props.context}\\n\\n` : ''}URL: {window.location.href}{`\\nTime: ${new Date().toISOString()}\\n\\n`}{errorMessage}{this.state.error?.stack ? `\n\n${this.state.error.stack}` : ''}{this.state.componentStack ? `\n\nComponent stack:${this.state.componentStack}` : ''}</pre>
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-xs leading-5 text-slate-700 dark:bg-slate-950 dark:text-slate-300">{this.props.context ? \`Context: \${this.props.context}\` : ''}{'\n'}URL: {window.location.href}{'\n'}Time: {new Date().toISOString()}{'\n\n'}{errorMessage}{this.state.error?.stack ? \`\n\n\${this.state.error.stack}\` : ''}{this.state.componentStack ? \`\n\nComponent stack:\${this.state.componentStack}\` : ''}</pre>
                   </div>
                 )}
               </div>
