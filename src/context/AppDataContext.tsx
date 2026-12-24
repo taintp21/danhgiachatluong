@@ -49,7 +49,7 @@ import {
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
-import { buildScoreAuditArtifacts, buildScoreEntry, type ScoreRecordInput } from './appDataScoreRecord';
+import { buildScoreAuditArtifacts, buildScoreEntry, validateScoreSave, type ScoreRecordInput } from './appDataScoreRecord';
 import { buildCriterionDeletionPlan, buildCriterionTogglePlan, buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
 import { buildSubjectDeletionPlan } from './appDataSubjectDeletion';
@@ -761,18 +761,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const existing = scores.find(
         (s) => s.subjectId === payload.subjectId && s.period === payload.period,
       );
-      if (existing && !isAccountAdmin) {
-        return {
-          ok: false,
-          error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.',
-        };
-      }
-      if (existing && !payload.reason.trim()) {
-        return {
-          ok: false,
-          error: 'Vui lòng nhập lý do khi chỉnh sửa kết quả đã lưu.',
-        };
-      }
+      const validation = validateScoreSave(existing, isAccountAdmin, payload.reason);
+      if (!validation.ok) return { ok: false, error: validation.error };
 
       const subject = subjects.find((s) => s.id === payload.subjectId);
       const nowTime = getNowTimestamp();
