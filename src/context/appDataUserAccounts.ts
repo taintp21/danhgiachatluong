@@ -158,7 +158,6 @@ export function buildUserUpdatePlan(input: UserUpdatePlanInput): UserUpdatePlan 
   };
 }
 
-import { MAIN_ADMIN_SCOPE as MAIN_SCOPE_FOR_CREATE, SYSTEM_ADMIN_SCOPE as SYSTEM_SCOPE_FOR_CREATE } from '../data/initialData';
 
 export type UserCreationInput = Omit<SystemUser, 'id' | 'roleKey'>;
 
@@ -201,10 +200,10 @@ export function buildUserCreationPlan(
     .filter((unit): unit is string => Boolean(unit));
   const cleanScope =
     roleKey === 'reviewer'
-      ? SYSTEM_SCOPE_FOR_CREATE
+      ? SYSTEM_ADMIN_SCOPE
       : parsedUnits.length > 0
         ? formatUserScopes(parsedUnits)
-        : (orgUnits[0] ?? MAIN_SCOPE_FOR_CREATE);
+        : (orgUnits[0] ?? MAIN_ADMIN_SCOPE);
   const createdUser: SystemUser = {
     ...user,
     name: cleanName,
