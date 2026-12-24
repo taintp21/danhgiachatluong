@@ -29,7 +29,7 @@ import type {
   ThresholdConfig,
 } from '../../types/emulation';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
-import { buildUrlForRoute, type NavigationEntry } from '../appDataNavigation';
+import { buildUrlForRoute, type NavigationEntry } from '../navigation/appDataNavigation';
 import { normalizeUsername } from '../../utils/textFormat';
 
 type AppendAuthLog = (
