@@ -1,5 +1,5 @@
 import { ArrowRightLeft, CheckCircle2, FileEdit, XCircle } from 'lucide-react';
-import type { SubjectRecord } from '../types/emulation';
+import type { SubjectRecord } from '../../types/emulation';
 
 interface MonthlyRecordSummary {
   rank: number | null;
@@ -11,7 +11,7 @@ interface PersonnelIdentityCardProps {
   initials: string;
   statusTextClass: string;
   isScoreable: boolean;
-  currentMonthRecord: MonthlyRecordSummary | undefined;
+  currentMonthRecord: MonthlyRecordSummary;
   currentMonthLabel: string;
   onScore: () => void;
 }
