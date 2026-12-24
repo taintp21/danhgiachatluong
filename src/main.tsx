@@ -79,12 +79,10 @@ const router = createBrowserRouter([
       { path: 'quan-ly-tieu-chi/chinh-sua/:subjectId', lazy: criterionFormPage },
 
       { path: 'quan-ly-tai-khoan', lazy: usersPage },
-      { path: 'tai-khoan', lazy: usersPage },
       { path: 'quan-ly-tai-khoan/tao-moi', lazy: userFormPage },
       { path: 'quan-ly-tai-khoan/chinh-sua/:subjectId', lazy: userFormPage },
 
-      { path: 'ho-so-ca-nhan', lazy: profilePage },
-      { path: 'ho-so', lazy: profilePage },
+      { path: 'thong-tin-tai-khoan', lazy: profilePage },
       { path: 'cai-dat', lazy: settingsPage },
       { path: 'nhat-ky-he-thong', lazy: systemLogPage },
       { path: '*', element: <Navigate to="/tong-quan" replace /> },

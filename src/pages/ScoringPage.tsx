@@ -21,6 +21,7 @@ import { useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
 import { hasSystemWideScope, userHasScope } from '../utils/scopeUtils';
+import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -42,16 +43,6 @@ const ARTICLE_14_ITEMS: string[] = [
   'Viết đơn thư nặc danh, vượt cấp sai quy định.',
   'Vi phạm đạo đức gia đình, thuần phong mỹ tục và chuẩn mực văn hóa.',
 ];
-
-function getMainSubjectCode(s: SubjectRecord): string {
-  if (s.subjectCode) return s.subjectCode;
-  if (s.id.startsWith('QNCN')) return 'QNCN';
-  return 'SQ';
-}
-
-function getDisplayMilitaryCode(s: SubjectRecord): string {
-  return s.militaryCode ?? '';
-}
 
 function normalizeText(value: string): string {
   return value
