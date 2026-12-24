@@ -585,8 +585,8 @@ export function Layout({
               <button
                 type="button"
                 onClick={() => navigate('profile')}
-                title="Hồ sơ cá nhân"
-                aria-label="Hồ sơ cá nhân"
+                title="Tài khoản"
+                aria-label="Tài khoản"
                 className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg transition-colors text-left ${
                   currentRoute === 'profile'
                     ? 'bg-primary/10 text-primary'

@@ -108,7 +108,7 @@ export function ProfilePage() {
 
   return (
     <Layout
-      title="Hồ sơ cá nhân"
+      title="Tài khoản"
       subtitle={currentUserRoleLabel}
       backAction={{
         label: `Quay lại ${getRouteLabel(backTarget)}`,
