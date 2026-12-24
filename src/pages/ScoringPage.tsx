@@ -23,6 +23,7 @@ import { capitalizeSentence } from '../utils/textFormat';
 import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
+import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { matchesSimpleQuery, normalizeText } from '../utils/searchText';
 import type {
   CriteriaScoreBreakdown,
@@ -49,12 +50,6 @@ const ARTICLE_14_ITEMS: string[] = [
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
   return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
-}
-
-interface CriteriaSection {
-  section: CriterionItem;
-  items: CriterionItem[];
-  maxTotal: number;
 }
 
 interface EventPresetOption {
@@ -127,70 +122,12 @@ export function ScoringPage() {
     selectedSubjectId,
   });
 
-  // Build dynamic sections from active criteria
-  const sections = useMemo<CriteriaSection[]>(() => {
-    const mainList = criteria.filter((c) => c.cat === 'Tiêu chí chính' && c.active);
-    const allSubList = criteria.filter((c) => c.cat === 'Tiêu chí phụ');
-    const subList = allSubList.filter((c) => c.active);
-
-    const grouped: CriteriaSection[] = mainList
-      .map((main) => {
-        // Nếu tiêu chí chính có tiêu chí phụ được khai báo, chỉ chấm các tiêu chí phụ
-        // đang bật. Không thay thế bằng điểm của tiêu chí chính khi tất cả mục con bị ẩn.
-        const hasDefinedChildren = allSubList.some((s) => s.parentCode === main.code);
-        const children = subList.filter((s) => s.parentCode === main.code);
-        const items = hasDefinedChildren ? children : [main];
-        const maxTotal = items.reduce((acc, item) => acc + item.max, 0);
-        return { section: main, items, maxTotal };
-      })
-      .filter((section) => section.items.length > 0);
-
-    // Chỉ coi là tiêu chí mồ côi khi không có mã cha hoặc mã cha không tồn tại.
-    // Không đưa tiêu chí con ra ngoài khi tiêu chí chính của nó đang bị ẩn.
-    const knownMainCodes = new Set(
-      criteria.filter((c) => c.cat === 'Tiêu chí chính').map((c) => c.code),
-    );
-    const orphans = subList.filter(
-      (s) => !s.parentCode || !knownMainCodes.has(s.parentCode),
-    );
-    if (orphans.length > 0) {
-      grouped.push({
-        section: {
-          id: 'crit-extra',
-          code: 'BS',
-          name: 'Tiêu chí bổ sung',
-          desc: 'Các tiêu chí phụ được bổ sung thêm',
-          cat: 'Tiêu chí chính',
-          max: orphans.reduce((acc, c) => acc + c.max, 0),
-          def: 0,
-          levels: 'Tất cả cấp',
-          active: true,
-        },
-        items: orphans,
-        maxTotal: orphans.reduce((acc, c) => acc + c.max, 0),
-      });
-    }
-
-    return grouped;
-  }, [criteria]);
-
-  const allScorableItems = useMemo(
-    () => sections.flatMap((sec) => sec.items),
-    [sections],
-  );
-
-  const maxCriteriaTotal = useMemo(
-    () => allScorableItems.reduce((acc, item) => acc + item.max, 0),
-    [allScorableItems],
-  );
-
-  const defaultBreakdown = useMemo(() => {
-    const map: CriteriaScoreBreakdown = {};
-    allScorableItems.forEach((item) => {
-      map[item.code] = item.max;
-    });
-    return map;
-  }, [allScorableItems]);
+  const {
+    sections,
+    allScorableItems,
+    maxCriteriaTotal,
+    defaultBreakdown,
+  } = useScoringCriteria(criteria);
 
   const existingRecord = useMemo(
     () =>
