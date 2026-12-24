@@ -8,8 +8,7 @@ import type {
   SystemUser,
   ThresholdAuditEntry,
   ThresholdConfig,
-} from '../types/emulation';
-import { normalizeUsername } from './textFormat';
+} from '../../types/emulation';
 
 export interface BackendStatePayload {
   subjects: SubjectRecord[];
