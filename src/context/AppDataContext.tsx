@@ -20,11 +20,8 @@ import {
 import {
   ApiError,
   apiAppendSystemLog,
-  apiCreateOrgUnit,
-  apiDeleteOrgUnit,
   apiLogin,
   apiMarkNotificationsRead,
-  apiRenameOrgUnit,
   fetchBootstrapState,
   fetchPublicOrgUnits,
   getAuthToken,
@@ -44,7 +41,6 @@ import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
-import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { normalizeUsername } from '../utils/textFormat';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
@@ -53,6 +49,7 @@ import { useSubjectOperations } from './useSubjectOperations';
 import { useCriterionOperations } from './useCriterionOperations';
 import { useUserAccountOperations } from './useUserAccountOperations';
 import { useScoringOperations } from './useScoringOperations';
+import { useOrgUnitOperations } from './useOrgUnitOperations';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -784,50 +781,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     triggerCrudLoading,
   });
 
-  const addOrgUnit = useCallback(
-    (name: string, parentName: string | null = null) => {
-      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
-      const plan = buildOrgUnitCreationPlan(orgUnits, name, parentName);
-      if (!plan.ok) return { ok: false, error: plan.error };
-      const { cleanName, unitKey } = plan;
-      triggerCrudLoading('Đang thêm đơn vị...');
-      setOrgUnits((prev) => [...prev, unitKey]);
-      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Thêm đơn vị / phạm vi phụ trách', target: unitKey, detail: 'Đồng bộ với danh mục tài khoản và bộ lọc đơn vị' });
-      if (canSyncApi()) apiCreateOrgUnit(cleanName, sysLog, parentName).catch(() => {});
-      return { ok: true };
-    },
-    [role, orgUnits, appendSystemLog, canSyncApi],
-  );
-
-  const updateOrgUnit = useCallback(
-    (prevName: string, nextName: string, parentName: string | null = null) => {
-      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
-      const plan = buildOrgUnitRenamePlan(orgUnits, users, subjects, prevName, nextName, parentName);
-      if (!plan.ok) return { ok: false, error: plan.error };
-      setOrgUnits(plan.orgUnits);
-      setUsers(plan.users);
-      setSubjects(plan.subjects);
-      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Cập nhật đơn vị / phạm vi phụ trách', target: plan.nextRoot, detail: `${prevName} → ${plan.nextRoot}` });
-      if (canSyncApi()) apiRenameOrgUnit(prevName, plan.cleanNext, sysLog, parentName).catch(() => {});
-      return { ok: true };
-    },
-    [role, orgUnits, appendSystemLog, canSyncApi],
-  );
-
-  const deleteOrgUnit = useCallback(
-    (name: string, descendants: string[] = [name]) => {
-      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
-      triggerCrudLoading('Đang xóa đơn vị...');
-      const plan = buildOrgUnitDeletionPlan(orgUnits, users, subjects, descendants);
-      setOrgUnits(plan.orgUnits);
-      setSubjects(plan.subjects);
-      setUsers(plan.users);
-      const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Xóa đơn vị / phạm vi phụ trách', target: name, detail: `Xóa toàn bộ nhánh: ${descendants.join(' → ')}` });
-      if (canSyncApi()) apiDeleteOrgUnit(name, sysLog).catch(() => {});
-      return { ok: true };
-    },
-    [role, orgUnits, appendSystemLog, canSyncApi],
-  );
+  const { addOrgUnit, updateOrgUnit, deleteOrgUnit } = useOrgUnitOperations({
+    orgUnits,
+    setOrgUnits,
+    users,
+    setUsers,
+    subjects,
+    setSubjects,
+    role,
+    appendSystemLog,
+    canSyncApi,
+    triggerCrudLoading,
+  });
 
   const value: AppDataContextValue = {
     isAuthenticated,
