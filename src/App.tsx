@@ -6,10 +6,11 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Copyright } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
 import { PageLoadingFallback } from './components/Skeleton';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
@@ -42,6 +43,7 @@ function AppLoadingScreen() {
 
 function AppRouterView() {
   const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
+  const location = useLocation();
 
   useEffect(() => {
     try {
@@ -63,13 +65,15 @@ function AppRouterView() {
 
   return (
     <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
-      {isAppBooting && !isAuthenticated ? (
-        <AppLoadingScreen />
-      ) : !isAuthenticated || currentRoute === 'login' ? (
-        <LoginPage />
-      ) : (
-        <Outlet />
-      )}
+      <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
+        {isAppBooting && !isAuthenticated ? (
+          <AppLoadingScreen />
+        ) : !isAuthenticated || currentRoute === 'login' ? (
+          <LoginPage />
+        ) : (
+          <Outlet />
+        )}
+      </ErrorBoundary>
     </Suspense>
   );
 }
