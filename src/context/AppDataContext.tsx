@@ -2349,7 +2349,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setThresholds(nextThresholds);
       setThresholdAudits((prev) => [auditEntry, ...prev]);
       const sysLog = appendSystemLog({
-        category: 'Ngưỡng & Công thức',
+        category: 'Ngưỡng điểm',
         action: 'Cập nhật ngưỡng xếp loại',
         target: 'Tất cả quân nhân',
         detail: changeDetails.length > 0 ? changeDetails.join(' | ') : detailText,
