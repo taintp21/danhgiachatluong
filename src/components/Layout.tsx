@@ -22,7 +22,7 @@ import { PageSkeleton } from './Skeleton';
 import { SubjectSearchBox } from './SubjectSearchBox';
 import { hasSystemWideScope } from '../utils/scopeUtils';
 import { preloadRouteModule } from '../utils/routePreload';
-import type { RoleType, RouteId } from '../types/emulation';
+import type { RouteId } from '../types/emulation';
 import { PRIMARY_NAV_ITEMS, SYSTEM_NAV_ITEMS, type NavItem } from '../config/navigation';
 
 interface LayoutProps {
