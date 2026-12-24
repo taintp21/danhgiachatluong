@@ -306,61 +306,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [isAccountAdmin, currentUser, loggedInUsername, currentRoute, appendSystemLog, showToast, routerNavigate],
   );
 
-  useEffect(() => {
-    const initialUrl = buildUrlForRoute(initialLocation.route, {
-      subjectId: initialLocation.subjectId || undefined,
-      scrollToId: initialLocation.scrollToId,
-    });
-    if (`${location.pathname}${location.hash}` !== initialUrl) {
-      routerNavigate(initialUrl, { replace: true });
-    }
-  }, [initialLocation, routerNavigate]);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      if (location.pathname !== '/dang-nhap') {
-        routerNavigate(buildUrlForRoute('login'), { replace: true });
-      }
-
-      return;
-    }
-
-    const parsed = parseLocationToRoute(location.pathname, location.hash);
-    const isRestricted =
-      parsed.route === 'system-log' ||
-      parsed.route === 'settings' ||
-      parsed.route === 'thresholds' ||
-      parsed.route === 'user-form' ||
-      parsed.route === 'criterion-form';
-    if (parsed.route === 'login' || (isRestricted && role !== 'reviewer')) {
-      setActiveNavSection('default');
-      setSelectedSubjectId('');
-
-      routerNavigate(buildUrlForRoute('dashboard'), { replace: true });
-      return;
-    }
-
-    setSelectedSubjectId(parsed.subjectId);
-    setActiveNavSection(parsed.navSection);
-
-    if (parsed.scrollToId) {
-      window.setTimeout(() => {
-        document.getElementById(parsed.scrollToId!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 80);
-    }
-  }, [isAuthenticated, role, location.pathname, location.hash, routerNavigate]);
-
-  useEffect(() => {
-    if (pendingScrollRestoreRef.current === null) return;
-    const targetY = pendingScrollRestoreRef.current;
-    pendingScrollRestoreRef.current = null;
-    window.requestAnimationFrame(() => {
-      window.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
-    });
-  }, [currentRoute, selectedSubjectId]);
-
   const { navigate, goBack } = useAppNavigation({
     role,
+    isAuthenticated,
+    initialLocation,
+    locationPathname: location.pathname,
+    locationHash: location.hash,
     canManageCriteria,
     currentRoute,
     selectedSubjectId,
