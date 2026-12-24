@@ -49,7 +49,7 @@ import {
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
-import { buildScoreEntry, type ScoreRecordInput } from './appDataScoreRecord';
+import { buildScoreAuditArtifacts, buildScoreEntry, type ScoreRecordInput } from './appDataScoreRecord';
 import { buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
 import { sanitizePersisted } from '../utils/sanitizeState';
@@ -799,35 +799,23 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       let savedAuditLog: AuditLogEntry | undefined;
       if (subject) {
-        const prevScore = existing ? existing.finalScore : 0;
-        const logStatus: 'Đã lưu' | 'Đã cập nhật' =
-          existing && existing.status === 'Đã lưu' ? 'Đã cập nhật' : 'Đã lưu';
-
-        savedAuditLog = {
+        const artifacts = buildScoreAuditArtifacts({
           id: `log-${Date.now()}`,
+          notificationId: `notif-${Date.now()}`,
           time: nowTime,
-          month: monthMeta.short,
+          monthShort: monthMeta.short,
+          monthLabel: monthMeta.label,
           subjectId: subject.id,
           subjectName: subject.name,
-          prev: prevScore,
-          next: payload.finalScore,
-          reason:
-            formattedReason ||
-            `Chốt điểm thi đua ${monthMeta.label.toLowerCase()}`,
-          user: currentUserName,
-          status: logStatus,
-        };
-        setAuditLogs((prev) => [savedAuditLog!, ...prev]);
-
-        setNotifications((prev) => [
-          {
-            id: `notif-${Date.now()}`,
-            message: `${currentUserName} đã ${logStatus === 'Đã cập nhật' ? 'cập nhật' : 'lưu'} điểm ${subject.name} (${payload.finalScore.toFixed(1)}).`,
-            time: 'Vừa xong',
-            read: false,
-          },
-          ...prev,
-        ]);
+          previousScore: existing?.finalScore,
+          nextScore: payload.finalScore,
+          existingStatus: existing?.status,
+          formattedReason,
+          currentUserName,
+        });
+        savedAuditLog = artifacts.auditLog;
+        setAuditLogs((prev) => [artifacts.auditLog, ...prev]);
+        setNotifications((prev) => [artifacts.notification, ...prev]);
       }
 
       let sysLog: SystemLogEntry | undefined;
