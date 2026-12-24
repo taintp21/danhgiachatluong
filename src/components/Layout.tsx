@@ -42,21 +42,9 @@ export function Layout({
   const {
     isAdmin,
     currentUser,
-    currentUserName,
-    currentUserRoleLabel,
-    currentUserInitials,
     currentRoute,
-    previousRoute,
     selectedSubjectId,
-    activeNavSection,
     navigate,
-    goBack,
-    logout,
-    selectedMonth,
-    setSelectedMonth,
-    notifications,
-    systemLogs,
-    markAllNotificationsRead,
     toast,
     pauseToast,
     resumeToast,
@@ -64,8 +52,6 @@ export function Layout({
     isAppBooting,
     isCrudLoading,
     crudLoadingLabel,
-    theme,
-    toggleTheme,
   } = useAppData();
 
   const navigation = useNavigation();
