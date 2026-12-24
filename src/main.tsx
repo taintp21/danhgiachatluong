@@ -5,6 +5,20 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AdminOnlyRoute } from './components/AdminOnlyRoute';
 import './index.css';
 
+const PRELOAD_RELOAD_KEY = 'td-vite-preload-reload-at';
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  try {
+    const lastAttempt = Number(sessionStorage.getItem(PRELOAD_RELOAD_KEY) || 0);
+    if (Date.now() - lastAttempt > 30_000) {
+      sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(Date.now()));
+      window.location.reload();
+    }
+  } catch {
+    window.location.reload();
+  }
+});
+
 // Route.lazy để React Router theo dõi thời gian tải module của trang đích.
 // Khi module chưa sẵn sàng, useNavigation() chuyển sang trạng thái loading.
 const classificationPage = async () => ({ Component: (await import('./pages/ClassificationPage')).ClassificationPage });
