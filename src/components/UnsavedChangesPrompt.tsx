@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { Modal } from './Modal';
 
 export function useUnsavedChangesPrompt(isDirty: boolean) {
-  const blocker = useBlocker(isDirty);
+  const dirtyRef = useRef(isDirty);
+  dirtyRef.current = isDirty;
+  const blocker = useBlocker(() => dirtyRef.current);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -13,10 +15,11 @@ export function useUnsavedChangesPrompt(isDirty: boolean) {
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty]);
+  }, []);
 
   return {
     isBlocked: blocker.state === 'blocked',
+    markClean: () => { dirtyRef.current = false; },
     stay: () => {
       if (blocker.state === 'blocked') blocker.reset();
     },
