@@ -12,10 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Modal } from '../Modal';
-import { useAppData } from '../../context/AppDataContext';
-import { userHasScope } from '../../utils/scopeUtils';
-import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy } from '../../utils/apiClient';
+import { Modal } from './Modal';
+import { useAppData } from '../context/AppDataContext';
+import { userHasScope } from '../utils/scopeUtils';
+import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy } from '../utils/apiClient';
 
 export function OrgUnitManagementSection() {
   const {
