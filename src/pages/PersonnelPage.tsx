@@ -6,6 +6,7 @@ import {
   Filter,
   Search,
   Users,
+  UserPlus,
   Trash2,
   X,
 } from 'lucide-react';
