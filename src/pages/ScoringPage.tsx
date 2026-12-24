@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
+import { Article14ScoringSection } from '../components/scoring/Article14ScoringSection';
 import { Layout } from '../components/Layout';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
@@ -1399,110 +1400,14 @@ export function ScoringPage() {
                     </button>
                   </div>
                 )}
-              </div>
-            </div>
-            </div>
-            )}
-          </section>
-
-          {/* Article 14 Serious Violation */}
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
-            <header
-              className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${
-                article14Expanded ? 'border-b border-outline-variant' : ''
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setArticle14Expanded((prev) => !prev)}
-                aria-expanded={article14Expanded}
-                className="flex items-center gap-3 text-left min-w-0 flex-1"
-              >
-                {article14Expanded ? (
-                  <ChevronDown className="w-5 h-5 text-on-surface-variant shrink-0" />
-                ) : (
-                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" />
-                )}
-                <AlertTriangle className="w-5 h-5 text-error shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-title text-[14px] sm:text-[15px] leading-5 font-semibold text-on-surface">
-                    Vi phạm nghiêm trọng một trong các nội dung thuộc Điều 14 Bộ Quy tắc
-                  </h2>
-                  <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
-                    Nếu tích chọn, trường hợp này không đánh giá chấm điểm khen thưởng và tự động xếp loại Không đạt.
-                  </p>
-                </div>
-              </button>
-
-              {(() => {
-                const allArticle14Checked = article14Items.length === ARTICLE_14_ITEMS.length;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (allArticle14Checked) {
-                        setArticle14Items([]);
-                        setArticle14Checked(false);
-                      } else {
-                        setArticle14Items(ARTICLE_14_ITEMS.map((_, i) => i + 1));
-                        setArticle14Checked(true);
-                      }
-                    }}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-error/10 text-error font-label text-[12px] font-medium hover:bg-error/15 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <input
-                      type="checkbox"
-                      readOnly
-                      checked={allArticle14Checked}
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      className="w-3.5 h-3.5 rounded border-outline-variant text-error pointer-events-none accent-error"
-                    />
-                    <span>{allArticle14Checked ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</span>
-                  </button>
-                );
-              })()}
-            </header>
-
-            {article14Expanded && (
-              <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3 bg-surface-container-low/20">
-                {ARTICLE_14_ITEMS.map((text, idx) => {
-                  const num = idx + 1;
-                  const checked = article14Items.includes(num);
-                  return (
-                    <label
-                      key={num}
-                      className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
-                        checked
-                          ? 'border-error/40 bg-error/5'
-                          : 'border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/50'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setArticle14Items((prev) => [...prev, num]);
-                            setArticle14Checked(true);
-                          } else {
-                            setArticle14Items((prev) => {
-                              const next = prev.filter((n) => n !== num);
-                              if (next.length === 0) setArticle14Checked(false);
-                              return next;
-                            });
-                          }
-                        }}
-                        className="mt-0.5 w-4 h-4 rounded border-outline-variant text-error focus:ring-error/20 cursor-pointer accent-error shrink-0"
-                      />
-                      <span className="font-body text-[13px] leading-relaxed text-on-surface">
-                        <strong className="font-mono font-semibold text-on-surface mr-1">
-                          {num}.
-                        </strong>
-                        {text}
-                      </span>
-                    </label>
-                  );
+                 <Article14ScoringSection
+            expanded={article14Expanded}
+            onExpandedChange={setArticle14Expanded}
+            selectedItems={article14Items}
+            onSelectedItemsChange={setArticle14Items}
+            checked={article14Checked}
+            onCheckedChange={setArticle14Checked}
+          />          );
                 })}
               </div>
             )}
