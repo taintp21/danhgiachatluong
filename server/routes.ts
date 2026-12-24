@@ -24,10 +24,6 @@ import {
   upsertSubjectDb,
   createSubjectDb,
   upsertUserDb,
-  readDemoScoreBatches,
-  createDemoScoreBatch,
-  deleteDemoScoreBatch,
-  deleteAllDemoScoreBatches,
 } from './db';
 import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { createAuthRouter } from './routes/authRoutes';
@@ -227,70 +223,6 @@ export function createApiRouter(): Router {
     const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
     deleteSubjectDb(id, systemLog);
     res.json({ ok: true });
-  });
-
-
-  const requireSystemAdminActor = (req: AuthenticatedRequest, res: Response) => {
-    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    const allowed = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
-    if (!allowed || !actor) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được quản lý dữ liệu mẫu.' });
-      return null;
-    }
-    return actor;
-  };
-
-  router.get('/demo-score-batches', requireAuth, (req: AuthenticatedRequest, res) => {
-    if (!requireSystemAdminActor(req, res)) return;
-    res.json({ ok: true, batches: readDemoScoreBatches() });
-  });
-
-  router.post('/demo-score-batches', requireAuth, (req: AuthenticatedRequest, res) => {
-    const actor = requireSystemAdminActor(req, res);
-    if (!actor) return;
-    try {
-      const batch = createDemoScoreBatch(actor.name);
-      res.status(201).json({ ok: true, batch });
-    } catch (error) {
-      res.status(400).json({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Không thể tạo dữ liệu mẫu.',
-      });
-    }
-  });
-
-
-  router.delete('/demo-score-batches', requireAuth, (req: AuthenticatedRequest, res) => {
-    const actor = requireSystemAdminActor(req, res);
-    if (!actor) return;
-    try {
-      const deletedBatches = deleteAllDemoScoreBatches(actor.name);
-      res.json({ ok: true, deletedBatches });
-    } catch (error) {
-      res.status(500).json({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Không thể xóa dữ liệu mẫu.',
-      });
-    }
-  });
-
-  router.delete('/demo-score-batches/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const actor = requireSystemAdminActor(req, res);
-    if (!actor) return;
-    const id = String(req.params.id ?? '');
-    if (!/^demo-[0-9a-f-]{36}$/i.test(id)) {
-      res.status(400).json({ ok: false, error: 'Mã đợt dữ liệu mẫu không hợp lệ.' });
-      return;
-    }
-    try {
-      deleteDemoScoreBatch(id, actor.name);
-      res.json({ ok: true });
-    } catch (error) {
-      res.status(404).json({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Không thể xóa đợt dữ liệu mẫu.',
-      });
-    }
   });
 
   router.get('/scores', requireAuth, (req: AuthenticatedRequest, res) => {

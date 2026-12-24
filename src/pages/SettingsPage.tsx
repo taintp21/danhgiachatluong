@@ -3,7 +3,6 @@ import { Layout } from '../components/Layout';
 import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
 import { BackgroundSettings } from '../components/BackgroundSettings';
 import { OrgUnitManagementSection } from '../components/OrgUnitManagementSection';
-import { DemoScoreDataSection } from '../components/DemoScoreDataSection';
 import { useAppData } from '../context/AppDataContext';
 
 export function SettingsPage() {
@@ -52,7 +51,6 @@ export function SettingsPage() {
       <OrgUnitManagementSection />
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
       <BackgroundSettings />
-      <DemoScoreDataSection />
     </Layout>
   );
 }
