@@ -85,7 +85,6 @@ export function useScoringSubjectSelection({
   }, [unitSubjects, subjectQuery, scoreStatusMap]);
 
   return {
-    activeSubjects,
     unitFilter,
     setUnitFilter,
     unitSubjects,
