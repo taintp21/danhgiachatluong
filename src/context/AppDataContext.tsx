@@ -2159,3 +2159,5 @@ export function useAppData() {
   }
   return ctx;
 }
+
+export { getRouteLabel };
