@@ -1,4 +1,4 @@
-import type { SubjectRecord } from '../types/emulation';
+import type { SubjectRecord } from '../../types/emulation';
 
 export function PersonnelServiceHistory({ person }: { person: SubjectRecord }) {
   return (
