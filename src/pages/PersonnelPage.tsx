@@ -1,5 +1,4 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import type ExcelJS from 'exceljs';
 
 import {
   ArrowRightLeft,
@@ -30,14 +29,14 @@ import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
-import { PERSONNEL_GROUP_CODES, MILITARY_RANKS } from '../data/initialData';
+import { PERSONNEL_GROUP_CODES } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
-import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getMainSubjectCode } from '../utils/subjectUtils';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
 import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
 import { exportPersonnelToExcel } from '../utils/personnelExcelExport';
+import { parsePersonnelExcelFile } from '../utils/personnelExcelImport';
 
 function SortDirectionIcon({ direction }: { direction: 'asc' | 'desc' }) {
   return (
@@ -236,146 +235,28 @@ export function PersonnelPage() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+
     setImportLoading('reading');
     setImportHelpOpen(true);
     try {
-      const importHierarchy = unitHierarchy.length
-        ? unitHierarchy
-        : await apiGetOrgUnitHierarchy().catch(() => []);
-      const ExcelJS = (await import('exceljs')).default;
-      const buffer = await file.arrayBuffer();
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(buffer);
-      const ws = wb.worksheets[0];
-      if (!ws) {
+      const parsed = await parsePersonnelExcelFile(file, subjects, unitHierarchy, orgUnits);
+      if (!parsed) {
         showToast('File Excel không có dữ liệu.', 'error');
         return;
       }
-      const preview: Array<Omit<SubjectRecord, 'id' | 'changes'>> = [];
-      const rows: Array<{ rowNumber: number; cells: string[]; errors: string[]; unitDisplay?: string }> = [];
-      // So sánh theo thông tin nhận diện nghiệp vụ, không dùng ID Excel hoặc ID DB.
-      const normalizeDuplicateField = (value: unknown) => String(value ?? '')
-        .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
-      const duplicateKey = (subject: Pick<SubjectRecord, 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>) =>
-        [subject.subjectCode, subject.name, subject.rank,
-          subject.position,
-          normalizeOrgUnitLookupName(subject.group)]
-          .map(normalizeDuplicateField).join('|');
-      const existingKeys = new Set(subjects.map(duplicateKey));
-      const importedKeys = new Set<string>();
-      const allowedStatuses: SubjectStatus[] = ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'];
-      const codeMap: Record<string, string> = {
-        'SQ': 'SQ', 'SĨ QUAN (SQ)': 'SQ', 'SĨ QUAN': 'SQ',
-        'QNCN': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP (QNCN)': 'QNCN', 'QUÂN NHÂN CHUYÊN NGHIỆP': 'QNCN',
-      };
-      ws.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return;
-        const cells = Array.from({ length: 7 }, (_, index) => String(row.getCell(index + 1).text || '').trim());
-        if (cells.every((value) => !value)) return;
-        const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-        const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
-        const subjectCode = codeMap[codeRaw] || '';
-        const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
-        const rowErrors: string[] = [];
-        if (!name) rowErrors.push('Thiếu Họ và tên');
-        if (!subjectCode || !['SQ','QNCN'].includes(subjectCode)) rowErrors.push('Nhóm không đúng danh mục');
-        if (!MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) rowErrors.push('Cấp bậc không nằm trong danh mục');
-        let resolvedGroup = group;
-        let unitDisplay = group;
-        if (!group) {
-          rowErrors.push('Thiếu thông tin đơn vị');
-        } else {
-          // Chấp nhận đường dẫn cha/con như "Tiểu đoàn 93 / Đại đội 1".
-          // Chuẩn hóa dấu phân cách và tên để không phụ thuộc khoảng trắng, dấu câu hay kiểu chữ.
-          const pathParts = group.split(/\s*(?:\/|>|›|→)\s*/).map((part) => part.trim()).filter(Boolean);
-          const hierarchySource = importHierarchy.length
-            ? importHierarchy
-            : orgUnits.map((name) => ({ name, parentName: null as string | null }));
-          // Nếu toàn hệ thống chỉ có một gốc cây, cho phép người dùng bỏ qua tên đơn vị cấp cao nhất.
-          const rootUnits = hierarchySource.filter((unit) => !unit.parentName);
-          const singleRoot = rootUnits.length === 1 ? rootUnits[0] : null;
-          const normalizedParts = pathParts.map(normalizeOrgUnitLookupName);
-          const normalizedRoot = singleRoot ? normalizeOrgUnitLookupName(singleRoot.name) : '';
-          const lookupParts = singleRoot && normalizedParts[0] !== normalizedRoot
-            ? [normalizedRoot, ...normalizedParts]
-            : normalizedParts;
-          const hierarchyByName = new Map<string, { name: string; parentName: string | null }>();
-          hierarchySource.forEach((unit) => {
-            hierarchyByName.set(normalizeOrgUnitLookupName(unit.name), unit);
-          });
-          const getUnitPath = (
-            unit: { name: string; parentName: string | null },
-            seen = new Set<string>(),
-          ): string[] => {
-            const unitKey = normalizeOrgUnitLookupName(unit.name);
-            if (seen.has(unitKey)) {
-              const fallbackParts = unit.name.split(/\s*\/\s*/).filter(Boolean);
-              return [fallbackParts[fallbackParts.length - 1] || unit.name];
-            }
-            seen.add(unitKey);
 
-            // Dữ liệu hiện tại lưu tên đơn vị con dưới dạng đường dẫn đầy đủ
-            // (ví dụ "Trung đoàn 1 / Tiểu đoàn 2"). Vẫn hỗ trợ dữ liệu cũ
-            // chỉ lưu tên riêng và liên kết cha qua parentName.
-            const storedParts = unit.name.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
-            if (storedParts.length > 1) return storedParts;
-
-            if (!unit.parentName) return [unit.name];
-            const parent = hierarchyByName.get(normalizeOrgUnitLookupName(unit.parentName));
-            return parent
-              ? [...getUnitPath(parent, seen), unit.name]
-              : [unit.name];
-          };
-          const leafKey = lookupParts[lookupParts.length - 1] ?? '';
-          const leafCandidates = hierarchySource.filter((unit) => {
-            const path = getUnitPath(unit);
-            return normalizeOrgUnitLookupName(path[path.length - 1] ?? unit.name) === leafKey;
-          });
-          const matchingUnits = leafCandidates.filter((unit) => {
-            if (lookupParts.length === 1) return true;
-            const candidatePath = getUnitPath(unit).map(normalizeOrgUnitLookupName);
-            return candidatePath.length === lookupParts.length
-              && candidatePath.every((part, index) => part === lookupParts[index]);
-          });
-          if (matchingUnits.length === 1) {
-            resolvedGroup = matchingUnits[0].name;
-            unitDisplay = getUnitPath(matchingUnits[0]).join(' / ');
-          } else if (matchingUnits.length > 1) {
-            rowErrors.push(`Đường dẫn đơn vị “${group}” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.`);
-          } else if (leafCandidates.length > 0 && lookupParts.length > 1) {
-            const availablePaths = leafCandidates.map((unit) => getUnitPath(unit).join(' / '));
-            rowErrors.push(`Đường dẫn “${group}” không khớp cây đơn vị. Đường dẫn hiện có: ${availablePaths.join('; ')}.`);
-          } else {
-            rowErrors.push(`Không tồn tại đơn vị trong hệ thống: “${group}”`);
-          }
-        }
-        if (!allowedStatuses.includes(status)) rowErrors.push('Trạng thái không đúng danh mục');
-        const candidate: Omit<SubjectRecord, 'id' | 'changes'> = {
-          subjectCode, militaryCode: '', name,
-          rank: level, orgLevel: '',
-          position: posOrLead || '—',
-          group: resolvedGroup, joined: '', status, note,
-        };
-        if (!rowErrors.length) {
-          const key = duplicateKey(candidate);
-          if (existingKeys.has(key)) {
-            rowErrors.push('Hồ sơ quân nhân đã tồn tại trong hệ thống (trùng tên, cấp bậc, chức vụ và đơn vị)');
-          } else if (importedKeys.has(key)) {
-            rowErrors.push('Bị trùng với một dòng khác trong file Excel');
-          } else {
-            importedKeys.add(key);
-          }
-        }
-        rows.push({ rowNumber, cells, errors: rowErrors, unitDisplay });
-        if (rowErrors.length) return;
-        preview.push(candidate);
-      });
       setImportFileName(file.name);
-      setImportRows(rows);
-      setPendingImport(preview);
-      const errorCount = rows.filter((row) => row.errors.length > 0).length;
-      if (errorCount) showToast(`Đã đọc ${rows.length} dòng: ${preview.length} hợp lệ, ${errorCount} dòng lỗi. Xem chi tiết trong bảng xem trước.`, 'error');
-      else if (!preview.length) showToast('File không có dòng dữ liệu để nhập.', 'error');
+      setImportRows(parsed.rows);
+      setPendingImport(parsed.preview);
+      const errorCount = parsed.rows.filter((row) => row.errors.length > 0).length;
+      if (errorCount) {
+        showToast(
+          `Đã đọc ${parsed.rows.length} dòng: ${parsed.preview.length} hợp lệ, ${errorCount} dòng lỗi. Xem chi tiết trong bảng xem trước.`,
+          'error',
+        );
+      } else if (!parsed.preview.length) {
+        showToast('File không có dòng dữ liệu để nhập.', 'error');
+      }
     } catch {
       showToast('Không thể đọc file Excel. Vui lòng kiểm tra đúng định dạng .xlsx.', 'error');
       setImportHelpOpen(false);
