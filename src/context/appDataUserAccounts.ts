@@ -215,3 +215,37 @@ export function buildUserCreationPlan(
   };
   return { ok: true, createdUser, cleanName, cleanUsername, cleanScope };
 }
+
+
+export type UserActiveTogglePlan =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      updatedUserRecord: SystemUser;
+      action: string;
+      detail: string;
+    };
+
+/** Enforce protected-account and self-disable rules before changing account activity. */
+export function buildUserActiveTogglePlan(
+  target: SystemUser,
+  currentUser: SystemUser | undefined,
+  loggedInUsername: string,
+): UserActiveTogglePlan {
+  if (target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id) {
+    return { ok: false, error: 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.' };
+  }
+  if (
+    target.active &&
+    ((currentUser && target.id === currentUser.id) || target.username === loggedInUsername)
+  ) {
+    return { ok: false, error: 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập.' };
+  }
+
+  return {
+    ok: true,
+    updatedUserRecord: { ...target, active: !target.active },
+    action: target.active ? 'Khóa tài khoản' : 'Kích hoạt tài khoản',
+    detail: `Chuyển trạng thái sang ${target.active ? 'Tạm khóa' : 'Hoạt động'}`,
+  };
+}
