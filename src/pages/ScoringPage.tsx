@@ -108,7 +108,6 @@ export function ScoringPage() {
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   const {
-    activeSubjects,
     unitFilter,
     setUnitFilter,
     unitSubjects,
