@@ -27,6 +27,7 @@ import {
   readDemoScoreBatches,
   createDemoScoreBatch,
   deleteDemoScoreBatch,
+  deleteAllDemoScoreBatches,
 } from './db';
 import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { createAuthRouter } from './routes/authRoutes';
@@ -254,6 +255,21 @@ export function createApiRouter(): Router {
       res.status(400).json({
         ok: false,
         error: error instanceof Error ? error.message : 'Không thể tạo dữ liệu mẫu.',
+      });
+    }
+  });
+
+
+  router.delete('/demo-score-batches', requireAuth, (req: AuthenticatedRequest, res) => {
+    const actor = requireSystemAdminActor(req, res);
+    if (!actor) return;
+    try {
+      const deletedBatches = deleteAllDemoScoreBatches(actor.name);
+      res.json({ ok: true, deletedBatches });
+    } catch (error) {
+      res.status(500).json({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Không thể xóa dữ liệu mẫu.',
       });
     }
   });
