@@ -60,6 +60,7 @@ import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
+import { buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
   buildRuleFromTiers,
@@ -1596,20 +1597,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const updateOrgUnit = useCallback(
     (prevName: string, nextName: string, parentName: string | null = null) => {
       if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
-      const normalized = nextName.trim().replace(/\\s+/g, ' ');
-      if (!normalized) return { ok: false, error: 'Tên đơn vị không được để trống.' };
-      const cleanNext = normalized.charAt(0).toUpperCase() + normalized.slice(1);
-      const nextRoot = parentName ? `${parentName} / ${cleanNext}` : cleanNext;
-      const affected = orgUnits.filter((unit) => unit === prevName || unit.startsWith(`${prevName} / `));
-      const remap = (unit: string) => unit === prevName ? nextRoot : nextRoot + unit.slice(prevName.length);
-      const replacements = new Map(affected.map((unit) => [unit, remap(unit)]));
-      const affectedSet = new Set(affected);
-      if (orgUnits.some((unit) => !affectedSet.has(unit) && [...replacements.values()].includes(unit))) {
-        return { ok: false, error: 'Đơn vị đích đã tồn tại.' };
-      }
-      setOrgUnits((prev) => prev.map((unit) => replacements.get(unit) ?? unit));
-      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).map((scope) => replacements.get(scope) ?? scope)) })));
-      setSubjects((prev) => prev.map((subject) => replacements.has(subject.group) ? { ...subject, group: replacements.get(subject.group)! } : subject));
+      const plan = buildOrgUnitRenamePlan(orgUnits, users, subjects, prevName, nextName, parentName);
+      if (!plan.ok) return { ok: false, error: plan.error };
+      setOrgUnits(plan.orgUnits);
+      setUsers(plan.users);
+      setSubjects(plan.subjects);
       const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Cập nhật đơn vị / phạm vi phụ trách', target: nextRoot, detail: `${prevName} → ${nextRoot}` });
       if (canSyncApi()) apiRenameOrgUnit(prevName, cleanNext, sysLog, parentName).catch(() => {});
       return { ok: true };
