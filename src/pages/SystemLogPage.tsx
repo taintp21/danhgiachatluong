@@ -25,7 +25,7 @@ function normalizeLogAction(action: string): string {
 
 function normalizeLogDetail(detail: string): string {
   return detail
-    .replace(/^\\s*Cá nhân(?:\\s*[:·–-]\\s*|\\s+)?/i, '')
+    .replace(/^\s*Cá nhân(?:\s*[:·–-]\s*|\s+)?/i, '')
     .trim();
 }
 
