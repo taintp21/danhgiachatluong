@@ -51,9 +51,13 @@ export function CriterionFormPage() {
     if (critCodeRef.current) critCodeRef.current.value = editingCriterion?.code ?? '';
     if (critNameRef.current) critNameRef.current.value = editingCriterion?.name ?? '';
     if (critDescRef.current) critDescRef.current.value = editingCriterion?.desc ?? '';
-    if (critMaxRef.current) critMaxRef.current.value = String(editingCriterion?.max ?? 2);
+    const nextMax = String(editingCriterion?.max ?? 2);
     const minMatch = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
-    if (critRangeMinRef.current) critRangeMinRef.current.value = minMatch ? minMatch[1].replace(',', '.') : '';
+    const nextRangeMin = minMatch ? minMatch[1].replace(',', '.') : '';
+    setCritMax(nextMax);
+    setCritRangeMin(nextRangeMin);
+    if (critMaxRef.current) critMaxRef.current.value = nextMax;
+    if (critRangeMinRef.current) critRangeMinRef.current.value = nextRangeMin;
   }, [editingCriterion]);
 
   const handleCancelChanges = () => {
@@ -62,9 +66,13 @@ export function CriterionFormPage() {
     if (critCodeRef.current) critCodeRef.current.value = editingCriterion?.code ?? '';
     if (critNameRef.current) critNameRef.current.value = editingCriterion?.name ?? '';
     if (critDescRef.current) critDescRef.current.value = editingCriterion?.desc ?? '';
-    if (critMaxRef.current) critMaxRef.current.value = String(editingCriterion?.max ?? 2);
+    const nextMax = String(editingCriterion?.max ?? 2);
     const minMatch = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
-    if (critRangeMinRef.current) critRangeMinRef.current.value = minMatch ? minMatch[1].replace(',', '.') : '';
+    const nextRangeMin = minMatch ? minMatch[1].replace(',', '.') : '';
+    setCritMax(nextMax);
+    setCritRangeMin(nextRangeMin);
+    if (critMaxRef.current) critMaxRef.current.value = nextMax;
+    if (critRangeMinRef.current) critRangeMinRef.current.value = nextRangeMin;
     unsavedPrompt.markClean();
     setHasUnsavedChanges(false);
   };
