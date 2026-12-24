@@ -10,7 +10,7 @@ const CATEGORIES: SystemLogCategory[] = [
   'Quân nhân',
   'Tiêu chí',
   'Tài khoản',
-  'Ngưỡng & Công thức',
+  'Ngưỡng điểm',
   'Hệ thống',
 ];
 
@@ -40,7 +40,7 @@ function getCategoryTextClass(cat: SystemLogCategory): string {
       return 'text-tertiary';
     case 'Tài khoản':
       return 'text-warning';
-    case 'Ngưỡng & Công thức':
+    case 'Ngưỡng điểm':
       return 'text-success';
     case 'Hồ sơ cá nhân':
       return 'text-on-surface';
