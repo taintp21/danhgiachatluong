@@ -1,40 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
-  Award,
-  Check,
-  CheckCircle2,
   ChevronDown,
-  MinusCircle,
-  Pencil,
   SlidersHorizontal,
-  Trash2,
-  TrendingUp,
   X,
-  XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppData } from '../context/AppDataContext';
 import type { ThresholdTier, ThresholdTone } from '../types/emulation';
+import { ThresholdTierRow, type DraftTier } from './ThresholdTierRow';
 import {
   buildRuleFromTiers,
   formatThresholdSummary,
   formatTierRange,
   getNormalizedTiers,
-  getToneTextClasses,
   toneToClassificationKey,
 } from '../utils/thresholdUtils';
 
-interface DraftTier {
-  id: string;
-  key?: 'xs' | 'tot' | 'kha' | 'ht' | 'kht';
-  label: string;
-  minScoreStr: string;
-  requirement: string;
-  tone: ThresholdTone;
-  colorHex: string;
-  isBaseFloor: boolean;
-}
+
 
 const TONE_OPTIONS: Array<{ value: ThresholdTone; label: string; color: string }> = [
   { value: 'success', label: 'Xanh lá', color: '#16a34a' },
@@ -44,14 +27,6 @@ const TONE_OPTIONS: Array<{ value: ThresholdTone; label: string; color: string }
   { value: 'neutral', label: 'Xám', color: '#64748b' },
   { value: 'error', label: 'Đỏ đậm', color: '#991b1b' },
 ];
-
-function getToneIcon(tone: ThresholdTone) {
-  if (tone === 'success') return Award;
-  if (tone === 'primary') return CheckCircle2;
-  if (tone === 'info') return TrendingUp;
-  if (tone === 'warning') return MinusCircle;
-  return XCircle;
-}
 
 function toDraftTiers(tiersDesc: ThresholdTier[]): DraftTier[] {
   const lowestIdx = tiersDesc.length - 1;
@@ -379,204 +354,41 @@ export function ThresholdConfigSection({
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {draftTiers.map((tier) => {
-                  const previewIdx = previewNormalized.findIndex((p) => p.id === tier.id);
+                  const previewIdx = previewNormalized.findIndex((item) => item.id === tier.id);
                   const rangeText =
                     previewIdx >= 0 ? formatTierRange(previewNormalized, previewIdx) : '';
-                  const canDelete = isAdmin && !tier.isBaseFloor && draftTiers.length > 2;
-                  const isEditing = isAdmin && editingRowId === tier.id;
-                  const isConfirmingDelete = isAdmin && confirmDeleteId === tier.id;
-                  const ToneIcon = getToneIcon(tier.tone);
-
-                  if (isEditing) {
-                    return (
-                      <tr key={tier.id} className="bg-surface-container-low/50">
-                        <td className="px-4 py-3.5 align-top">
-                          <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap sm:flex-nowrap gap-2">
-                              <input
-                                type="text"
-                                value={editLabel}
-                                onChange={(e) => setEditLabel(e.target.value)}
-                                placeholder="Tên mức xếp loại *"
-                                aria-label="Tên mức xếp loại"
-                                autoFocus
-                                style={{ color: /^#[0-9a-fA-F]{6}$/.test(editColorHex) ? editColorHex : undefined }}
-                                className="flex-1 min-w-[160px] rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[13px] py-1.5 px-3 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                              />
-                              <div className="flex flex-col gap-1.5 min-w-[230px]">
-                                <span className="font-label text-[11px] font-medium text-on-surface-variant">Tùy chỉnh mã màu</span>
-                                <div className="flex items-center gap-2">
-                                  <input
-                                    type="color"
-                                    value={/^#[0-9a-fA-F]{6}$/.test(editColorHex) ? editColorHex : '#64748b'}
-                                    onChange={(e) => setEditColorHex(e.target.value.toUpperCase())}
-                                    aria-label="Chọn màu"
-                                    className="w-10 h-9 p-0.5 rounded-md border border-outline-variant bg-surface-container-lowest cursor-pointer"
-                                  />
-                                  <input
-                                    type="text"
-                                    value={editColorHex}
-                                    onChange={(e) => setEditColorHex(e.target.value.toUpperCase())}
-                                    placeholder="#RRGGBB"
-                                    aria-label="Mã màu HEX"
-                                    maxLength={7}
-                                    spellCheck={false}
-                                    className="w-28 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                                  />
-                                </div>
-                              </div>
-
-                            </div>
-                            <textarea
-                              rows={3}
-                              value={editRequirement}
-                              onChange={(e) => setEditRequirement(e.target.value)}
-                              placeholder="Yêu cầu mức xếp loại (không bắt buộc)"
-                              aria-label="Yêu cầu mức xếp loại"
-                              className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[12.5px] leading-relaxed py-2 px-3 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none resize-none"
-                            />
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 align-top font-mono text-[13px] text-on-surface-variant tabular-nums whitespace-nowrap pt-4">
-                          {rangeText}
-                        </td>
-                        <td className="px-4 py-3.5 align-top">
-                          {tier.isBaseFloor ? (
-                            <span className="inline-block font-body text-[12.5px] text-outline pt-1.5 whitespace-nowrap">
-                              Mức tối thiểu: 0
-                            </span>
-                          ) : (
-                            <input
-                              type="number"
-                              min={1}
-                              max={100}
-                              step={0.5}
-                              value={editMinScore}
-                              onChange={(e) => setEditMinScore(e.target.value)}
-                              aria-label="Điểm sàn"
-                              className="w-20 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[13px] text-right py-1.5 px-2.5 tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                            />
-                          )}
-                        </td>
-                        <td className="px-4 py-3.5 align-top text-right">
-                          <div className="flex flex-col items-stretch gap-1.5 w-full max-w-[130px] ml-auto">
-                            <button
-                              type="button"
-                              onClick={() => saveEditRow(tier)}
-                              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-on-primary font-label text-[12px] font-semibold hover:opacity-90 whitespace-nowrap"
-                            >
-                              <Check className="w-3.5 h-3.5 shrink-0" />
-                              <span>Lưu bản nháp</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={cancelEditRow}
-                              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[12px] font-medium hover:bg-surface-container-low whitespace-nowrap"
-                            >
-                              <X className="w-3.5 h-3.5 shrink-0" />
-                              <span>Hủy</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  }
-
                   return (
-                    <tr key={tier.id} className="hover:bg-surface-container-low/40 transition-colors">
-                      <td className="px-4 py-3.5 align-middle">
-                        <div className="flex flex-col gap-1 min-w-0">
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold ${getToneTextClasses(tier.tone)}`} style={{ color: tier.colorHex }}
-                          >
-                            <ToneIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{tier.label}</span>
-                          </span>
-                          {tier.requirement.trim() && (
-                            <p className="font-body text-[12.5px] text-on-surface-variant leading-relaxed">
-                              {tier.requirement}
-                            </p>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 align-middle font-mono text-[13px] text-on-surface-variant tabular-nums whitespace-nowrap">
-                        {rangeText}
-                      </td>
-
-                      <td className="px-4 py-3.5 align-middle">
-                        {tier.isBaseFloor ? (
-                          <span className="font-body text-[12.5px] text-outline whitespace-nowrap">
-                            Mức tối thiểu: 0
-                          </span>
-                        ) : isAdmin ? (
-                          <input
-                            type="number"
-                            id={`inp-${tier.id}`}
-                            aria-label={`Điểm sàn ${tier.label}`}
-                            min={1}
-                            max={100}
-                            step={0.5}
-                            value={tier.minScoreStr}
-                            onChange={(e) => handleInlineScoreChange(tier.id, e.target.value)}
-                            className="w-20 rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] text-right py-1.5 px-2.5 tabular-nums focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                          />
-                        ) : (
-                          <span className="font-mono text-[13px] font-semibold text-on-surface tabular-nums">
-                            {tier.minScoreStr}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 align-middle text-right">
-                        {!isAdmin ? (
-                          <span className="font-label text-[12.5px] text-on-surface-variant">
-                            Chỉ xem
-                          </span>
-                        ) : isConfirmingDelete ? (
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmDeleteRow(tier)}
-                              className="px-2.5 py-1 rounded-lg bg-error text-on-error font-label text-[12px] font-medium hover:opacity-90 whitespace-nowrap"
-                            >
-                              Xác nhận xóa
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[12px] font-medium hover:bg-surface-container-low whitespace-nowrap"
-                            >
-                              Hủy
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center justify-end gap-3">
-                            <button
-                              type="button"
-                              onClick={() => startEditRow(tier)}
-                              className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-primary hover:underline whitespace-nowrap"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                              <span>Sửa</span>
-                            </button>
-                            {canDelete && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingRowId(null);
-                                  setConfirmDeleteId(tier.id);
-                                }}
-                                className="inline-flex items-center gap-1 font-label text-[12.5px] font-medium text-error hover:underline whitespace-nowrap"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Xóa</span>
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
+                    <ThresholdTierRow
+                      key={tier.id}
+                      tier={tier}
+                      rangeText={rangeText}
+                      isAdmin={isAdmin}
+                      isEditing={isAdmin && editingRowId === tier.id}
+                      isConfirmingDelete={isAdmin && confirmDeleteId === tier.id}
+                      canDelete={isAdmin && !tier.isBaseFloor && draftTiers.length > 2}
+                      editState={{
+                        label: editLabel,
+                        minScore: editMinScore,
+                        colorHex: editColorHex,
+                        requirement: editRequirement,
+                      }}
+                      onEditStateChange={{
+                        setLabel: setEditLabel,
+                        setMinScore: setEditMinScore,
+                        setColorHex: setEditColorHex,
+                        setRequirement: setEditRequirement,
+                      }}
+                      onInlineScoreChange={handleInlineScoreChange}
+                      onSaveEdit={() => saveEditRow(tier)}
+                      onCancelEdit={cancelEditRow}
+                      onStartEdit={() => startEditRow(tier)}
+                      onConfirmDelete={() => handleConfirmDeleteRow(tier)}
+                      onBeginDelete={() => {
+                        setEditingRowId(null);
+                        setConfirmDeleteId(tier.id);
+                      }}
+                      onCancelDelete={() => setConfirmDeleteId(null)}
+                    />
                   );
                 })}
               </tbody>
