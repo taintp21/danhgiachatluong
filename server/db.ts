@@ -1482,16 +1482,6 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
       const reason = 'Tự động chốt điểm cuối tháng';
       insertScore.run(subject.id, period, JSON.stringify(criteriaBreakdown), reason, finalScore, dateText);
       insertAudit.run(crypto.randomUUID(), timeText, monthText, subject.id, subject.name, finalScore, reason);
-      appendSystemLogDb({
-        id: crypto.randomUUID(),
-        time: timeText,
-        category: 'Chấm điểm',
-        action: 'Tự động lưu kết quả chấm điểm cuối tháng',
-        target: `${subject.name} (${monthText})`,
-        detail: `Tổng điểm tự động: ${finalScore.toFixed(1)}`,
-        actor: 'Hệ thống tự động',
-        actorRole: 'Hệ thống',
-      });
       insertNotification.run(
         crypto.randomUUID(),
         `Hệ thống đã tự động lưu điểm thi đua ${subject.name} (${finalScore.toFixed(1)}) cho tháng ${monthText}.`,
