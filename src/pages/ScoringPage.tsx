@@ -24,6 +24,7 @@ import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
+import { parseMinFromRangeLabel, useScoringEventPresets, type EventPresetOption } from '../hooks/useScoringEventPresets';
 import { matchesSimpleQuery, normalizeText } from '../utils/searchText';
 import type {
   CriteriaScoreBreakdown,
@@ -50,32 +51,6 @@ const ARTICLE_14_ITEMS: string[] = [
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
   return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
-}
-
-interface EventPresetOption {
-  id: string;
-  code: string;
-  title: string;
-  desc?: string;
-  points: number;
-  min: number;
-  max: number;
-  rangeLabel: string;
-  isZeroMax: boolean;
-}
-
-function parseMinFromRangeLabel(rangeLabel: string | undefined, max: number): number {
-  if (max <= 0) return 0;
-  if (rangeLabel) {
-    const match = rangeLabel.match(/từ\s*(\d+)/i);
-    if (match) {
-      const parsed = parseInt(match[1], 10);
-      if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= max) {
-        return parsed;
-      }
-    }
-  }
-  return 1;
 }
 
 export function ScoringPage() {
@@ -228,60 +203,12 @@ export function ScoringPage() {
     setBaselineReadyFor(scoringContextKey);
   }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, allScorableItems, scoringContextKey]);
 
-  const eventPresetsByMode = useMemo(() => {
-    const mapItem = (c: CriterionItem): EventPresetOption => {
-      const maxPts = Math.max(0, Math.floor(c.max));
-      const minPts = parseMinFromRangeLabel(c.rangeLabel, maxPts);
-      const defaultPts =
-        maxPts === 0
-          ? 0
-          : Math.max(minPts, Math.min(maxPts, Math.round(c.def || maxPts)));
-      const rangeLabel =
-        c.rangeLabel?.trim() ||
-        (maxPts === 0 ? 'Xếp loại Không đạt' : `Tối đa ${maxPts} điểm`);
-
-      return {
-        id: c.id,
-        code: c.code,
-        title: c.name,
-        desc: c.desc && c.desc !== c.name ? c.desc : undefined,
-        points: defaultPts,
-        min: minPts,
-        max: maxPts,
-        rangeLabel,
-        isZeroMax: maxPts === 0,
-      };
-    };
-
-    return {
-      bonus: criteria
-        .filter((c) => c.cat === 'Điểm cộng' && c.active)
-        .map(mapItem),
-      penalty: criteria
-        .filter((c) => c.cat === 'Điểm trừ' && c.active)
-        .map(mapItem),
-    };
-  }, [criteria]);
-
-  const bonusPresets = eventPresetsByMode.bonus;
-  const penaltyPresets = useMemo(
-    () => eventPresetsByMode.penalty.filter((preset) => !preset.isZeroMax),
-    [eventPresetsByMode.penalty],
-  );
-
-  const findEventForPreset = (mode: 'bonus' | 'penalty', title: string) =>
-    events.find(
-      (ev) => ev.type === mode && normalizeText(ev.title) === normalizeText(title),
-    );
-
-  const legacyEvents = useMemo(
-    () =>
-      events.filter((ev) => {
-        const list = ev.type === 'bonus' ? bonusPresets : penaltyPresets;
-        return !list.some((p) => normalizeText(p.title) === normalizeText(ev.title));
-      }),
-    [events, bonusPresets, penaltyPresets],
-  );
+  const {
+    bonusPresets,
+    penaltyPresets,
+    findEventForPreset,
+    legacyEvents,
+  } = useScoringEventPresets(criteria, events);
 
   const togglePresetEvent = (mode: 'bonus' | 'penalty', preset: EventPresetOption) => {
     setEvents((prev) => {
