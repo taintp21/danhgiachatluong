@@ -25,11 +25,21 @@ export function ScoringPresetEditor({
   onCancel,
   onSave,
 }: ScoringPresetEditorProps) {
-  const accent = mode === 'bonus' ? 'success' : 'error';
   const title = mode === 'bonus' ? 'Điểm cộng' : 'Điểm trừ';
+  const styles = mode === 'bonus'
+    ? {
+        border: 'border-success/50',
+        focusBorder: 'focus:border-success',
+        button: 'bg-success text-on-success',
+      }
+    : {
+        border: 'border-error/50',
+        focusBorder: 'focus:border-error',
+        button: 'bg-error text-on-error',
+      };
 
   return (
-    <div className={`p-3 rounded border border-${accent}/50 bg-surface-container-lowest flex flex-col gap-2.5`}>
+    <div className={`p-3 rounded border ${styles.border} bg-surface-container-lowest flex flex-col gap-2.5`}>
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
@@ -39,7 +49,7 @@ export function ScoringPresetEditor({
             type="text"
             value={code}
             onChange={(event: ChangeEvent<HTMLInputElement>) => onCodeChange(event.target.value)}
-            className={`w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-${accent} focus:outline-none`}
+            className={`w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 ${styles.focusBorder} focus:outline-none`}
           />
         </div>
         <div className="col-span-2">
@@ -81,7 +91,7 @@ export function ScoringPresetEditor({
         <button
           type="button"
           onClick={onSave}
-          className={`px-3 py-1 rounded bg-${accent} text-on-${accent} font-label text-[12px] font-medium hover:opacity-90`}
+          className={`px-3 py-1 rounded ${styles.button} font-label text-[12px] font-medium hover:opacity-90`}
         >
           Lưu thay đổi
         </button>
