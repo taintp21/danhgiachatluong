@@ -1,12 +1,16 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { NavigationEntry, NavigateOptions } from './appDataNavigation';
-import { buildUrlForRoute } from './appDataNavigation';
+import { buildUrlForRoute, parseLocationToRoute } from './appDataNavigation';
 import type { RouteId, RoleType } from '../types/emulation';
 
 interface UseAppNavigationInput {
   role: RoleType;
+  isAuthenticated: boolean;
+  initialLocation: ReturnType<typeof parseLocationToRoute>;
+  locationPathname: string;
+  locationHash: string;
   canManageCriteria: boolean;
   currentRoute: RouteId;
   selectedSubjectId: string;
@@ -23,6 +27,10 @@ interface UseAppNavigationInput {
 /** Owns route transitions and in-app back-stack behavior. */
 export function useAppNavigation({
   role,
+  isAuthenticated,
+  initialLocation,
+  locationPathname,
+  locationHash,
   canManageCriteria,
   currentRoute,
   selectedSubjectId,
@@ -35,6 +43,59 @@ export function useAppNavigation({
   routerNavigate,
   showToast,
 }: UseAppNavigationInput) {
+  useEffect(() => {
+    const initialUrl = buildUrlForRoute(initialLocation.route, {
+      subjectId: initialLocation.subjectId || undefined,
+      scrollToId: initialLocation.scrollToId,
+    });
+    if (`${locationPathname}${locationHash}` !== initialUrl) {
+      routerNavigate(initialUrl, { replace: true });
+    }
+  }, [initialLocation, locationPathname, locationHash, routerNavigate]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      if (locationPathname !== '/dang-nhap') {
+        routerNavigate(buildUrlForRoute('login'), { replace: true });
+      }
+      return;
+    }
+
+    const parsed = parseLocationToRoute(locationPathname, locationHash);
+    const isRestricted =
+      parsed.route === 'system-log' ||
+      parsed.route === 'settings' ||
+      parsed.route === 'thresholds' ||
+      parsed.route === 'user-form' ||
+      parsed.route === 'criterion-form';
+    if (parsed.route === 'login' || (isRestricted && role !== 'reviewer')) {
+      setActiveNavSection('default');
+      setSelectedSubjectId('');
+      routerNavigate(buildUrlForRoute('dashboard'), { replace: true });
+      return;
+    }
+
+    setSelectedSubjectId(parsed.subjectId);
+    setActiveNavSection(parsed.navSection);
+    if (parsed.scrollToId) {
+      window.setTimeout(() => {
+        document.getElementById(parsed.scrollToId!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+  }, [
+    isAuthenticated, role, locationPathname, locationHash, routerNavigate,
+    setActiveNavSection, setSelectedSubjectId,
+  ]);
+
+  useEffect(() => {
+    if (pendingScrollRestoreRef.current === null) return;
+    const targetY = pendingScrollRestoreRef.current;
+    pendingScrollRestoreRef.current = null;
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
+    });
+  }, [currentRoute, selectedSubjectId]);
+
   const navigate = useCallback(
     (route: RouteId, options?: NavigateOptions) => {
       if (route === 'system-log' && role !== 'reviewer') {
