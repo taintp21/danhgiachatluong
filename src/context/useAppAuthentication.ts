@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router-dom';
 import {
   INITIAL_CRITERIA,
   INITIAL_THRESHOLDS,
@@ -19,6 +19,7 @@ import type {
   AuditLogEntry,
   CriterionItem,
   NotificationItem,
+  NavigationEntry,
   RoleType,
   ScoreEntry,
   SubjectRecord,
@@ -52,7 +53,7 @@ interface UseAppAuthenticationInput {
   setLoggedInUsername: Dispatch<SetStateAction<string>>;
   setRoleState: Dispatch<SetStateAction<RoleType>>;
   setIsAuthenticated: Dispatch<SetStateAction<boolean>>;
-  setHistoryStack: Dispatch<SetStateAction<never[]>>;
+  setHistoryStack: Dispatch<SetStateAction<NavigationEntry[]>>;
   setActiveNavSection: Dispatch<SetStateAction<'default' | 'settings' | 'thresholds'>>;
   setSubjects: Dispatch<SetStateAction<SubjectRecord[]>>;
   setScores: Dispatch<SetStateAction<ScoreEntry[]>>;
@@ -67,6 +68,7 @@ interface UseAppAuthenticationInput {
   applyBackendState: (data: BackendStatePayload) => void;
   appendSystemLog: AppendAuthLog;
   routerNavigate: NavigateFunction;
+  showToast: (message: string, tone?: 'info' | 'success' | 'error') => void;
 }
 
 export function useAppAuthentication({
@@ -92,6 +94,7 @@ export function useAppAuthentication({
   applyBackendState,
   appendSystemLog,
   routerNavigate,
+  showToast,
 }: UseAppAuthenticationInput) {
   const login = useCallback(
     async (username: string, password: string, unit?: string, rememberMe = false) => {
@@ -232,11 +235,11 @@ export function useAppAuthentication({
     setHistoryStack([]);
     setActiveNavSection('default');
     // Session invalidation is surfaced through the login flow; route immediately.
+    showToast(message, 'error');
     routerNavigate(buildUrlForRoute('login'), { replace: true });
-    return message;
   }, [
     routerNavigate, backendHydratedRef, setIsAuthenticated,
-    setHistoryStack, setActiveNavSection,
+    setHistoryStack, setActiveNavSection, showToast,
   ]);
 
   return { login, logout, handleSessionInvalid };
