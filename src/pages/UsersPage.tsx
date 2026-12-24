@@ -5,7 +5,7 @@ import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
-import { parseUserScopes, scopesOverlap, userHasScope } from '../utils/scopeUtils';
+import { scopesOverlap, userHasScope } from '../utils/scopeUtils';
 
 export function UsersPage() {
   const {
@@ -34,7 +34,7 @@ export function UsersPage() {
   );
   const visibleOrgUnits = isAdmin
     ? orgUnits
-    : parseUserScopes(currentUser?.scope).filter((scope) => orgUnits.includes(scope));
+    : orgUnits.filter((unit) => userHasScope(currentUser?.scope, unit));
   const activeScopeFilter =
     scopeFilter === 'all' ||
     (isAdmin && scopeFilter === SYSTEM_ADMIN_SCOPE) ||
@@ -259,15 +259,13 @@ export function UsersPage() {
                       <span className="font-semibold text-primary">{MAIN_ADMIN_SCOPE}</span>
                     ) : (
                       (() => {
-                        const scopes = parseUserScopes(u.scope);
+                        const scopes = orgUnits.filter((unit) => userHasScope(u.scope, unit));
+                        if (scopes.length === 0) return u.scope;
+
                         const topLevelUnits = new Set(
                           orgUnits.map((unit) => unit.split(' / ').map((part) => part.trim()).filter(Boolean)[0]).filter(Boolean),
                         );
                         const hasSingleTopLevelUnit = topLevelUnits.size === 1;
-                        if (
-                          scopes.length <= 1 &&
-                          !(hasSingleTopLevelUnit && scopes[0]?.includes(' / '))
-                        ) return u.scope;
 
                         type ScopeNode = { name: string; children: Map<string, ScopeNode> };
                         const roots = new Map<string, ScopeNode>();
@@ -312,6 +310,9 @@ export function UsersPage() {
                           </div>
                         ));
 
+                        if (hasSingleTopLevelUnit && scopes.length === 1 && !scopes[0].includes(' / ')) {
+                          return <span className="font-medium text-on-surface">Toàn đơn vị</span>;
+                        }
                         return <div className="space-y-2">{renderRoots}</div>;
                       })()
                     )}

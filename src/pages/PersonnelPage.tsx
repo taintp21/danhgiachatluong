@@ -1,5 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type ExcelJS from 'exceljs';
+import { userHasScope } from '../utils/scopeUtils';
 import {
   ArrowRightLeft,
   ArrowUpDown,
@@ -171,8 +172,7 @@ export function PersonnelPage() {
 
   const scopedSubjects = useMemo(() => {
     if (isAdmin) return subjects;
-    const allowed = new Set((currentUser?.scope ?? '').split(',').map((v) => v.trim().toLocaleLowerCase('vi')).filter(Boolean));
-    return subjects.filter((subject) => allowed.has((subject.group ?? '').trim().toLocaleLowerCase('vi')));
+    return subjects.filter((subject) => userHasScope(currentUser?.scope, subject.group ?? ''));
   }, [subjects, currentUser?.scope, isAdmin]);
 
   const kpis = useMemo(() => {

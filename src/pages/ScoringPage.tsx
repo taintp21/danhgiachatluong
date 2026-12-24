@@ -20,7 +20,7 @@ import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
 import { capitalizeSentence } from '../utils/textFormat';
-import { hasSystemWideScope } from '../utils/scopeUtils';
+import { hasSystemWideScope, userHasScope } from '../utils/scopeUtils';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -152,7 +152,7 @@ export function ScoringPage() {
     if (unitFilter === 'all') {
       return activeSubjects;
     }
-    return activeSubjects.filter((s) => s.group === unitFilter);
+    return activeSubjects.filter((subject) => userHasScope(unitFilter, subject.group));
   }, [activeSubjects, unitFilter]);
 
   const [subjectId, setSubjectId] = useState<string>(() => initialSubject?.id ?? '');

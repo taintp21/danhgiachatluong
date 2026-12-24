@@ -289,7 +289,7 @@ export function UserFormPage() {
                     Đã chọn {selectedScopes.length} / {orgUnits.length} đơn vị
                   </p>
                   <p className="font-body text-[12px] text-on-surface-variant">
-                    Có thể chọn một hoặc nhiều đơn vị mà tài khoản này được phép quản lý công việc.
+                    Chọn một đơn vị cấp trên sẽ tự bao gồm toàn bộ đơn vị trực thuộc, kể cả các đơn vị được bổ sung sau này.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
