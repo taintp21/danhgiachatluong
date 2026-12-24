@@ -58,6 +58,7 @@ import {
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
 import type { AppDataContextValue, ToastAction, ToastState } from './appDataTypes';
+import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, type PersistedState } from './appDataPersistence';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
