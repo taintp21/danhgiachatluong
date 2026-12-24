@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { invoke } from '@tauri-apps/api/core';
-import { INITIAL_CRITERIA } from '../data/initialData';
 import {
   ApiError,
   fetchBootstrapState,
@@ -137,8 +136,7 @@ export function useAppDataLifecycle({
       cancelled = true;
     };
   }, [
-    applyBackendState, routerNavigate, currentUser,
-    setOrgUnits, setIsAppBooting, setIsAuthenticated, backendHydratedRef,
+    applyBackendState, routerNavigate,
   ]);
 
   useEffect(() => {
