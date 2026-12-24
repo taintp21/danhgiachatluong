@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { calculateFinalScore, validateScoreSave } from '../src/context/appDataScoring';
+import { calculateFinalScore, validateScoreSave } from '../src/context/scoring/appDataScoring';
 
 test('caps bonus at five points', () => {
   assert.equal(calculateFinalScore(80, 12, 3), 82);
