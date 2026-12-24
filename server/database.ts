@@ -1,44 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import crypto from 'node:crypto';
-import { argon2id, argon2Verify } from 'hash-wasm';
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  INITIAL_AUDIT_LOGS,
-  INITIAL_CRITERIA,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_SCORES,
-  INITIAL_SUBJECTS,
-  INITIAL_SYSTEM_LOGS,
-  INITIAL_THRESHOLD_AUDITS,
-  INITIAL_THRESHOLDS,
-  INITIAL_USERS,
-  ORG_UNITS,
-} from '../src/data/initialData';
-import type {
-  AuditLogEntry,
-  CriterionItem,
-  NotificationItem,
-  ScoreEntry,
-  SubjectRecord,
-  SystemLogEntry,
-  SystemUser,
-  ThresholdAuditEntry,
-  ThresholdConfig,
-} from '../src/types/emulation';
-
-export interface BackendStatePayload {
-  subjects: SubjectRecord[];
-  scores: ScoreEntry[];
-  auditLogs: AuditLogEntry[];
-  criteria: CriterionItem[];
-  users: SystemUser[];
-  orgUnits: string[];
-  thresholds: ThresholdConfig;
-  thresholdAudits: ThresholdAuditEntry[];
-  notifications: NotificationItem[];
-  systemLogs: SystemLogEntry[];
-}
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_PATH = process.env.SQLITE_DB_PATH
