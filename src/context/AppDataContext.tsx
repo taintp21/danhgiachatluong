@@ -15,12 +15,10 @@ import {
   INITIAL_CRITERIA,
   INITIAL_THRESHOLDS,
   SUPER_ADMIN_USER,
-  SYSTEM_ADMIN_SCOPE,
 } from '../data/initialData';
 import {
   ApiError,
   apiAppendSystemLog,
-  apiLogin,
   apiMarkNotificationsRead,
   fetchBootstrapState,
   fetchPublicOrgUnits,
@@ -28,7 +26,6 @@ import {
   getRememberLogin,
   IS_TAURI,
   setAuthToken,
-  setRememberLogin,
   type BackendStatePayload,
 } from '../utils/apiClient';
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
@@ -42,8 +39,6 @@ import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
-import { normalizeUsername } from '../utils/textFormat';
-import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './useSubjectOperations';
 import { useCriterionOperations } from './useCriterionOperations';
@@ -51,6 +46,7 @@ import { useUserAccountOperations } from './useUserAccountOperations';
 import { useScoringOperations } from './useScoringOperations';
 import { useOrgUnitOperations } from './useOrgUnitOperations';
 import { useAppNavigation } from './useAppNavigation';
+import { useAppAuthentication } from './useAppAuthentication';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -281,27 +277,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const { toast, showToast, pauseToast, resumeToast, dismissToast } = useAppToast();
 
-  const handleSessionInvalid = useCallback((event: Event) => {
-    const message = (event as CustomEvent<string>).detail || 'Phiên đăng nhập đã kết thúc.';
-    setAuthToken(null);
-    backendHydratedRef.current = false;
-    setIsAuthenticated(false);
-    setHistoryStack([]);
-    setActiveNavSection('default');
-    showToast(message, 'error');
-    routerNavigate(buildUrlForRoute('login'), { replace: true });
-  }, [routerNavigate, showToast]);
-
   const handleVersionConflict = useCallback((event: Event) => {
     const message = (event as CustomEvent<string>).detail || 'Dữ liệu đã thay đổi ở máy khác. Vui lòng tải lại trang.';
     showToast(message, 'error');
   }, [showToast]);
-
-  useSessionMonitor(
-    isAuthenticated && backendHydratedRef.current,
-    handleSessionInvalid,
-    handleVersionConflict,
-  );
 
   const currentUser = useMemo(() => {
     const cleanLogged = loggedInUsername.trim().toLowerCase();
@@ -364,6 +343,38 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       return logEntry;
     },
     [currentUserName, currentUserRoleLabel, canSyncApi],
+  );
+
+  const { login, logout, handleSessionInvalid } = useAppAuthentication({
+    users,
+    currentUser,
+    currentUserName,
+    loggedInUsername,
+    setLoggedInUsername,
+    setRoleState,
+    setIsAuthenticated,
+    setHistoryStack,
+    setActiveNavSection,
+    setSubjects,
+    setScores,
+    setAuditLogs,
+    setCriteria,
+    setUsers,
+    setThresholds,
+    setThresholdAudits,
+    setNotifications,
+    setSystemLogs,
+    backendHydratedRef,
+    applyBackendState,
+    appendSystemLog,
+    routerNavigate,
+    showToast,
+  });
+
+  useSessionMonitor(
+    isAuthenticated && backendHydratedRef.current,
+    handleSessionInvalid,
+    handleVersionConflict,
   );
 
   const setRole = useCallback(
@@ -463,132 +474,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     routerNavigate,
     showToast,
   });
-
-  const login = useCallback(
-    async (username: string, password: string, unit?: string, rememberMe = false) => {
-      setRememberLogin(rememberMe);
-      const cleanUser = normalizeUsername(username);
-      const cleanUnit = unit?.trim() ?? '';
-      if (!cleanUser || !password) {
-        return { ok: false, error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' };
-      }
-
-      try {
-        const authRes = await apiLogin(cleanUser, password, cleanUnit || undefined);
-        const data = await fetchBootstrapState();
-        applyBackendState(data);
-        backendHydratedRef.current = true;
-
-        const matched = authRes.user;
-        const isAdminAccount = isAdminAccountUser(matched);
-
-        setLoggedInUsername(matched.username);
-        setRoleState(matched.roleKey);
-        setIsAuthenticated(true);
-        setHistoryStack([]);
-        setActiveNavSection('default');
-
-        routerNavigate(buildUrlForRoute('dashboard'));
-        const logUnit = isAdminAccount ? cleanUnit || SYSTEM_ADMIN_SCOPE : cleanUnit;
-        appendSystemLog(
-          {
-            category: 'Hệ thống',
-            action: 'Đăng nhập hệ thống',
-            target: `${matched.name} (${matched.username})`,
-            detail: logUnit
-              ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${isAdminAccount ? 'Quản lý hệ thống' : 'Người chấm'}`
-              : `Đăng nhập với vai trò ${isAdminAccount ? 'Quản lý hệ thống' : 'Người chấm'}`,
-            actor: matched.name,
-            actorRole: matched.role,
-          },
-          true,
-        );
-        return { ok: true };
-      } catch (err) {
-        if (err instanceof ApiError) {
-          setAuthToken(null);
-          backendHydratedRef.current = false;
-          return { ok: false, error: err.message };
-        }
-        // Fallback to local auth when Express backend is not running
-      }
-
-      if (!import.meta.env.DEV || IS_TAURI) {
-        // Tauri luôn xác thực qua SQLite cục bộ; không fallback sang state demo khi API lỗi.
-        return {
-          ok: false,
-          error: IS_TAURI
-            ? 'Không kết nối được dịch vụ dữ liệu cục bộ. Hãy đóng và mở lại ứng dụng.'
-            : 'Không kết nối được máy chủ. Vui lòng thử lại sau.',
-        };
-      }
-
-      const matched = users.find((u) => u.username.toLowerCase() === cleanUser.toLowerCase());
-      // Chỉ dùng khi chạy dev mà chưa bật API: tài khoản phải có mật khẩu rõ ràng, không có mật khẩu mặc định.
-      const plan = buildLocalLoginPlan(matched, password, cleanUnit);
-      if (!plan.ok) return { ok: false, error: plan.error };
-      const { user: localUser, isAdminAccount, logUnit } = plan;
-      setLoggedInUsername(localUser.username);
-      setRoleState(localUser.roleKey);
-      setIsAuthenticated(true);
-      setHistoryStack([]);
-      setActiveNavSection('default');
-
-      routerNavigate(buildUrlForRoute('dashboard'));
-      appendSystemLog({
-        category: 'Hệ thống',
-        action: 'Đăng nhập hệ thống',
-        target: `${localUser.name} (${localUser.username})`,
-        detail: logUnit
-          ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${localUser.role}`
-          : `Đăng nhập với vai trò ${localUser.role}`,
-        actor: localUser.name,
-        actorRole: localUser.role,
-      });
-      return { ok: true };
-    },
-    [users, appendSystemLog, applyBackendState, routerNavigate],
-  );
-
-  const logout = useCallback(() => {
-    appendSystemLog(
-      {
-        category: 'Hệ thống',
-        action: 'Đăng xuất hệ thống',
-        target: `${currentUserName} (${loggedInUsername})`,
-        detail: 'Kết thúc phiên làm việc',
-      },
-      true,
-    );
-    if (currentUser?.scope) {
-      const firstScope = currentUser.scope.split(',')[0].trim();
-      if (firstScope) {
-        try {
-          localStorage.setItem('td_last_login_unit', firstScope);
-        } catch {
-          // ignore
-        }
-      }
-    }
-    setAuthToken(null);
-    backendHydratedRef.current = false;
-    if (IS_TAURI) {
-      setSubjects([]);
-      setScores([]);
-      setAuditLogs([]);
-      setCriteria([]);
-      setUsers([]);
-      setThresholds(INITIAL_THRESHOLDS);
-      setThresholdAudits([]);
-      setNotifications([]);
-      setSystemLogs([]);
-    }
-    setIsAuthenticated(false);
-    setHistoryStack([]);
-    setActiveNavSection('default');
-
-    routerNavigate(buildUrlForRoute('login'));
-  }, [appendSystemLog, currentUserName, loggedInUsername, routerNavigate]);
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
