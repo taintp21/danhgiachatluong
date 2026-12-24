@@ -19,7 +19,6 @@ import type {
   AuditLogEntry,
   CriterionItem,
   NotificationItem,
-  NavigationEntry,
   RoleType,
   ScoreEntry,
   SubjectRecord,
@@ -30,7 +29,7 @@ import type {
   ThresholdConfig,
 } from '../types/emulation';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
-import { buildUrlForRoute } from './appDataNavigation';
+import { buildUrlForRoute, type NavigationEntry } from './appDataNavigation';
 import { normalizeUsername } from '../utils/textFormat';
 
 type AppendAuthLog = (
