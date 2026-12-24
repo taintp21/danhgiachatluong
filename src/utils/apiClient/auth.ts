@@ -8,6 +8,16 @@ export async function fetchPublicOrgUnits(): Promise<string[]> {
   return res.orgUnits;
 }
 
+export interface PublicOrgUnit {
+  name: string;
+  parentName: string | null;
+}
+
+export async function fetchPublicOrgUnitHierarchy(): Promise<PublicOrgUnit[]> {
+  const res = await apiFetch<{ ok: boolean; orgUnits: string[]; hierarchy?: PublicOrgUnit[] }>('/api/public/org-units');
+  return res.hierarchy ?? res.orgUnits.map((name) => ({ name, parentName: null }));
+}
+
 export async function apiLogin(
   username: string,
   password: string,
