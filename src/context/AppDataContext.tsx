@@ -14,7 +14,6 @@ import {
   CURRENT_MONTH_VALUE,
   INITIAL_CRITERIA,
   INITIAL_THRESHOLDS,
-  MAIN_ADMIN_SCOPE,
   SUPER_ADMIN_USER,
   SYSTEM_ADMIN_SCOPE,
 } from '../data/initialData';
@@ -63,10 +62,9 @@ import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
 import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { buildCurrentProfileUpdate } from './appDataProfile';
-import { buildUserCreationPlan } from './appDataUserAccounts';
-import { buildUserActiveTogglePlan, buildUserUpdatePlan } from './appDataUserAccounts';
+import { buildUserActiveTogglePlan, buildUserCreationPlan, buildUserUpdatePlan } from './appDataUserAccounts';
 import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
-import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
+import { capitalizeSentence, normalizeUsername } from '../utils/textFormat';
 import { buildThresholdUpdatePlan } from './appDataThresholds';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
 import type {
