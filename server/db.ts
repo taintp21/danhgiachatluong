@@ -1,8 +1,5 @@
-import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
 import { argon2id, argon2Verify } from 'hash-wasm';
-import fs from 'node:fs';
-import path from 'node:path';
 import {
   INITIAL_AUDIT_LOGS,
   INITIAL_CRITERIA,
@@ -40,63 +37,10 @@ export interface BackendStatePayload {
   systemLogs: SystemLogEntry[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const DB_PATH = process.env.SQLITE_DB_PATH
-  ? path.resolve(process.env.SQLITE_DB_PATH)
-  : path.join(DATA_DIR, 'app.db');
+import { db } from './database';
+export { db } from './database';
 
-fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
-// The app database contains no user data during this setup phase.
-// If the runtime file is missing or corrupt, recreate it from the clean seed when available.
-const SEED_DB_PATH = process.env.SQLITE_SEED_DB_PATH
-  ? path.resolve(process.env.SQLITE_SEED_DB_PATH)
-  : path.join(DATA_DIR, 'seed-app.db');
-
-function isHealthySqliteDatabase(filePath: string): boolean {
-  if (!fs.existsSync(filePath)) return false;
-  let probe: DatabaseSync | undefined;
-  try {
-    probe = new DatabaseSync(filePath, { readOnly: true });
-    const result = probe.prepare('PRAGMA quick_check(1)').get() as Record<string, unknown> | undefined;
-    return result ? Object.values(result)[0] === 'ok' : false;
-  } catch {
-    return false;
-  } finally {
-    probe?.close();
-  }
-}
-
-function quarantineCorruptDatabase(filePath: string): string | null {
-  if (!fs.existsSync(filePath)) return null;
-
-  const suffix = `.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`;
-  const backupPath = `${filePath}${suffix}`;
-  for (const fileSuffix of ['', '-wal', '-shm']) {
-    const source = `${filePath}${fileSuffix}`;
-    if (!fs.existsSync(source)) continue;
-    fs.renameSync(source, `${backupPath}${fileSuffix}`);
-  }
-  return backupPath;
-}
-
-if (!isHealthySqliteDatabase(DB_PATH)) {
-  const quarantinedPath = quarantineCorruptDatabase(DB_PATH);
-  if (quarantinedPath) {
-    console.error(`[SQLite] Database failed integrity check and was preserved for diagnosis: ${quarantinedPath}`);
-  }
-
-  if (isHealthySqliteDatabase(SEED_DB_PATH)) {
-    fs.copyFileSync(SEED_DB_PATH, DB_PATH);
-    console.warn(`[SQLite] Created a fresh database from the bundled seed: ${DB_PATH}`);
-  } else {
-    console.warn(`[SQLite] No valid seed database found at ${SEED_DB_PATH}; initializing an empty database.`);
-  }
-}
-export const db = new DatabaseSync(DB_PATH);
-db.exec('PRAGMA busy_timeout = 10000;');
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA foreign_keys = ON;');
 
 /**
  * Băm của một chuỗi ngẫu nhiên không ai biết: dùng khi tài khoản chưa có mật khẩu.
