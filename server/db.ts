@@ -916,8 +916,8 @@ export function upsertScoreDb(
       `INSERT OR REPLACE INTO scores (
         subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
         article14_violation, article14_items_json, events_json, manual_adjust,
-        reason, final_score, status, updated, updated_by, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        reason, final_score, status, updated, updated_by, version, demo_batch_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       sc.subjectId,
       sc.period,
@@ -934,12 +934,13 @@ export function upsertScoreDb(
       sc.updated,
       sc.updatedBy,
       nextVersion,
+      sc.demoBatchId ?? null,
     );
 
     if (auditLog) {
       db.prepare(
-        `INSERT OR REPLACE INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status, demo_batch_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         auditLog.id,
         auditLog.time,
@@ -951,6 +952,7 @@ export function upsertScoreDb(
         auditLog.reason,
         auditLog.user,
         auditLog.status,
+        auditLog.demoBatchId ?? null,
       );
     }
 
