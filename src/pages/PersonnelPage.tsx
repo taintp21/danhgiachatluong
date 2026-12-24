@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 
-
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import type { SubjectRecord } from '../types/emulation';
@@ -8,7 +7,6 @@ import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
 import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
 import { exportPersonnelToExcel } from '../utils/personnelExcelExport';
-import { PersonnelImportAction } from '../components/personnel/PersonnelImportAction';
 import { PersonnelTable } from '../components/personnel/PersonnelTable';
 import { PersonnelActionModals } from '../components/personnel/PersonnelActionModals';
 import { PersonnelOverviewCards } from '../components/personnel/PersonnelOverviewCards';
