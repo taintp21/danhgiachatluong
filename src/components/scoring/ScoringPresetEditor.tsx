@@ -65,7 +65,7 @@ export function ScoringPresetEditor({
             onChange={(event: ChangeEvent<HTMLInputElement>) =>
               onMaxPointsChange(event.target.value.replace(/[^0-9]/g, ''))
             }
-            className={`w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-${accent} focus:outline-none tabular-nums`}
+            className={`w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 ${styles.focusBorder} focus:outline-none tabular-nums`}
           />
         </div>
       </div>
@@ -77,7 +77,7 @@ export function ScoringPresetEditor({
           type="text"
           value={name}
           onChange={(event: ChangeEvent<HTMLInputElement>) => onNameChange(event.target.value)}
-          className={`w-full rounded border border-outline-variant bg-surface-container-low font-body text-[13px] text-on-surface py-1.5 px-2.5 focus:border-${accent} focus:outline-none`}
+          className={`w-full rounded border border-outline-variant bg-surface-container-low font-body text-[13px] text-on-surface py-1.5 px-2.5 ${styles.focusBorder} focus:outline-none`}
         />
       </div>
       <div className="flex items-center justify-end gap-2">
