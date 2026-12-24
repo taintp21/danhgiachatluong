@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { apiCreateUser, apiUpdateUser } from '../utils/apiClient';
-import type { RoleType, SystemLogCategory, SystemLogEntry, SystemUser } from '../types/emulation';
+import { apiCreateUser, apiUpdateUser } from '../../utils/apiClient';
+import type { RoleType, SystemLogCategory, SystemLogEntry, SystemUser } from '../../types/emulation';
 import {
   buildUserActiveTogglePlan,
   buildUserCreationPlan,

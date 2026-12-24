@@ -1,6 +1,6 @@
-import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
-import type { SystemUser } from '../types/emulation';
-import { capitalizePersonName } from '../utils/textFormat';
+import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../../data/initialData';
+import type { SystemUser } from '../../types/emulation';
+import { capitalizePersonName } from '../../utils/textFormat';
 
 export interface CurrentProfileUpdateInput {
   username: string;

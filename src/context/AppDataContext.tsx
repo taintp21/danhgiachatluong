@@ -34,11 +34,11 @@ import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './useSubjectOperations';
 import { useCriterionOperations } from './useCriterionOperations';
-import { useUserAccountOperations } from './useUserAccountOperations';
+import { useUserAccountOperations } from './accounts/useUserAccountOperations';
 import { useScoringOperations } from './scoring/useScoringOperations';
 import { useOrgUnitOperations } from './useOrgUnitOperations';
 import { useAppNavigation } from './useAppNavigation';
-import { useAppAuthentication } from './useAppAuthentication';
+import { useAppAuthentication } from './accounts/useAppAuthentication';
 import { useAppDataLifecycle } from './useAppDataLifecycle';
 import type {
   AuditLogEntry,

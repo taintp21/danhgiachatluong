@@ -1,6 +1,6 @@
-import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
-import type { SystemUser } from '../types/emulation';
-import { userHasScope } from '../utils/scopeUtils';
+import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../../data/initialData';
+import type { SystemUser } from '../../types/emulation';
+import { userHasScope } from '../../utils/scopeUtils';
 
 export function isAdminAccountUser(user: SystemUser): boolean {
   return Boolean(

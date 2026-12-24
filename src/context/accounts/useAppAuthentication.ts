@@ -5,7 +5,7 @@ import {
   INITIAL_CRITERIA,
   INITIAL_THRESHOLDS,
   SYSTEM_ADMIN_SCOPE,
-} from '../data/initialData';
+} from '../../data/initialData';
 import {
   ApiError,
   apiLogin,
@@ -14,7 +14,7 @@ import {
   setAuthToken,
   setRememberLogin,
   type BackendStatePayload,
-} from '../utils/apiClient';
+} from '../../utils/apiClient';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -27,10 +27,10 @@ import type {
   SystemUser,
   ThresholdAuditEntry,
   ThresholdConfig,
-} from '../types/emulation';
+} from '../../types/emulation';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
-import { buildUrlForRoute, type NavigationEntry } from './appDataNavigation';
-import { normalizeUsername } from '../utils/textFormat';
+import { buildUrlForRoute, type NavigationEntry } from '../appDataNavigation';
+import { normalizeUsername } from '../../utils/textFormat';
 
 type AppendAuthLog = (
   entry: {

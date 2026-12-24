@@ -1,12 +1,12 @@
-import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
-import type { RoleType, SystemUser } from '../types/emulation';
-import { formatUserScopes, parseUserScopes } from '../utils/scopeUtils';
+import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../../data/initialData';
+import type { RoleType, SystemUser } from '../../types/emulation';
+import { formatUserScopes, parseUserScopes } from '../../utils/scopeUtils';
 import {
   capitalizePersonName,
   normalizeUsername,
   validateFullName,
   validateUsername,
-} from '../utils/textFormat';
+} from '../../utils/textFormat';
 
 type UserUpdateInput = Partial<Omit<SystemUser, 'id' | 'roleKey'>>;
 
