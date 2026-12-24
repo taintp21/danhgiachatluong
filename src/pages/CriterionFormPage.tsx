@@ -107,6 +107,7 @@ export function CriterionFormPage() {
         rangeLabel: cleanRangeLabel,
       });
       showToast('Đã cập nhật tiêu chí thành công.');
+      unsavedPrompt.markClean();
       setHasUnsavedChanges(false);
       navigate('criteria');
       return;
@@ -125,6 +126,7 @@ export function CriterionFormPage() {
       active: true,
     });
     showToast('Đã thêm tiêu chí mới thành công.');
+    unsavedPrompt.markClean();
     setHasUnsavedChanges(false);
     navigate('criteria');
   };
