@@ -63,6 +63,7 @@ import { loadPersisted, STORAGE_KEY, type PersistedState } from './appDataPersis
 import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
+import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
@@ -480,27 +481,27 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const { toast, showToast, pauseToast, resumeToast, dismissToast } = useAppToast();
 
-  useEffect(() => {
-    if (!isAuthenticated || !backendHydratedRef.current) return;
-    const forceLogout = (event: Event) => {
-      const message = (event as CustomEvent<string>).detail || 'Phiên đăng nhập đã kết thúc.';
-      setAuthToken(null);
-      backendHydratedRef.current = false;
-      setIsAuthenticated(false);
-      setHistoryStack([]);
-      setActiveNavSection('default');
-      showToast(message, 'error');
-      routerNavigate(buildUrlForRoute('login'), { replace: true });
-    };
-    const onVersionConflict = (event: Event) => {
-      const message = (event as CustomEvent<string>).detail || 'Dữ liệu đã thay đổi ở máy khác. Vui lòng tải lại trang.';
-      showToast(message, 'error');
-    };
-    window.addEventListener('td:session-invalid', forceLogout);
-    window.addEventListener('td:version-conflict', onVersionConflict);
-    const timer = window.setInterval(() => { apiCheckSession().catch(() => {}); }, 8000);
-    return () => { window.removeEventListener('td:session-invalid', forceLogout); window.removeEventListener('td:version-conflict', onVersionConflict); window.clearInterval(timer); };
-  }, [isAuthenticated, routerNavigate, showToast]);
+  const handleSessionInvalid = useCallback((event: Event) => {
+    const message = (event as CustomEvent<string>).detail || 'Phiên đăng nhập đã kết thúc.';
+    setAuthToken(null);
+    backendHydratedRef.current = false;
+    setIsAuthenticated(false);
+    setHistoryStack([]);
+    setActiveNavSection('default');
+    showToast(message, 'error');
+    routerNavigate(buildUrlForRoute('login'), { replace: true });
+  }, [routerNavigate, showToast]);
+
+  const handleVersionConflict = useCallback((event: Event) => {
+    const message = (event as CustomEvent<string>).detail || 'Dữ liệu đã thay đổi ở máy khác. Vui lòng tải lại trang.';
+    showToast(message, 'error');
+  }, [showToast]);
+
+  useSessionMonitor(
+    isAuthenticated && backendHydratedRef.current,
+    handleSessionInvalid,
+    handleVersionConflict,
+  );
 
   const currentUser = useMemo(() => {
     const cleanLogged = loggedInUsername.trim().toLowerCase();
