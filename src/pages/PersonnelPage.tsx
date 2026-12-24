@@ -37,6 +37,7 @@ import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getMainSubjectCode } from '../utils/subjectUtils';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
 import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
+import { exportPersonnelToExcel } from '../utils/personnelExcelExport';
 
 function SortDirectionIcon({ direction }: { direction: 'asc' | 'desc' }) {
   return (
@@ -224,50 +225,7 @@ export function PersonnelPage() {
   };
 
   const handleExportExcel = async () => {
-    const ExcelJS = (await import('exceljs')).default;
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Danh sách quân nhân');
-    ws.columns = [
-      { header: 'Nhóm', key: 'subjectCode', width: 18 },
-      { header: 'Họ và tên', key: 'name', width: 28 },
-      { header: 'Cấp bậc', key: 'level', width: 22 },
-      { header: 'Chức vụ', key: 'position', width: 24 },
-      { header: 'Đơn vị', key: 'group', width: 24 },
-      { header: 'Trạng thái', key: 'status', width: 20 },
-      { header: 'Ghi chú', key: 'note', width: 30 },
-    ];
-    const headerRow = ws.getRow(1);
-    headerRow.height = 24;
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF217346' } };
-    headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-    headerRow.eachCell((cell) => { cell.border = { bottom: { style: 'medium', color: { argb: 'FF185C37' } } }; });
-    filtered.forEach((p) => {
-      const row = ws.addRow({
-        subjectCode: getMainSubjectCode(p),
-        name: p.name,
-        level: p.rank,
-        position: p.position,
-        group: p.group,
-        status: p.status,
-        note: p.note || '',
-      });
-      row.eachCell((cell) => {
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: row.number % 2 === 0 ? 'FFEAF3ED' : 'FFFFFFFF' } };
-        cell.border = { bottom: { style: 'hair', color: { argb: 'FFD5E5DA' } } };
-        cell.alignment = { vertical: 'middle', wrapText: true };
-      });
-    });
-    const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'danh-sach-quan-nhan.xlsx';
-    a.click();
-    URL.revokeObjectURL(url);
+    await exportPersonnelToExcel(filtered);
     showToast(
       `Đã xuất ${filtered.length} quân nhân. Tệp đã được tải xuống thư mục Downloads.`,
       'success',
