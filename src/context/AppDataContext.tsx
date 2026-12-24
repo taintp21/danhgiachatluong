@@ -29,7 +29,7 @@ import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
-import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './useSubjectOperations';
