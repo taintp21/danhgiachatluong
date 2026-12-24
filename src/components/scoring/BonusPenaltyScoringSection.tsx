@@ -171,6 +171,7 @@ export function BonusPenaltyScoringSection({
                 }
               />
             </div>
+            </div>
             )}
           </section>
 
