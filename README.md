@@ -117,7 +117,23 @@ npm run tauri:dev
 
 Lệnh này khởi động giao diện Vite và backend cục bộ để chạy ứng dụng Tauri.
 
-## 6. Đóng gói ứng dụng Windows
+## 6. Tạo lại bộ icon ứng dụng
+
+Khi thay đổi hình biểu tượng, dùng file PNG nguồn `public/assets/main_icon.png` (nên là ảnh vuông, độ phân giải cao; khuyến nghị 1024×1024) và chạy tại thư mục gốc dự án:
+
+```powershell
+npx tauri icon public/assets/main_icon.png --output src-tauri/icons
+```
+
+Lệnh trên tạo lại các kích thước icon cần thiết cho Windows và các định dạng được Tauri hỗ trợ trong `src-tauri/icons/`. Đây là thư mục đang được khai báo trong `src-tauri/tauri.conf.json`; không cần tự đổi tên hoặc chép thủ công từng file.
+
+Sau khi tạo icon, build lại bộ cài:
+
+```powershell
+npm run tauri:build
+```
+
+## 7. Đóng gói ứng dụng Windows
 
 Chạy tại thư mục gốc dự án:
 
@@ -140,13 +156,13 @@ src-tauri/target/release/bundle/
 
 **Lưu ý:** Script `prepare-tauri-runtime.mjs` hiện chỉ hỗ trợ build trên Windows và sẽ kiểm tra `data/seed-app.db` trước khi đóng gói. Không xóa file `src-tauri/binaries/node.exe` sau khi đã chuẩn bị runtime nếu chưa hiểu rõ quy trình build.
 
-## 7. Máy người dùng cuối cần cài gì?
+## 8. Máy người dùng cuối cần cài gì?
 
 Nếu chỉ cài và sử dụng bộ cài đã build, người dùng **không cần** cài Node.js, npm, Rust, Git hay Visual Studio Build Tools. Ứng dụng đã đóng gói backend và Node.js runtime riêng.
 
 Thành phần hệ thống cần lưu ý là **Microsoft Edge WebView2 Runtime**. Windows 10/11 thường đã có sẵn; nếu thiếu, cài từ trang chính thức ở mục 2.2.
 
-## 8. Kiểm tra nhanh khi gặp lỗi
+## 9. Kiểm tra nhanh khi gặp lỗi
 
 | Hiện tượng | Cần kiểm tra |
 | --- | --- |
@@ -157,7 +173,7 @@ Thành phần hệ thống cần lưu ý là **Microsoft Edge WebView2 Runtime**
 | Không tìm thấy `data/seed-app.db` | Kiểm tra file seed database trong source trước khi build. |
 | Ứng dụng không hiển thị giao diện hoặc báo thiếu WebView2 | Cài Microsoft Edge WebView2 Runtime. |
 
-## 9. Liên kết tải chính thức
+## 10. Liên kết tải chính thức
 
 - [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
