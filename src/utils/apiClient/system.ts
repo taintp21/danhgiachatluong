@@ -35,3 +35,11 @@ export async function apiDeleteDemoScoreBatch(id: string): Promise<void> {
     body: JSON.stringify({}),
   });
 }
+
+export async function apiDeleteAllDemoScoreBatches(): Promise<number> {
+  const res = await apiFetch<{ ok: boolean; deletedBatches: number }>('/api/demo-score-batches', {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+  return res.deletedBatches;
+}
