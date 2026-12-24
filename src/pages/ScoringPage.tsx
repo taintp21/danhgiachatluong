@@ -1405,7 +1405,6 @@ export function ScoringPage() {
             onExpandedChange={setArticle14Expanded}
             selectedItems={article14Items}
             onSelectedItemsChange={setArticle14Items}
-            checked={article14Checked}
             onCheckedChange={setArticle14Checked}
           />          );
                 })}
