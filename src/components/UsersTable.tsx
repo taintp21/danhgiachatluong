@@ -3,6 +3,7 @@ import { Pagination } from './Pagination';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
+import { parseUserScopes } from '../utils/scopeUtils';
 
 interface UsersTableProps {
   pageSlice: SystemUser[];
