@@ -1,8 +1,8 @@
 import {
   getRememberLogin,
   IS_TAURI,
-} from '../utils/apiClient';
-import { sanitizePersisted } from '../utils/sanitizeState';
+} from '../../utils/apiClient';
+import { sanitizePersisted } from '../../utils/sanitizeState';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -14,7 +14,7 @@ import type {
   SystemUser,
   ThresholdAuditEntry,
   ThresholdConfig,
-} from '../types/emulation';
+} from '../../types/emulation';
 
 export const STORAGE_KEY = 'td_app_state_v3';
 export const LEGACY_STORAGE_KEYS = ['td_app_state_v2', 'td_app_state_v1'] as const;

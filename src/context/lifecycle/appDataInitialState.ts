@@ -12,9 +12,9 @@ import {
   ORG_UNITS,
   SUPER_ADMIN_USER,
   SYSTEM_ADMIN_SCOPE,
-} from '../data/initialData';
-import { IS_TAURI } from '../utils/apiClient';
-import { formatUserScopes, parseUserScopes } from '../utils/scopeUtils';
+} from '../../data/initialData';
+import { IS_TAURI } from '../../utils/apiClient';
+import { formatUserScopes, parseUserScopes } from '../../utils/scopeUtils';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -25,7 +25,7 @@ import type {
   SystemUser,
   ThresholdAuditEntry,
   ThresholdConfig,
-} from '../types/emulation';
+} from '../../types/emulation';
 import type { PersistedState } from './appDataPersistence';
 
 export interface InitialAppDataState {

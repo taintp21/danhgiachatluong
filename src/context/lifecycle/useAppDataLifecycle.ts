@@ -11,7 +11,7 @@ import {
   IS_TAURI,
   setAuthToken,
   type BackendStatePayload,
-} from '../utils/apiClient';
+} from '../../utils/apiClient';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -23,13 +23,13 @@ import type {
   SystemUser,
   ThresholdAuditEntry,
   ThresholdConfig,
-} from '../types/emulation';
+} from '../../types/emulation';
 import {
   LEGACY_STORAGE_KEYS,
   STORAGE_KEY,
   type PersistedState,
 } from './appDataPersistence';
-import { buildUrlForRoute } from './navigation/appDataNavigation';
+import { buildUrlForRoute } from '../navigation/appDataNavigation';
 
 interface UseAppDataLifecycleInput {
   isAuthenticated: boolean;
