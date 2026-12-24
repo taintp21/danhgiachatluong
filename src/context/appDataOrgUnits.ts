@@ -62,3 +62,50 @@ export function buildOrgUnitRenamePlan(
     ),
   };
 }
+
+
+export interface OrgUnitCreationPlan {
+  ok: true;
+  cleanName: string;
+  unitKey: string;
+}
+
+export function buildOrgUnitCreationPlan(
+  orgUnits: string[],
+  name: string,
+  parentName: string | null = null,
+): OrgUnitCreationPlan | OrgUnitRenameError {
+  const normalized = name.trim().replace(/\s+/g, ' ');
+  if (!normalized) return { ok: false, error: 'Vui lòng nhập tên đơn vị hoặc phạm vi phụ trách.' };
+
+  const cleanName = normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  const unitKey = parentName ? `${parentName} / ${cleanName}` : cleanName;
+  if (orgUnits.some((unit) => unit.toLocaleLowerCase('vi') === unitKey.toLocaleLowerCase('vi'))) {
+    return { ok: false, error: 'Đơn vị đã tồn tại trong nhánh này.' };
+  }
+
+  return { ok: true, cleanName, unitKey };
+}
+
+export interface OrgUnitDeletionPlan {
+  orgUnits: string[];
+  users: SystemUser[];
+  subjects: SubjectRecord[];
+}
+
+export function buildOrgUnitDeletionPlan(
+  orgUnits: string[],
+  users: SystemUser[],
+  subjects: SubjectRecord[],
+  descendants: string[],
+): OrgUnitDeletionPlan {
+  const deletedUnits = new Set(descendants);
+  return {
+    orgUnits: orgUnits.filter((unit) => !deletedUnits.has(unit)),
+    subjects: subjects.filter((subject) => !deletedUnits.has(subject.group)),
+    users: users.map((user) => ({
+      ...user,
+      scope: formatUserScopes(parseUserScopes(user.scope).filter((scope) => !deletedUnits.has(scope))),
+    })),
+  };
+}

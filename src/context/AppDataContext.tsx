@@ -61,7 +61,7 @@ import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
-import { buildOrgUnitRenamePlan } from './appDataOrgUnits';
+import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { buildCurrentProfileUpdate } from './appDataProfile';
 import { buildUserCreationPlan } from './appDataUserAccounts';
 import { buildUserUpdatePlan } from './appDataUserAccounts';
@@ -1366,13 +1366,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const addOrgUnit = useCallback(
     (name: string, parentName: string | null = null) => {
       if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
-      const normalized = name.trim().replace(/\\s+/g, ' ');
-      if (!normalized) return { ok: false, error: 'Vui lòng nhập tên đơn vị hoặc phạm vi phụ trách.' };
-      const cleanName = normalized.charAt(0).toUpperCase() + normalized.slice(1);
-      const unitKey = parentName ? `${parentName} / ${cleanName}` : cleanName;
-      if (orgUnits.some((unit) => unit.toLocaleLowerCase('vi') === unitKey.toLocaleLowerCase('vi'))) {
-        return { ok: false, error: 'Đơn vị đã tồn tại trong nhánh này.' };
-      }
+      const plan = buildOrgUnitCreationPlan(orgUnits, name, parentName);
+      if (!plan.ok) return { ok: false, error: plan.error };
+      const { cleanName, unitKey } = plan;
       triggerCrudLoading('Đang thêm đơn vị...');
       setOrgUnits((prev) => [...prev, unitKey]);
       const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Thêm đơn vị / phạm vi phụ trách', target: unitKey, detail: 'Đồng bộ với danh mục tài khoản và bộ lọc đơn vị' });
@@ -1401,9 +1397,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     (name: string, descendants: string[] = [name]) => {
       if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
       triggerCrudLoading('Đang xóa đơn vị...');
-      setOrgUnits((prev) => prev.filter((unit) => !descendants.includes(unit)));
-      setSubjects((prev) => prev.filter((subject) => !descendants.includes(subject.group)));
-      setUsers((prev) => prev.map((user) => ({ ...user, scope: formatUserScopes(parseUserScopes(user.scope).filter((scope) => !descendants.includes(scope))) })));
+      const plan = buildOrgUnitDeletionPlan(orgUnits, users, subjects, descendants);
+      setOrgUnits(plan.orgUnits);
+      setSubjects(plan.subjects);
+      setUsers(plan.users);
       const sysLog = appendSystemLog({ category: 'Hệ thống', action: 'Xóa đơn vị / phạm vi phụ trách', target: name, detail: `Xóa toàn bộ nhánh: ${descendants.join(' → ')}` });
       if (canSyncApi()) apiDeleteOrgUnit(name, sysLog).catch(() => {});
       return { ok: true };
