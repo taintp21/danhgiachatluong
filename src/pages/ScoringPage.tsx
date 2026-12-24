@@ -1385,17 +1385,19 @@ export function ScoringPage() {
                     </button>
                   </div>
                 )}
-                 <Article14ScoringSection
+              </div>
+            </div>
+            </div>
+            )}
+          </section>
+
+          <Article14ScoringSection
             expanded={article14Expanded}
             onExpandedChange={setArticle14Expanded}
             selectedItems={article14Items}
             onSelectedItemsChange={setArticle14Items}
             onCheckedChange={setArticle14Checked}
-          />          );
-                })}
-              </div>
-            )}
-          </section>
+          />
         </div>
 
         {/* Bottom: Separate Score Summary Panel */}
