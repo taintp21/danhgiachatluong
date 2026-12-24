@@ -34,6 +34,7 @@ import { PERSONNEL_GROUP_CODES, MILITARY_RANKS } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
+import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 
 function SortDirectionIcon({ direction }: { direction: 'asc' | 'desc' }) {
   return (
@@ -66,16 +67,6 @@ function formatDateVN(iso: string): string {
   if (!iso || !iso.includes('-')) return iso || '';
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
-}
-
-function getMainSubjectCode(p: SubjectRecord): string {
-  if (p.subjectCode) return p.subjectCode;
-  if (p.id.startsWith('QNCN')) return 'QNCN';
-  return 'SQ';
-}
-
-function getDisplayMilitaryCode(p: SubjectRecord): string {
-  return p.militaryCode ?? '';
 }
 
 export function PersonnelPage() {
