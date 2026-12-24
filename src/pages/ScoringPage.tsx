@@ -35,21 +35,6 @@ import type {
   SubjectRecord,
 } from '../types/emulation';
 
-const ARTICLE_14_ITEMS: string[] = [
-  'Vi phạm Hiến pháp, pháp luật của Nhà nước, kỷ luật của Đảng và Quân đội.',
-  'Làm lộ lọt bí mật Nhà nước, bí mật quân sự.',
-  'Suy thoái tư tưởng chính trị, đạo đức, lối sống.',
-  'Tham nhũng, lãng phí, tiêu cực, lợi ích nhóm.',
-  'Lạm quyền, cửa quyền.',
-  'Bạo lực, xúc phạm danh dự, nhân phẩm.',
-  'Sử dụng rượu bia, chất kích thích trái quy định.',
-  'Tàng trữ, mua bán, vận chuyển, sử dụng trái phép chất ma túy và các chất cấm khác.',
-  'Cho vay nặng lãi, đánh bạc dưới mọi hình thức.',
-  'Mê tín dị đoan.',
-  'Viết đơn thư nặc danh, vượt cấp sai quy định.',
-  'Vi phạm đạo đức gia đình, thuần phong mỹ tục và chuẩn mực văn hóa.',
-];
-
 function formatSubjectDisplay(s: SubjectRecord): string {
   const code = getDisplayMilitaryCode(s);
   return [s.name, code || s.rank, s.group].filter(Boolean).join(' · ');
