@@ -59,8 +59,82 @@ export function OrgUnitManagementSection() {
     if (parentName) orgUnitChildren.set(parentName, (orgUnitChildren.get(parentName) ?? 0) + 1);
   });
 
+  const openAddUnitModal = () => {
+    setEditingUnitOriginal(null);
+    setUnitParentName('');
+    setUnitModalMode('add');
+  };
+
+  const openEditUnitModal = (unit: string) => {
+    setEditingUnitOriginal(unit);
+    setUnitParentName(unitHierarchy.find((item) => item.name === unit)?.parentName ?? '');
+    setConfirmDeleteUnit(null);
+    setUnitModalMode('edit');
+  };
+
+  const getBlockedParentNames = (unit: string | null): Set<string> => {
+    const blocked = new Set<string>();
+    if (!unit) return blocked;
+    const visit = (name: string) => {
+      if (blocked.has(name)) return;
+      blocked.add(name);
+      unitHierarchy.filter((item) => item.parentName === name).forEach((item) => visit(item.name));
+    };
+    visit(unit);
+    return blocked;
+  };
+
+  const handleSaveUnit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const unitDraftName = unitDraftNameRef.current?.value ?? '';
+    if (unitModalMode === 'add') {
+      const result = addOrgUnit(unitDraftName, unitParentName || null);
+      if (!result.ok) {
+        showToast(result.error || 'Không thể thêm đơn vị mới.', 'error');
+        return;
+      }
+      showToast(`Đã thêm "${unitDraftName.trim()}" vào danh mục đơn vị.`);
+    } else if (unitModalMode === 'edit' && editingUnitOriginal) {
+      const result = updateOrgUnit(editingUnitOriginal, unitDraftName, unitParentName || null);
+      if (!result.ok) {
+        showToast(result.error || 'Không thể cập nhật đơn vị.', 'error');
+        return;
+      }
+      showToast(`Đã cập nhật đơn vị "${editingUnitOriginal}".`);
+    }
+    setUnitModalMode(null);
+    setEditingUnitOriginal(null);
+    setUnitParentName('');
+    setIsUnitsExpanded(true);
+  };
+
+  const openDeletePreview = async (unit: string) => {
+    setConfirmDeleteUnit(unit);
+    setLoadingDeletePreview(true);
+    try {
+      setDeletePreview(await apiGetOrgUnitDescendants(unit));
+    } catch {
+      setDeletePreview([unit]);
+      showToast('Không tải được đầy đủ cây đơn vị; vui lòng thử lại.', 'error');
+    } finally {
+      setLoadingDeletePreview(false);
+    }
+  };
+
+  const handleDelete = (unit: string) => {
+    const result = deleteOrgUnit(unit, deletePreview.length ? deletePreview : [unit]);
+    if (!result.ok) {
+      showToast(result.error || 'Không thể xóa đơn vị này.', 'error');
+      setConfirmDeleteUnit(null);
+      return;
+    }
+    showToast(`Đã xóa đơn vị "${unit}".`);
+    setConfirmDeleteUnit(null);
+    setDeletePreview([]);
+  };
 
   return (
+    <>
       {/* Thêm đơn vị / phạm vi phụ trách (Collapsible) */}
       <section
         id="cai-dat"
@@ -358,5 +432,6 @@ export function OrgUnitManagementSection() {
         </>}
       </Modal>
 
+    </>
   );
 }
