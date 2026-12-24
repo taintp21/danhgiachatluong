@@ -195,6 +195,7 @@ export function ScoringPage() {
 
   const {
     addingCategory,
+    setAddingCategory,
     newCritCode,
     setNewCritCode,
     newCritName,
@@ -202,6 +203,7 @@ export function ScoringPage() {
     newCritMax,
     setNewCritMax,
     editingPreset,
+    setEditingPreset,
     editCritCode,
     setEditCritCode,
     editCritName,
