@@ -1,21 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronRight,
-  MinusCircle,
-  Plus,
-  PlusCircle,
-  Search,
-  X,
-} from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { Article14ScoringSection } from '../components/scoring/Article14ScoringSection';
 import { ScoringSummaryPanel } from '../components/scoring/ScoringSummaryPanel';
 import { ScoringSubjectSelector } from '../components/scoring/ScoringSubjectSelector';
 import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSection';
-import { ScoringPresetEditor } from '../components/scoring/ScoringPresetEditor';
-import { ScoringPresetAddForm } from '../components/scoring/ScoringPresetAddForm';
-import { ScoringPresetRow } from '../components/scoring/ScoringPresetRow';
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
