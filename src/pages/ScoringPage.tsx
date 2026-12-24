@@ -16,6 +16,7 @@ import { ScoringSummaryPanel } from '../components/scoring/ScoringSummaryPanel';
 import { ScoringSubjectSelector } from '../components/scoring/ScoringSubjectSelector';
 import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSection';
 import { ScoringPresetEditor } from '../components/scoring/ScoringPresetEditor';
+import { ScoringPresetAddForm } from '../components/scoring/ScoringPresetAddForm';
 import { Layout } from '../components/Layout';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
@@ -606,64 +607,17 @@ export function ScoringPage() {
                     )}
 
                     {canManageCriteria && addingCategory === 'bonus' && (
-                      <div className="mt-2 p-3 rounded border border-success/40 bg-surface-container-lowest flex flex-col gap-2.5">
-                        <div className="grid grid-cols-3 gap-2">
-                          <div>
-                            <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                              Mã
-                            </label>
-                            <input
-                              type="text"
-                              value={newCritCode}
-                              onChange={(e) => setNewCritCode(e.target.value)}
-                              placeholder="VD: C3"
-                              className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-success focus:outline-none"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                              Điểm tối đa
-                            </label>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              step={1}
-                              value={newCritMax}
-                              onChange={(e) => setNewCritMax(e.target.value.replace(/[^0-9]/g, ''))}
-                              className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-success focus:outline-none tabular-nums"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                            Tên mục điểm cộng <span className="text-error">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            value={newCritName}
-                            onChange={(e) => setNewCritName(e.target.value)}
-                            placeholder="Nhập nội dung điểm cộng..."
-                            className="w-full rounded border border-outline-variant bg-surface-container-low font-body text-[13px] text-on-surface py-1.5 px-2.5 focus:border-success focus:outline-none"
-                          />
-                        </div>
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setAddingCategory(null)}
-                            className="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-low text-on-surface font-label text-[12px] font-medium hover:bg-surface-container"
-                          >
-                            Hủy
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveNewEventCriterion('bonus')}
-                            className="px-3 py-1 rounded bg-success text-on-success font-label text-[12px] font-medium hover:opacity-90"
-                          >
-                            Lưu mục
-                          </button>
-                        </div>
-                      </div>
+                      <ScoringPresetAddForm
+                        mode="bonus"
+                        code={newCritCode}
+                        name={newCritName}
+                        maxPoints={newCritMax}
+                        onCodeChange={setNewCritCode}
+                        onNameChange={setNewCritName}
+                        onMaxPointsChange={setNewCritMax}
+                        onCancel={() => setAddingCategory(null)}
+                        onSave={() => handleSaveNewEventCriterion('bonus')}
+                      />
                     )}
                   </div>
                 </div>
@@ -837,64 +791,17 @@ export function ScoringPage() {
                     )}
 
                     {canManageCriteria && addingCategory === 'penalty' && (
-                      <div className="mt-2 p-3 rounded border border-error/40 bg-surface-container-lowest flex flex-col gap-2.5">
-                        <div className="grid grid-cols-3 gap-2">
-                          <div>
-                            <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                              Mã
-                            </label>
-                            <input
-                              type="text"
-                              value={newCritCode}
-                              onChange={(e) => setNewCritCode(e.target.value)}
-                              placeholder="VD: T4"
-                              className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-error focus:outline-none"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                              Điểm trừ tối đa
-                            </label>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              step={1}
-                              value={newCritMax}
-                              onChange={(e) => setNewCritMax(e.target.value.replace(/[^0-9]/g, ''))}
-                              className="w-full rounded border border-outline-variant bg-surface-container-low font-mono text-[12px] text-on-surface py-1.5 px-2 focus:border-error focus:outline-none tabular-nums"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">
-                            Tên mục điểm trừ <span className="text-error">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            value={newCritName}
-                            onChange={(e) => setNewCritName(e.target.value)}
-                            placeholder="Nhập nội dung điểm trừ..."
-                            className="w-full rounded border border-outline-variant bg-surface-container-low font-body text-[13px] text-on-surface py-1.5 px-2.5 focus:border-error focus:outline-none"
-                          />
-                        </div>
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setAddingCategory(null)}
-                            className="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-low text-on-surface font-label text-[12px] font-medium hover:bg-surface-container"
-                          >
-                            Hủy
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveNewEventCriterion('penalty')}
-                            className="px-3 py-1 rounded bg-error text-on-error font-label text-[12px] font-medium hover:opacity-90"
-                          >
-                            Lưu mục
-                          </button>
-                        </div>
-                      </div>
+                      <ScoringPresetAddForm
+                        mode="penalty"
+                        code={newCritCode}
+                        name={newCritName}
+                        maxPoints={newCritMax}
+                        onCodeChange={setNewCritCode}
+                        onNameChange={setNewCritName}
+                        onMaxPointsChange={setNewCritMax}
+                        onCancel={() => setAddingCategory(null)}
+                        onSave={() => handleSaveNewEventCriterion('penalty')}
+                      />
                     )}
                   </div>
                 </div>
