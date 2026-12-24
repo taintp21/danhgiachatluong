@@ -55,21 +55,17 @@ import { useUserAccountOperations } from './useUserAccountOperations';
 import { useScoringOperations } from './useScoringOperations';
 import type {
   AuditLogEntry,
-  ClassificationResult,
-  CriteriaScoreBreakdown,
   CriterionItem,
   NotificationItem,
   RoleType,
   RouteId,
   ScoreEntry,
-  ScoreEvent,
   SubjectRecord,
   SystemLogCategory,
   SystemLogEntry,
   SystemUser,
   ThresholdAuditEntry,
   ThresholdConfig,
-  ThresholdRule,
 } from '../types/emulation';
 
 // Bản Tauri: dữ liệu nghiệp vụ luôn lấy từ máy chủ API (SQLite nằm trên máy chủ).
