@@ -56,6 +56,7 @@ export function buildScoreEntry(payload: ScoreRecordInput, existing: ScoreEntry 
       updated: todayVN,
       updatedBy: currentUserName,
       version: existing?.version ?? 0,
+      ...(existing?.demoBatchId ? { demoBatchId: existing.demoBatchId } : {}),
     },
   };
 }
@@ -73,6 +74,7 @@ export interface ScoreAuditArtifactsInput {
   existingStatus: ScoreEntry['status'] | undefined;
   formattedReason: string;
   currentUserName: string;
+  demoBatchId?: string;
 }
 
 export function buildScoreAuditArtifacts(input: ScoreAuditArtifactsInput): {
@@ -93,6 +95,7 @@ export function buildScoreAuditArtifacts(input: ScoreAuditArtifactsInput): {
       reason: input.formattedReason || `Chốt điểm thi đua ${input.monthLabel.toLowerCase()}`,
       user: input.currentUserName,
       status,
+      ...(input.demoBatchId ? { demoBatchId: input.demoBatchId } : {}),
     },
     notification: {
       id: input.notificationId,
