@@ -36,7 +36,7 @@ import { useSubjectOperations } from './subjects/useSubjectOperations';
 import { useCriterionOperations } from './criteria/useCriterionOperations';
 import { useUserAccountOperations } from './accounts/useUserAccountOperations';
 import { useScoringOperations } from './scoring/useScoringOperations';
-import { useOrgUnitOperations } from './useOrgUnitOperations';
+import { useOrgUnitOperations } from './organization/useOrgUnitOperations';
 import { useAppNavigation } from './useAppNavigation';
 import { useAppAuthentication } from './accounts/useAppAuthentication';
 import { useAppDataLifecycle } from './useAppDataLifecycle';
