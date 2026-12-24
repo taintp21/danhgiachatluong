@@ -11,6 +11,8 @@ import {
   LogOut,
   Moon,
   Sun,
+  ScrollText,
+  Settings,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
