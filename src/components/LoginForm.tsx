@@ -66,7 +66,7 @@ export function LoginForm({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
             <div>
               <label
                 htmlFor="unit"
