@@ -50,7 +50,7 @@ import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationE
 import type { AppDataContextValue } from './appDataTypes';
 import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
 import { buildScoreAuditArtifacts, buildScoreEntry, type ScoreRecordInput } from './appDataScoreRecord';
-import { buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
+import { buildCriterionDeletionPlan, buildCriterionTogglePlan, buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
 import { buildSubjectDeletionPlan } from './appDataSubjectDeletion';
 import { sanitizePersisted } from '../utils/sanitizeState';
@@ -1072,12 +1072,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const toggleCriterion = useCallback(
     (id: string) => {
       if (!canManageCriteria) return;
-      const target = criteria.find((c) => c.id === id);
-      const toggledTarget = target ? { ...target, active: !target.active } : undefined;
+      const plan = buildCriterionTogglePlan(criteria, id);
+      const { target, toggledTarget } = plan;
       triggerCrudLoading('Đang cập nhật tiêu chí...');
-      setCriteria((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c)),
-      );
+      setCriteria(plan.nextCriteria);
       if (target && toggledTarget) {
         const sysLog = appendSystemLog({
           category: 'Tiêu chí',
@@ -1096,9 +1094,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const deleteCriterion = useCallback(
     (id: string) => {
       if (!canManageCriteria) return;
-      const target = criteria.find((c) => c.id === id);
+      const plan = buildCriterionDeletionPlan(criteria, id);
+      const { target } = plan;
       triggerCrudLoading('Đang xóa tiêu chí...');
-      setCriteria((prev) => prev.filter((c) => c.id !== id));
+      setCriteria(plan.nextCriteria);
       if (target) {
         const sysLog = appendSystemLog({
           category: 'Tiêu chí',

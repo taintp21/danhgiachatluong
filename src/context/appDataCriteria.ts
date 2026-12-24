@@ -68,3 +68,39 @@ export function buildCriterionUpdatePlan(
 
   return { target, updatedMain, affectedChildren, nextCriteria };
 }
+
+
+export interface CriterionTogglePlan {
+  target: CriterionItem | undefined;
+  toggledTarget: CriterionItem | undefined;
+  nextCriteria: CriterionItem[];
+}
+
+/** Prepare the selected criterion's active-state transition and next collection. */
+export function buildCriterionTogglePlan(
+  criteria: CriterionItem[],
+  id: string,
+): CriterionTogglePlan {
+  const target = criteria.find((criterion) => criterion.id === id);
+  const toggledTarget = target ? { ...target, active: !target.active } : undefined;
+  const nextCriteria = criteria.map((criterion) =>
+    criterion.id === id ? { ...criterion, active: !criterion.active } : criterion,
+  );
+  return { target, toggledTarget, nextCriteria };
+}
+
+export interface CriterionDeletionPlan {
+  target: CriterionItem | undefined;
+  nextCriteria: CriterionItem[];
+}
+
+/** Prepare criterion removal while preserving the previous behavior for unknown IDs. */
+export function buildCriterionDeletionPlan(
+  criteria: CriterionItem[],
+  id: string,
+): CriterionDeletionPlan {
+  return {
+    target: criteria.find((criterion) => criterion.id === id),
+    nextCriteria: criteria.filter((criterion) => criterion.id !== id),
+  };
+}
