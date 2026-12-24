@@ -16,7 +16,7 @@ test('matches a unit and its descendants, but not similarly prefixed siblings', 
 });
 
 test('recognizes system-wide and unit-wide management scopes', () => {
-  assert.equal(hasSystemWideScope('Toàn đơn vị'), true);
+  assert.equal(hasSystemWideScope('Chỉ huy Trung đoàn'), true);
   assert.equal(hasSystemWideScope('Tiểu đoàn 93'), false);
 });
 
