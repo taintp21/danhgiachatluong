@@ -7,7 +7,7 @@ import {
 import { useAppData } from '../context/AppDataContext';
 import { SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { LoginForm } from '../components/LoginForm';
-import { fetchPublicLoginSettings, fetchPublicOrgUnits } from '../utils/apiClient';
+import { fetchPublicLoginSettings, fetchPublicOrgUnitHierarchy } from '../utils/apiClient';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
 export function LoginPage() {
@@ -22,8 +22,13 @@ export function LoginPage() {
         document.documentElement.style.setProperty('--td-login-background', `url("${settings.background}")`);
       }
     }).catch(() => undefined);
-    fetchPublicOrgUnits().then((units) => {
-      if (active) setAvailableOrgUnits(units);
+    fetchPublicOrgUnitHierarchy().then((units) => {
+      if (!active) return;
+      const topLevelUnits = units.filter((unit) => !unit.parentName);
+      const visibleUnits = topLevelUnits.length === 1
+        ? units.filter((unit) => unit.name !== topLevelUnits[0].name)
+        : units;
+      setAvailableOrgUnits(visibleUnits.map((unit) => unit.name));
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -41,7 +46,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const availableLoginUnits = [...availableOrgUnits, SYSTEM_ADMIN_SCOPE];
+  const availableLoginUnits = [SYSTEM_ADMIN_SCOPE, ...availableOrgUnits.filter((unit) => unit !== SYSTEM_ADMIN_SCOPE)];
   const selectedUnits = units.filter((value) => availableLoginUnits.includes(value));
   const selectedUnit = selectedUnits.join(', ');
   const handleUsernameChange = (value: string) => {
