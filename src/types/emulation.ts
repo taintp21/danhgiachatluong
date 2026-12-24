@@ -69,6 +69,8 @@ export interface ScoreEntry {
   updatedBy: string;
   /** Server-side optimistic concurrency version; 0 means not saved yet. */
   version?: number;
+  /** Identifies a generated demo-data batch; absent for real scores. */
+  demoBatchId?: string;
 }
 
 export interface AuditLogEntry {
@@ -82,6 +84,7 @@ export interface AuditLogEntry {
   reason: string;
   user: string;
   status: 'Đã lưu' | 'Đã cập nhật';
+  demoBatchId?: string;
 }
 
 export type CriterionCategory = 'Tiêu chí chính' | 'Tiêu chí phụ' | 'Điểm cộng' | 'Điểm trừ';
@@ -179,4 +182,14 @@ export interface SystemLogEntry {
   detail: string;
   actor: string;
   actorRole: string;
+}
+
+export interface DemoScoreBatch {
+  id: string;
+  createdAt: string;
+  createdBy: string;
+  periodStart: string;
+  periodEnd: string;
+  subjectCount: number;
+  scoreCount: number;
 }

@@ -212,6 +212,16 @@ export async function initDatabase(): Promise<void> {
       response_version INTEGER NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS demo_score_batches (
+      id TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL,
+      created_by TEXT NOT NULL,
+      period_start TEXT NOT NULL,
+      period_end TEXT NOT NULL,
+      subject_count INTEGER NOT NULL DEFAULT 0,
+      score_count INTEGER NOT NULL DEFAULT 0
+    );
   `);
 
   // Additive migrations: optimistic versions for mutable resources and single active session per account.
@@ -226,6 +236,12 @@ export async function initDatabase(): Promise<void> {
   const orgUnitColumns = db.prepare('PRAGMA table_info(org_units)').all() as Array<{ name: string }>;
   if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
+  const ensureNullableTextColumn = (table: string, column: string) => {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+  };
+  ensureNullableTextColumn('scores', 'demo_batch_id');
+  ensureNullableTextColumn('audit_logs', 'demo_batch_id');
 
   // Give every unit a stable, branch-qualified key so equal leaf names can exist under different parents.
   const legacyOrgRows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
@@ -542,6 +558,7 @@ export function readFullState(): BackendStatePayload {
     updated: string;
     updated_by: string;
     version: number;
+    demo_batch_id: string | null;
   }>;
 
   const scores: ScoreEntry[] = scoreRows.map((r) => ({
@@ -565,6 +582,7 @@ export function readFullState(): BackendStatePayload {
     updated: r.updated,
     updatedBy: r.updated_by,
     version: r.version,
+    ...(r.demo_batch_id ? { demoBatchId: r.demo_batch_id } : {}),
   }));
 
   const auditRows = db.prepare('SELECT * FROM audit_logs').all() as Array<{
@@ -578,6 +596,7 @@ export function readFullState(): BackendStatePayload {
     reason: string;
     user_name: string;
     status: AuditLogEntry['status'];
+    demo_batch_id: string | null;
   }>;
 
   const auditLogs: AuditLogEntry[] = auditRows.map((r) => ({
@@ -591,6 +610,7 @@ export function readFullState(): BackendStatePayload {
     reason: r.reason,
     user: r.user_name,
     status: r.status,
+    ...(r.demo_batch_id ? { demoBatchId: r.demo_batch_id } : {}),
   }));
 
   const thresholdAuditRows = db.prepare('SELECT * FROM threshold_audits').all() as Array<{
@@ -896,8 +916,8 @@ export function upsertScoreDb(
       `INSERT OR REPLACE INTO scores (
         subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
         article14_violation, article14_items_json, events_json, manual_adjust,
-        reason, final_score, status, updated, updated_by, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        reason, final_score, status, updated, updated_by, version, demo_batch_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       sc.subjectId,
       sc.period,
@@ -914,12 +934,13 @@ export function upsertScoreDb(
       sc.updated,
       sc.updatedBy,
       nextVersion,
+      sc.demoBatchId ?? null,
     );
 
     if (auditLog) {
       db.prepare(
-        `INSERT OR REPLACE INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status, demo_batch_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         auditLog.id,
         auditLog.time,
@@ -931,6 +952,7 @@ export function upsertScoreDb(
         auditLog.reason,
         auditLog.user,
         auditLog.status,
+        auditLog.demoBatchId ?? null,
       );
     }
 
@@ -944,6 +966,196 @@ export function upsertScoreDb(
       db.exec("DELETE FROM idempotency_requests WHERE created_at < datetime('now', '-30 days')");
     }
     return nextVersion;
+  });
+}
+
+
+export interface DemoScoreBatchSummary {
+  id: string;
+  createdAt: string;
+  createdBy: string;
+  periodStart: string;
+  periodEnd: string;
+  subjectCount: number;
+  scoreCount: number;
+}
+
+function demoHash(input: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967295;
+}
+
+function listMonthsInclusive(start: string, end: string): string[] {
+  const [startYear, startMonth] = start.split('-').map(Number);
+  const [endYear, endMonth] = end.split('-').map(Number);
+  const months: string[] = [];
+  let year = startYear;
+  let month = startMonth;
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    months.push(`${year}-${String(month).padStart(2, '0')}`);
+    month += 1;
+    if (month > 12) { month = 1; year += 1; }
+  }
+  return months;
+}
+
+export function readDemoScoreBatches(): DemoScoreBatchSummary[] {
+  return (db.prepare(`
+    SELECT b.id, b.created_at, b.created_by, b.period_start, b.period_end,
+      b.subject_count, COUNT(s.subject_id) AS score_count
+    FROM demo_score_batches b
+    LEFT JOIN scores s ON s.demo_batch_id = b.id
+    GROUP BY b.id
+    ORDER BY b.created_at DESC
+  `).all() as Array<{
+    id: string; created_at: string; created_by: string; period_start: string;
+    period_end: string; subject_count: number; score_count: number;
+  }>).map((row) => ({
+    id: row.id, createdAt: row.created_at, createdBy: row.created_by,
+    periodStart: row.period_start, periodEnd: row.period_end,
+    subjectCount: row.subject_count, scoreCount: row.score_count,
+  }));
+}
+
+export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
+  const periodStart = '2025-11';
+  const periodEnd = '2026-11';
+  const periods = listMonthsInclusive(periodStart, periodEnd);
+  const batchId = `demo-${crypto.randomUUID()}`;
+  const createdAt = new Date().toISOString();
+  return runInTx(() => {
+    const subjects = db.prepare(`
+      SELECT id, name FROM subjects
+      ORDER BY group_name, name
+    `).all() as Array<{ id: string; name: string }>;
+    if (subjects.length === 0) throw new Error('Chưa có quân nhân trong cơ sở dữ liệu để tạo dữ liệu mẫu.');
+
+    const allCriteria = db.prepare(`
+      SELECT id, code, parent_code, cat, max_score, active
+      FROM criteria
+      WHERE active = 1
+      ORDER BY code
+    `).all() as Array<{
+      id: string; code: string; parent_code: string | null;
+      cat: string; max_score: number; active: number;
+    }>;
+    const subCriteria = allCriteria.filter((item) => item.cat === 'Tiêu chí phụ' && item.parent_code);
+    const parentsWithChildren = new Set(subCriteria.map((item) => item.parent_code));
+    const scorable = [
+      ...subCriteria,
+      ...allCriteria.filter((item) => item.cat === 'Tiêu chí chính' && !parentsWithChildren.has(item.code)),
+    ];
+    if (scorable.length === 0) throw new Error('Chưa có tiêu chí chấm điểm đang hoạt động.');
+
+    const insertScore = db.prepare(`
+      INSERT OR IGNORE INTO scores (
+        subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
+        article14_violation, article14_items_json, events_json, manual_adjust,
+        reason, final_score, status, updated, updated_by, version, demo_batch_id
+      ) VALUES (?, ?, ?, NULL, NULL, 0, NULL, ?, 0, ?, ?, 'Đã lưu', ?, ?, 1, ?)
+    `);
+    const insertAudit = db.prepare(`
+      INSERT INTO audit_logs (
+        id, time, month, subject_id, subject_name, prev, next, reason, user_name, status, demo_batch_id
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'Đã lưu', ?)
+    `);
+    let scoreCount = 0;
+    const insertedSubjects = new Set<string>();
+    for (const subject of subjects) {
+      for (const period of periods) {
+        const criteriaBreakdown: Record<string, number> = {};
+        let criteriaSum = 0;
+        for (const criterion of scorable) {
+          const ratio = 0.72 + demoHash(`${subject.id}|${period}|${criterion.code}`) * 0.24;
+          const value = Math.round(criterion.max_score * ratio * 10) / 10;
+          criteriaBreakdown[criterion.code] = value;
+          criteriaSum += value;
+        }
+        const eventSeed = demoHash(`${subject.id}|${period}|events`);
+        const events: Array<{ id: string; title: string; points: number; type: 'bonus' | 'penalty'; date: string }> = [];
+        const [year, month] = period.split('-').map(Number);
+        const eventDate = `${period}-${String(5 + Math.floor(eventSeed * 20)).padStart(2, '0')}`;
+        let bonus = 0;
+        let penalty = 0;
+        if (eventSeed > 0.28) {
+          bonus = Math.round((0.5 + eventSeed * 1.5) * 10) / 10;
+          events.push({ id: `demo-event-${batchId}-${subject.id}-${period}-b`, title: 'Hoàn thành tốt nhiệm vụ đột xuất', points: bonus, type: 'bonus', date: eventDate });
+        }
+        if (eventSeed < 0.34 || (Math.floor(eventSeed * 100) % 7 === 0)) {
+          penalty = Math.round((0.5 + demoHash(`${subject.id}|${period}|penalty`) * 1.5) * 10) / 10;
+          events.push({ id: `demo-event-${batchId}-${subject.id}-${period}-p`, title: 'Nhắc nhở, rút kinh nghiệm trong thực hiện nhiệm vụ', points: -penalty, type: 'penalty', date: eventDate });
+        }
+        const finalScore = Math.round(Math.max(0, criteriaSum + Math.min(5, bonus) - penalty) * 10) / 10;
+        const updated = `${year}-${String(month).padStart(2, '0')}-28`;
+        const reason = 'DỮ LIỆU MẪU — phục vụ kiểm thử và trình diễn, không phải kết quả đánh giá chính thức.';
+        const result = insertScore.run(
+          subject.id, period, JSON.stringify(criteriaBreakdown), JSON.stringify(events),
+          reason, finalScore, updated, 'Dữ liệu mẫu', batchId,
+        );
+        if (Number(result.changes) === 0) continue;
+        scoreCount += 1;
+        insertedSubjects.add(subject.id);
+        const monthLabel = `${String(month).padStart(2, '0')}/${year}`;
+        insertAudit.run(
+          `demo-audit-${batchId}-${subject.id}-${period}`, `${updated}T12:00:00.000Z`,
+          monthLabel, subject.id, subject.name, finalScore, reason, createdBy, batchId,
+        );
+      }
+    }
+    if (scoreCount === 0) throw new Error('Không có kết quả mới để tạo. Các quân nhân trong kỳ này có thể đã có điểm.');
+    db.prepare(`
+      INSERT INTO demo_score_batches (id, created_at, created_by, period_start, period_end, subject_count, score_count)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(batchId, createdAt, createdBy, periodStart, periodEnd, insertedSubjects.size, scoreCount);
+    appendSystemLogDb({
+      id: `syslog-${batchId}`, time: createdAt, category: 'Hệ thống',
+      action: 'Tạo dữ liệu chấm điểm mẫu', target: batchId,
+      detail: `Tạo ${scoreCount} kết quả cho ${insertedSubjects.size} quân nhân, kỳ ${periodStart} đến ${periodEnd}.`,
+      actor: createdBy, actorRole: 'Quản lý hệ thống',
+    });
+    return {
+      id: batchId, createdAt, createdBy, periodStart, periodEnd,
+      subjectCount: insertedSubjects.size, scoreCount,
+    };
+  });
+}
+
+
+export function deleteAllDemoScoreBatches(deletedBy: string): number {
+  return runInTx(() => {
+    const batchCount = db.prepare('SELECT COUNT(*) AS count FROM demo_score_batches').get() as { count: number };
+    if (batchCount.count === 0) return 0;
+    db.prepare('DELETE FROM audit_logs WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)').run();
+    db.prepare('DELETE FROM scores WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)').run();
+    db.prepare('DELETE FROM demo_score_batches').run();
+    appendSystemLogDb({
+      id: `syslog-demo-delete-all-${crypto.randomUUID()}`, time: new Date().toISOString(),
+      category: 'Hệ thống', action: 'Xóa toàn bộ dữ liệu chấm điểm mẫu',
+      target: 'Tất cả các đợt dữ liệu mẫu',
+      detail: `Đã xóa ${batchCount.count} đợt dữ liệu mẫu cùng kết quả và lịch sử liên quan; hồ sơ quân nhân và dữ liệu thật được giữ nguyên.`,
+      actor: deletedBy, actorRole: 'Quản lý hệ thống',
+    });
+    return batchCount.count;
+  });
+}
+
+export function deleteDemoScoreBatch(batchId: string, deletedBy: string): void {
+  runInTx(() => {
+    const batch = db.prepare('SELECT id FROM demo_score_batches WHERE id = ?').get(batchId) as { id: string } | undefined;
+    if (!batch) throw new Error('Không tìm thấy đợt dữ liệu mẫu.');
+    db.prepare('DELETE FROM audit_logs WHERE demo_batch_id = ?').run(batchId);
+    db.prepare('DELETE FROM scores WHERE demo_batch_id = ?').run(batchId);
+    db.prepare('DELETE FROM demo_score_batches WHERE id = ?').run(batchId);
+    appendSystemLogDb({
+      id: `syslog-demo-delete-${crypto.randomUUID()}`, time: new Date().toISOString(),
+      category: 'Hệ thống', action: 'Xóa đợt dữ liệu chấm điểm mẫu',
+      target: batchId, detail: 'Đã xóa kết quả chấm điểm và lịch sử thuộc đợt dữ liệu mẫu; hồ sơ quân nhân và dữ liệu thật được giữ nguyên.',
+      actor: deletedBy, actorRole: 'Quản lý hệ thống',
+    });
   });
 }
 

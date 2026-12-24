@@ -128,6 +128,7 @@ export function useScoringOperations({
           existingStatus: existing?.status,
           formattedReason,
           currentUserName,
+          demoBatchId: existing?.demoBatchId,
         });
         savedAuditLog = artifacts.auditLog;
         setAuditLogs((prev) => [artifacts.auditLog, ...prev]);
