@@ -24,7 +24,7 @@ import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
-import { useScoringEventPresets, type EventPresetOption } from '../hooks/useScoringEventPresets';
+import { parseMinFromRangeLabel, useScoringEventPresets, type EventPresetOption } from '../hooks/useScoringEventPresets';
 import { matchesSimpleQuery, normalizeText } from '../utils/searchText';
 import type {
   CriteriaScoreBreakdown,
