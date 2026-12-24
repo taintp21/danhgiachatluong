@@ -1480,9 +1480,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const updateCurrentProfile = useCallback(
     (updates: { username: string; name: string; scope: string; avatarUrl?: string }) => {
-      if (!currentUser) {
-        return { ok: false, error: 'Không tìm thấy hồ sơ người dùng hiện tại.' };
-      }
       const plan = buildCurrentProfileUpdate(currentUser, updates);
       if (!plan.ok) return { ok: false, error: plan.error };
       const { updatedProfileUser, lockedUsername, lockedScope, avatarChanged } = plan;
@@ -1490,13 +1487,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setUsers((prev) =>
         prev.map((u) => (u.id === currentUser.id ? updatedProfileUser : u)),
       );
-      const avatarChanged =
-        updates.avatarUrl !== undefined &&
-        (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
       const sysLog = appendSystemLog({
         category: 'Tài khoản',
         action: 'Cập nhật tài khoản',
-        target: `${cleanName} (${lockedUsername})`,
+        target: `${updatedProfileUser.name} (${lockedUsername})`,
         detail: `Đơn vị: ${lockedScope}${avatarChanged ? (updates.avatarUrl ? ' · Đã cập nhật ảnh đại diện' : ' · Đã xóa ảnh đại diện') : ''}`,
       });
       if (canSyncApi()) {
