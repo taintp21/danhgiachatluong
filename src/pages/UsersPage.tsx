@@ -275,21 +275,8 @@ export function UsersPage() {
                                   >
                                     {label}
                                   </span>
-                                  <span className="pointer-events-none invisible absolute left-0 top-full z-50 mt-1 min-w-max rounded-lg border border-outline-variant bg-surface-container-high p-2.5 opacity-0 shadow-xl transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                                    <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-                                      Đường dẫn đơn vị
-                                    </span>
-                                    <span className="flex flex-col gap-1 border-l-2 border-primary/40 pl-2">
-                                      {path.map((part, index) => (
-                                        <span
-                                          key={index}
-                                          className={index === path.length - 1 ? "text-xs font-semibold text-on-surface" : "text-xs text-on-surface-variant"}
-                                          style={{ marginLeft: index * 8 }}
-                                        >
-                                          {part}
-                                        </span>
-                                      ))}
-                                    </span>
+                                  <span className="pointer-events-none invisible absolute bottom-full left-0 z-50 mb-1 min-w-max rounded-lg border border-outline-variant bg-surface-container-high px-3 py-2 text-xs text-on-surface opacity-0 shadow-xl transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                                    {path.join(' / ')}
                                   </span>
                                 </span>
                               );
