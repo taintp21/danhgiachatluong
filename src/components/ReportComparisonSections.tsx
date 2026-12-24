@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 
 interface MonthComparisonRow {
   label: string;
@@ -18,7 +18,7 @@ interface UnitComparisonRow {
 
 interface ReportSummaryRow {
   key: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   textCls: string;
   label: string;
   count: number;
