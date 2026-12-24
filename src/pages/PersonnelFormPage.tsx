@@ -5,6 +5,7 @@ import { PersonnelFormFields } from '../components/PersonnelFormFields';
 import { UnsavedChangesPrompt, useUnsavedChangesPrompt } from '../components/UnsavedChangesPrompt';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE } from '../data/initialData';
+import { getDisplayMilitaryCode } from '../utils/subjectUtils';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
