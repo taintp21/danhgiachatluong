@@ -1,4 +1,4 @@
-import { apiFetch } from './core';
+import { apiFetch, ApiError } from './core';
 import type { AuditLogEntry, ScoreEntry, SubjectRecord, SystemLogEntry } from '../../types/emulation';
 
 export async function apiUpsertScore(
