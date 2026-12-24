@@ -65,7 +65,7 @@ export function PersonnelFilterControl({
       <button
         type="button"
         onClick={openFilterDrawer}
-        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-amber-500 bg-amber-400 text-amber-950 font-label text-[13px] font-semibold hover:bg-amber-500 shadow-xs transition-colors whitespace-nowrap"
+        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#475569] bg-[#475569] text-white font-label text-[13px] font-semibold hover:bg-[#334155] hover:border-[#334155] shadow-xs transition-colors whitespace-nowrap"
       >
         <Filter className="w-4 h-4 shrink-0" />
         <span>Lọc</span>
