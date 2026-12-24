@@ -4,17 +4,15 @@ import { Layout } from '../components/Layout';
 import { UsersTable } from '../components/UsersTable';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
-import { parseUserScopes, scopesOverlap, userHasScope } from '../utils/scopeUtils';
+import { scopesOverlap, userHasScope } from '../utils/scopeUtils';
 
 export function UsersPage() {
   const {
     isAdmin,
-    isSuperAdmin,
     currentUser,
     users,
     orgUnits,
     navigate,
-    toggleUserActive,
     showToast,
   } = useAppData();
 
