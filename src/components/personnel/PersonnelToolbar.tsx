@@ -1,7 +1,7 @@
 import { Download, Search, Trash2, UserPlus } from 'lucide-react';
 import { PersonnelImportAction } from './PersonnelImportAction';
 import { PersonnelFilterControl } from './PersonnelFilterControl';
-import type { SubjectRecord } from '../types/emulation';
+import type { SubjectRecord } from '../../types/emulation';
 
 interface PersonnelToolbarProps {
   search: string;
