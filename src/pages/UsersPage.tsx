@@ -5,7 +5,7 @@ import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
-import { scopesOverlap, userHasScope } from '../utils/scopeUtils';
+import { parseUserScopes, scopesOverlap, userHasScope } from '../utils/scopeUtils';
 
 export function UsersPage() {
   const {
@@ -259,61 +259,43 @@ export function UsersPage() {
                       <span className="font-semibold text-primary">{MAIN_ADMIN_SCOPE}</span>
                     ) : (
                       (() => {
-                        const scopes = orgUnits.filter((unit) => userHasScope(u.scope, unit));
+                        const scopes = parseUserScopes(u.scope);
                         if (scopes.length === 0) return u.scope;
 
-                        const topLevelUnits = new Set(
-                          orgUnits.map((unit) => unit.split(' / ').map((part) => part.trim()).filter(Boolean)[0]).filter(Boolean),
-                        );
-                        const hasSingleTopLevelUnit = topLevelUnits.size === 1;
-
-                        type ScopeNode = { name: string; children: Map<string, ScopeNode> };
-                        const roots = new Map<string, ScopeNode>();
-                        scopes.forEach((scope) => {
-                          let level = roots;
-                          scope.split(' / ').map((part) => part.trim()).filter(Boolean).forEach((part) => {
-                            if (!level.has(part)) level.set(part, { name: part, children: new Map() });
-                            level = level.get(part)!.children;
-                          });
-                        });
-
-                        const renderBranches = (nodes: Map<string, ScopeNode>): React.ReactNode =>
-                          Array.from(nodes.values()).map((node) => (
-                            <div
-                              key={node.name}
-                              className="inline-flex min-w-0 flex-col items-start gap-1 rounded-md border border-outline-variant/70 bg-surface-container-low/40 p-1.5"
-                            >
-                              <span
-                                className="font-medium text-[11.5px] leading-4 text-on-surface"
-                                title={node.name}
-                              >
-                                {node.name}
-                              </span>
-                              {node.children.size > 0 && (
-                                <div className="flex flex-wrap items-start gap-1 border-l-2 border-outline-variant pl-1.5">
-                                  {renderBranches(node.children)}
-                                </div>
-                              )}
-                            </div>
-                          ));
-
-                        const renderRoots = Array.from(roots.values()).map((node) => (
-                          <div key={node.name} className="space-y-1.5">
-                            {!hasSingleTopLevelUnit && (
-                              <div className="font-semibold text-on-surface whitespace-nowrap">{node.name}</div>
-                            )}
-                            {node.children.size > 0 && (
-                              <div className={hasSingleTopLevelUnit ? "flex flex-wrap items-start gap-1.5" : "flex flex-wrap items-start gap-1.5 pl-2"}>
-                                {renderBranches(node.children)}
-                              </div>
-                            )}
+                        return (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {scopes.map((scope) => {
+                              const path = scope.split(' / ').map((part) => part.trim()).filter(Boolean);
+                              const label = path[path.length - 1] ?? scope;
+                              return (
+                                <span key={scope} className="group relative inline-flex">
+                                  <span
+                                    tabIndex={0}
+                                    className="inline-flex cursor-help items-center rounded-md bg-surface-container-low px-2 py-1 text-[11.5px] font-medium text-on-surface-variant outline-none transition-colors group-hover:bg-primary/10 group-focus-visible:ring-2 group-focus-visible:ring-primary"
+                                  >
+                                    {label}
+                                  </span>
+                                  <span className="pointer-events-none invisible absolute left-0 top-full z-50 mt-1 min-w-max rounded-lg border border-outline-variant bg-surface-container-high p-2.5 opacity-0 shadow-xl transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                                    <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
+                                      Đường dẫn đơn vị
+                                    </span>
+                                    <span className="flex flex-col gap-1 border-l-2 border-primary/40 pl-2">
+                                      {path.map((part, index) => (
+                                        <span
+                                          key={index}
+                                          className={index === path.length - 1 ? "text-xs font-semibold text-on-surface" : "text-xs text-on-surface-variant"}
+                                          style={{ marginLeft: index * 8 }}
+                                        >
+                                          {part}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  </span>
+                                </span>
+                              );
+                            })}
                           </div>
-                        ));
-
-                        if (hasSingleTopLevelUnit && scopes.length === 1 && !scopes[0].includes(' / ')) {
-                          return <span className="font-medium text-on-surface">Toàn đơn vị</span>;
-                        }
-                        return <div className="space-y-2">{renderRoots}</div>;
+                        );
                       })()
                     )}
                   </td>
