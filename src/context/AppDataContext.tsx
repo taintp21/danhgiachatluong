@@ -64,7 +64,7 @@ import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } f
 import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { buildCurrentProfileUpdate } from './appDataProfile';
 import { buildUserCreationPlan } from './appDataUserAccounts';
-import { buildUserUpdatePlan } from './appDataUserAccounts';
+import { buildUserActiveTogglePlan, buildUserUpdatePlan } from './appDataUserAccounts';
 import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import { buildThresholdUpdatePlan } from './appDataThresholds';
@@ -1268,30 +1268,24 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (role !== 'reviewer') return;
       const target = users.find((u) => u.id === id);
       if (!target) return;
-      if (target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id) {
-        showToast('Không thể vô hiệu hóa tài khoản Quản lý hệ thống.', 'error');
+      const plan = buildUserActiveTogglePlan(target, currentUser, loggedInUsername);
+      if (!plan.ok) {
+        showToast(plan.error, 'error');
         return;
       }
-      if (
-        target.active &&
-        ((currentUser && target.id === currentUser.id) || target.username === loggedInUsername)
-      ) {
-        showToast('Không thể tự vô hiệu hóa tài khoản đang đăng nhập.', 'error');
-        return;
-      }
-      const toggledUserRecord: SystemUser = { ...target, active: !target.active };
+      const { updatedUserRecord, action, detail } = plan;
       triggerCrudLoading('Đang cập nhật trạng thái tài khoản...');
       setUsers((prev) =>
-        prev.map((u) => (u.id === id ? toggledUserRecord : u)),
+        prev.map((u) => (u.id === id ? updatedUserRecord : u)),
       );
       const sysLog = appendSystemLog({
         category: 'Tài khoản',
-        action: target.active ? 'Khóa tài khoản' : 'Kích hoạt tài khoản',
+        action,
         target: `${target.name} (${target.username})`,
-        detail: `Chuyển trạng thái sang ${target.active ? 'Tạm khóa' : 'Hoạt động'}`,
+        detail,
       });
       if (canSyncApi()) {
-        apiUpdateUser(toggledUserRecord, sysLog).catch(() => {});
+        apiUpdateUser(updatedUserRecord, sysLog).catch(() => {});
       }
     },
     [role, users, currentUser, loggedInUsername, appendSystemLog, showToast, canSyncApi],
