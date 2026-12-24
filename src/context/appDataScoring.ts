@@ -1,4 +1,5 @@
-import type { ClassificationResult, ThresholdConfig } from '../types/emulation';
+import type { ClassificationResult, ScoreEntry, ThresholdConfig } from '../types/emulation';
+import { capitalizeSentence } from '../utils/textFormat';
 import { getNormalizedTiers, toneToClassificationKey } from '../utils/thresholdUtils';
 
 /** Calculate the final score using the shared scoring rules. */
@@ -38,8 +39,6 @@ export function classifyScore(
   };
 }
 
-import type { ScoreEntry } from '../types/emulation';
-import { capitalizeSentence } from '../utils/textFormat';
 
 export interface ScoreRecordInput {
   subjectId: string;
