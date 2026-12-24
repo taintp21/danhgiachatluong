@@ -29,7 +29,7 @@ import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
-import { PERSONNEL_GROUP_CODES } from '../data/initialData';
+import { MILITARY_RANKS, PERSONNEL_GROUP_CODES } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getMainSubjectCode } from '../utils/subjectUtils';
