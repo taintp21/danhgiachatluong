@@ -32,11 +32,7 @@ export function AppNavigation({
         onFocus={() => preloadRouteModule(item.id)}
         onClick={() => onNavigate(item.id)}
         aria-current={isActive ? 'page' : undefined}
-        className={\`relative overflow-hidden flex items-center rounded-lg font-label leading-5 transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary w-full gap-3 px-3 py-2 text-[13.5px] \${
-          isActive
-            ? 'text-primary font-semibold'
-            : 'text-on-surface-variant font-medium hover:bg-surface-container-low hover:text-on-surface'
-        }\`}
+        className={,          'relative overflow-hidden flex items-center rounded-lg font-label leading-5 transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary w-full gap-3 px-3 py-2 text-[13.5px] ' +,          (isActive,            ? 'text-primary font-semibold',            : 'text-on-surface-variant font-medium hover:bg-surface-container-low hover:text-on-surface'),        }
       >
         {isActive && (
           <motion.span
@@ -46,9 +42,7 @@ export function AppNavigation({
           />
         )}
         <Icon
-          className={\`relative z-10 w-[18px] h-[18px] shrink-0 \${
-            isActive ? 'text-primary' : 'text-on-surface-variant'
-          }\`}
+          className={,            'relative z-10 w-[18px] h-[18px] shrink-0 ' +,            (isActive ? 'text-primary' : 'text-on-surface-variant'),          }
         />
         <AnimatePresence initial={false}>
           <motion.span
