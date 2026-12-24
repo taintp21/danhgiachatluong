@@ -218,7 +218,6 @@ export function ScoringPage() {
     handleSaveEditEventCriterion,
     handleConfirmDeletePreset,
   } = useScoringPresetManagement({
-    events,
     setEvents,
     selectedMonthShort,
     canManageCriteria,
