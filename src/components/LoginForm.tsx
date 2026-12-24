@@ -23,6 +23,7 @@ interface LoginFormProps {
   isSubmitting: boolean;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   availableLoginUnits: string[];
+  orgUnitDisplayPrefix?: string;
   selectedUnits: string[];
   setUnits: Dispatch<SetStateAction<string[]>>;
   systemAdminScope: string;
@@ -41,14 +42,20 @@ export function LoginForm({
   isSubmitting,
   onSubmit,
   availableLoginUnits,
+  orgUnitDisplayPrefix,
   selectedUnits,
   setUnits,
   systemAdminScope,
 }: LoginFormProps) {
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-  const getOrgUnitLabel = (orgUnit: string) =>
-    orgUnit === systemAdminScope ? 'Chỉ huy Trung đoàn' : orgUnit;
+  const getOrgUnitLabel = (orgUnit: string) => {
+    if (orgUnit === systemAdminScope) return 'Chỉ huy Trung đoàn';
+    if (orgUnitDisplayPrefix && orgUnit.startsWith(`${orgUnitDisplayPrefix} / `)) {
+      return orgUnit.slice(orgUnitDisplayPrefix.length + 3);
+    }
+    return orgUnit;
+  };
 
   return (
     <>
