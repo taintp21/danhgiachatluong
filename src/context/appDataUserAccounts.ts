@@ -27,6 +27,7 @@ export type UserUpdatePlan =
       ok: true;
       updatedUserRecord: SystemUser;
       cleanUsername: string;
+      cleanName: string;
       cleanScope: string;
       nextRole: SystemUser['role'];
       nextRoleKey: RoleType;
@@ -149,6 +150,7 @@ export function buildUserUpdatePlan(input: UserUpdatePlanInput): UserUpdatePlan 
     ok: true,
     updatedUserRecord,
     cleanUsername,
+    cleanName,
     cleanScope,
     nextRole,
     nextRoleKey,
