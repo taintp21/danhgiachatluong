@@ -12,7 +12,7 @@ import {
   ORG_UNITS,
   SUPER_ADMIN_USER,
   SYSTEM_ADMIN_SCOPE,
-} from '../data/initialData';
+} from '../../data/initialData';
 import { IS_TAURI } from '../../utils/apiClient';
 import { formatUserScopes, parseUserScopes } from '../../utils/scopeUtils';
 import type {
