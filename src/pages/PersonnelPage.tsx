@@ -525,7 +525,10 @@ export function PersonnelPage() {
               : [unit.name];
           };
           const leafKey = lookupParts[lookupParts.length - 1] ?? '';
-          const leafCandidates = hierarchySource.filter((unit) => normalizeOrgUnitLookupName(unit.name) === leafKey);
+          const leafCandidates = hierarchySource.filter((unit) => {
+            const path = getUnitPath(unit);
+            return normalizeOrgUnitLookupName(path[path.length - 1] ?? unit.name) === leafKey;
+          });
           const matchingUnits = leafCandidates.filter((unit) => {
             if (lookupParts.length === 1) return true;
             const candidatePath = getUnitPath(unit).map(normalizeOrgUnitLookupName);
