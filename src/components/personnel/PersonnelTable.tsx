@@ -13,6 +13,7 @@ type PersonnelSortMode = 'unit' | 'asc' | 'desc';
 interface PersonnelTableProps {
   isSearchLoading: boolean;
   groupedUnits: GroupedPersonnelUnit[];
+  collapsedUnits: Record<string, boolean>;
   filteredCount: number;
   safePage: number;
   totalPages: number;
@@ -74,6 +75,7 @@ function renderStatusIcon(status: SubjectStatus) {
 export function PersonnelTable({
   isSearchLoading,
   groupedUnits,
+  collapsedUnits,
   filteredCount,
   safePage,
   totalPages,
@@ -105,7 +107,7 @@ export function PersonnelTable({
                       aria-label="Chọn tất cả hồ sơ trong kết quả lọc"
                       title="Chọn tất cả hồ sơ trong kết quả lọc"
                       checked={allFilteredSelected}
-                      onChange={(event) => toggleSelectAllFiltered(event.target.checked)}
+                      onChange={(event) => onToggleSelectAllFiltered(event.target.checked)}
                       className="h-4 w-4 accent-primary cursor-pointer"
                     />
                   </th>
@@ -201,7 +203,7 @@ export function PersonnelTable({
                         <td colSpan={isAdmin ? 8 : 7} className="px-4 py-2.5">
                           <button
                             type="button"
-                            onClick={() => toggleUnitCollapse(unitName)}
+                            onClick={() => onToggleUnitCollapse(unitName)}
                             aria-expanded={!isCollapsed}
                             className="w-full flex items-center justify-between gap-3 text-left group"
                           >
@@ -239,7 +241,7 @@ export function PersonnelTable({
                                     type="checkbox"
                                     aria-label={`Chọn hồ sơ ${p.name}`}
                                     checked={selectedSubjectIds.includes(p.id)}
-                                    onChange={(event) => toggleSubjectSelection(p.id, event.target.checked)}
+                                    onChange={(event) => onToggleSubjectSelection(p.id, event.target.checked)}
                                     className="h-4 w-4 accent-primary cursor-pointer"
                                   />
                                 </td>
@@ -293,7 +295,7 @@ export function PersonnelTable({
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => openEdit(p)}
+                                    onClick={() => navigate('personnel-form', { subjectId: p.id })}
                                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-amber-700 hover:text-amber-600 dark:text-amber-400 dark:hover:text-amber-300 transition-colors"
                                     title="Sửa hồ sơ quân nhân"
                                   >
