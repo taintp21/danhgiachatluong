@@ -27,8 +27,8 @@ export interface ExportSummaryRow {
 }
 
 export interface ExportReportExcelParams {
-  selectedMonth: string;
-  selectedMonthShort: string;
+  periodKey: string;
+  periodLabel: string;
   records: ExportSavedRecordRow[];
   unitComparison: ExportUnitComparisonRow[];
   summaryRows: ExportSummaryRow[];
@@ -70,8 +70,8 @@ function applyRowBorders(row: ExcelJS.Row, colCount: number): void {
 }
 
 export async function exportClassificationReportExcel({
-  selectedMonth,
-  selectedMonthShort,
+  periodKey,
+  periodLabel,
   records,
   unitComparison,
   summaryRows,
@@ -96,14 +96,14 @@ export async function exportClassificationReportExcel({
 
   detailSheet.mergeCells('A1:F1');
   const titleCell = detailSheet.getCell('A1');
-  titleCell.value = `BÁO CÁO KẾT QUẢ XẾP LOẠI HOÀN THÀNH NHIỆM VỤ - THÁNG ${selectedMonthShort}`;
+  titleCell.value = `BÁO CÁO KẾT QUẢ XẾP LOẠI HOÀN THÀNH NHIỆM VỤ - ${periodLabel.toLocaleUpperCase('vi')}`;
   titleCell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF0F172A' } };
   titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
   detailSheet.getRow(1).height = 28;
 
   detailSheet.mergeCells('A2:F2');
   const subtitleCell = detailSheet.getCell('A2');
-  subtitleCell.value = `Kỳ báo cáo: Tháng ${selectedMonthShort} · Tổng số hồ sơ đã lưu: ${records.length}`;
+  subtitleCell.value = `Kỳ báo cáo: ${periodLabel} · Tổng số hồ sơ đã lưu: ${records.length}`;
   subtitleCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF475569' } };
   subtitleCell.alignment = { horizontal: 'center', vertical: 'middle' };
   detailSheet.getRow(2).height = 20;
@@ -203,7 +203,7 @@ export async function exportClassificationReportExcel({
 
   summarySheet.mergeCells('A1:F1');
   const sumTitle = summarySheet.getCell('A1');
-  sumTitle.value = `TỔNG HỢP KẾT QUẢ XẾP LOẠI - THÁNG ${selectedMonthShort}`;
+  sumTitle.value = `TỔNG HỢP KẾT QUẢ XẾP LOẠI - ${periodLabel.toLocaleUpperCase('vi')}`;
   sumTitle.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF0F172A' } };
   sumTitle.alignment = { horizontal: 'center', vertical: 'middle' };
   summarySheet.getRow(1).height = 28;
@@ -212,7 +212,7 @@ export async function exportClassificationReportExcel({
 
   summarySheet.mergeCells('A3:G3');
   const sec1Title = summarySheet.getCell('A3');
-  sec1Title.value = `1. So sánh xếp loại theo đơn vị (Tháng ${selectedMonthShort})`;
+  sec1Title.value = `1. So sánh xếp loại theo đơn vị (${periodLabel})`;
   sec1Title.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF0F172A' } };
   sec1Title.alignment = { horizontal: 'left', vertical: 'middle' };
   summarySheet.getRow(3).height = 22;
@@ -291,7 +291,7 @@ export async function exportClassificationReportExcel({
 
   summarySheet.mergeCells(`A${currentRowIdx}:G${currentRowIdx}`);
   const sec2Title = summarySheet.getCell(`A${currentRowIdx}`);
-  sec2Title.value = `2. Bảng tổng hợp chi tiết kết quả xếp loại Tháng ${selectedMonthShort}`;
+  sec2Title.value = `2. Bảng tổng hợp chi tiết kết quả xếp loại ${periodLabel}`;
   sec2Title.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF0F172A' } };
   sec2Title.alignment = { horizontal: 'left', vertical: 'middle' };
   summarySheet.getRow(currentRowIdx).height = 22;
@@ -340,7 +340,7 @@ export async function exportClassificationReportExcel({
   });
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const fileName = `bao-cao-xep-loai-${selectedMonth}.xlsx`;
+  const fileName = `bao-cao-xep-loai-${periodKey}.xlsx`;
 
   if (IS_TAURI) {
     const bytes = Array.from(new Uint8Array(buffer));

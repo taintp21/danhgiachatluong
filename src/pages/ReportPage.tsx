@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { invoke } from '@tauri-apps/api/core';
 import {
   Award,
@@ -12,8 +13,25 @@ import { Layout } from '../components/Layout';
 import { ReportComparisonSections } from '../components/ReportComparisonSections';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
+import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
+import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
+
+type ReportMode = 'month' | 'quarter' | 'year';
+
+interface ReportNavigationState {
+  reportMode?: ReportMode;
+  reportMonth?: string;
+  reportQuarter?: string;
+  reportAnnual?: string;
+}
 
 export function ReportPage() {
+  const location = useLocation();
+  const navigationState = (location.state ?? {}) as ReportNavigationState;
+  const [periodMode, setPeriodMode] = useState<ReportMode>(navigationState.reportMode ?? 'month');
+  const [reportMonth, setReportMonth] = useState(navigationState.reportMonth ?? '');
+  const [selectedQuarter, setSelectedQuarter] = useState(navigationState.reportQuarter ?? '');
+  const [selectedAnnual, setSelectedAnnual] = useState(navigationState.reportAnnual ?? '');
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const {
     subjects,
@@ -27,38 +45,107 @@ export function ReportPage() {
     showToast,
   } = useAppData();
 
+  const effectiveMonth = reportMonth || selectedMonth;
+  const monthOptions = useMemo(() => {
+    const periods = Array.from(new Set([effectiveMonth, ...scores.map((score) => score.period)]));
+    return periods.sort((a, b) => b.localeCompare(a)).map((value) => {
+      const [year, month] = value.split('-');
+      return { value, label: `Tháng ${month}/${year}` };
+    });
+  }, [scores, effectiveMonth]);
+
+  const quarterOptions = useMemo(
+    () => getCompletedQuarterOptions(scores.map((score) => score.period)),
+    [scores],
+  );
+  const activeQuarter = quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
+  const annualOptions = useMemo(
+    () => getCompletedAnnualOptions(scores.map((score) => score.period)),
+    [scores],
+  );
+  const activeAnnual = annualOptions.find((option) => option.value === selectedAnnual) ?? annualOptions[0];
+  const monthShort = monthOptions.find((option) => option.value === effectiveMonth)?.label.replace('Tháng ', '') ?? selectedMonthShort;
+  const periodKey = periodMode === 'month'
+    ? effectiveMonth
+    : periodMode === 'quarter'
+      ? activeQuarter?.value ?? ''
+      : activeAnnual?.value ?? '';
+  const periodLabel = periodMode === 'month'
+    ? `Tháng ${monthShort}`
+    : periodMode === 'quarter'
+      ? activeQuarter?.label ?? 'Chưa có quý đã kết thúc'
+      : activeAnnual?.label ?? 'Chưa có năm đánh giá đã kết thúc';
+
   const savedRecords = useMemo(() => {
-    return scores
-      .filter((s) => s.period === selectedMonth && s.status === 'Đã lưu')
-      .map((sc) => {
-        const subj = subjects.find((s) => s.id === sc.subjectId);
-        if (!subj) return null;
-        return {
-          subject: subj,
-          score: sc.finalScore,
-          classification: classifyScore(sc.finalScore, sc.article14Violation),
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-  }, [scores, subjects, selectedMonth, classifyScore]);
+    if (periodMode === 'month') {
+      return scores
+        .filter((score) => score.period === effectiveMonth && score.status === 'Đã lưu')
+        .map((score) => {
+          const subject = subjects.find((item) => item.id === score.subjectId);
+          if (!subject) return null;
+          return {
+            subject,
+            score: score.finalScore,
+            classification: classifyScore(score.finalScore, score.article14Violation),
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
+    }
+
+    if (periodMode === 'quarter') {
+      if (!activeQuarter) return [];
+      const { year, quarter } = activeQuarter;
+      return subjects.flatMap((subject) => {
+        const monthlyScores = scores.filter(
+          (score) => score.subjectId === subject.id && score.status === 'Đã lưu',
+        );
+        const firstMonth = (quarter - 1) * 3 + 1;
+        const quarterScores = monthlyScores.filter((score) => {
+          const [scoreYear, scoreMonth] = score.period.split('-').map(Number);
+          return scoreYear === year && scoreMonth >= firstMonth && scoreMonth < firstMonth + 3;
+        });
+        if (quarterScores.length === 0) return [];
+        const summary = calculateQuarterlyScore(quarterScores, year, quarter);
+        return [{
+          subject,
+          score: summary.score,
+          classification: classifyScore(summary.score, summary.article14Violation),
+        }];
+      });
+    }
+
+    if (!activeAnnual) return [];
+    return subjects.flatMap((subject) => {
+      const annualScores = scores.filter((score) =>
+        score.subjectId === subject.id &&
+        score.status === 'Đã lưu' &&
+        score.period >= `${activeAnnual.startYear}-11` &&
+        score.period <= `${activeAnnual.endYear}-10`,
+      );
+      if (annualScores.length === 0) return [];
+      const summary = calculateAnnualScore(annualScores, activeAnnual.startYear);
+      return [{
+        subject,
+        score: summary.score,
+        classification: classifyScore(summary.score, summary.article14Violation),
+      }];
+    });
+  }, [periodMode, effectiveMonth, activeQuarter, activeAnnual, scores, subjects, classifyScore]);
 
   const monthComparison = useMemo(() => {
-    return AVAILABLE_MONTHS.map((m) => {
-      const mSaved = scores.filter((s) => s.period === m.value && s.status === 'Đã lưu');
+    return AVAILABLE_MONTHS.map((month) => {
+      const monthSaved = scores.filter((score) => score.period === month.value && score.status === 'Đã lưu');
       let goodOrAbove = 0;
-      mSaved.forEach((sc) => {
-        const subj = subjects.find((s) => s.id === sc.subjectId);
-        if (!subj) return;
-        const cls = classifyScore(sc.finalScore, sc.article14Violation);
-        if (cls.key === 'xs' || cls.key === 'tot') {
-          goodOrAbove += 1;
-        }
+      monthSaved.forEach((score) => {
+        const subject = subjects.find((item) => item.id === score.subjectId);
+        if (!subject) return;
+        const classification = classifyScore(score.finalScore, score.article14Violation);
+        if (classification.key === 'xs' || classification.key === 'tot') goodOrAbove += 1;
       });
-      const total = mSaved.length;
-      const pct = total > 0 ? (goodOrAbove / total) * 100 : 0;
+      const total = monthSaved.length;
       return {
-        label: `Tháng ${m.short}`,
-        pct,
+        label: `Tháng ${month.short}`,
+        pct: total > 0 ? (goodOrAbove / total) * 100 : 0,
         goodOrAbove,
         total,
       };
@@ -67,13 +154,9 @@ export function ReportPage() {
 
   const unitComparison = useMemo(() => {
     return orgUnits.map((unit) => {
-      const unitItems = savedRecords.filter(
-        (r) => r.subject.group === unit || r.subject.name === unit,
-      );
+      const unitItems = savedRecords.filter((record) => record.subject.group === unit || record.subject.name === unit);
       const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
-      unitItems.forEach((r) => {
-        counts[r.classification.key] += 1;
-      });
+      unitItems.forEach((record) => { counts[record.classification.key] += 1; });
       return { unit, ...counts };
     });
   }, [orgUnits, savedRecords]);
@@ -86,72 +169,37 @@ export function ReportPage() {
       textCls: string;
       icon: React.ComponentType<{ className?: string }>;
     }> = [
-      {
-        key: 'xs',
-        label: 'Hoàn thành xuất sắc nhiệm vụ',
-        textCls: 'text-success',
-        icon: Award,
-      },
-      {
-        key: 'tot',
-        label: 'Hoàn thành tốt nhiệm vụ',
-        textCls: 'text-primary',
-        icon: CheckCircle2,
-      },
-      {
-        key: 'kha',
-        label: 'Hoàn thành khá nhiệm vụ',
-        textCls: 'text-info',
-        icon: TrendingUp,
-      },
-      {
-        key: 'ht',
-        label: 'Hoàn thành nhiệm vụ',
-        textCls: 'text-warning',
-        icon: MinusCircle,
-      },
-      {
-        key: 'kht',
-        label: 'Không hoàn thành',
-        textCls: 'text-on-surface-variant',
-        icon: XCircle,
-      },
+      { key: 'xs', label: 'Hoàn thành xuất sắc nhiệm vụ', textCls: 'text-success', icon: Award },
+      { key: 'tot', label: 'Hoàn thành tốt nhiệm vụ', textCls: 'text-primary', icon: CheckCircle2 },
+      { key: 'kha', label: 'Hoàn thành khá nhiệm vụ', textCls: 'text-info', icon: TrendingUp },
+      { key: 'ht', label: 'Hoàn thành nhiệm vụ', textCls: 'text-warning', icon: MinusCircle },
+      { key: 'kht', label: 'Không hoàn thành', textCls: 'text-on-surface-variant', icon: XCircle },
     ];
-
-    return groups.map((g) => {
-      const matched = savedRecords.filter((r) => r.classification.key === g.key);
-      const pct = total > 0 ? `${((matched.length / total) * 100).toFixed(1)}%` : '0.0%';
-      const names =
-        matched.length > 0
-          ? matched
-              .slice(0, 6)
-              .map((m) => m.subject.name)
-              .join(', ')
-          : '—';
+    return groups.map((group) => {
+      const matched = savedRecords.filter((record) => record.classification.key === group.key);
       return {
-        ...g,
+        ...group,
         count: matched.length,
-        pct,
-        names,
+        pct: total > 0 ? `${((matched.length / total) * 100).toFixed(1)}%` : '0.0%',
+        names: matched.length > 0 ? matched.slice(0, 6).map((item) => item.subject.name).join(', ') : '—',
       };
     });
   }, [savedRecords]);
 
   const handleExportExcel = async () => {
-    if (isExportingExcel) return;
+    if (isExportingExcel || !periodKey) return;
     setIsExportingExcel(true);
     try {
       const { exportClassificationReportExcel } = await import('../utils/exportReportExcel');
       const savedPath = await exportClassificationReportExcel({
-        selectedMonth,
-        selectedMonthShort,
-        records: savedRecords.map((r) => ({
-          militaryCode:
-            (r.subject.militaryCode !== undefined ? r.subject.militaryCode : r.subject.id) || '—',
-          name: r.subject.name,
-          unit: r.subject.group,
-          score: r.score,
-          classificationLabel: r.classification.label,
+        periodKey,
+        periodLabel,
+        records: savedRecords.map((record) => ({
+          militaryCode: (record.subject.militaryCode !== undefined ? record.subject.militaryCode : record.subject.id) || '—',
+          name: record.subject.name,
+          unit: record.subject.group,
+          score: record.score,
+          classificationLabel: record.classification.label,
         })),
         unitComparison,
         summaryRows: summaryRows.map((row) => ({
@@ -163,18 +211,16 @@ export function ReportPage() {
       });
       showToast(
         savedPath
-          ? `Đã xuất tệp báo cáo xếp loại Tháng ${selectedMonthShort} (.xlsx) tại: ${savedPath}`
-          : `Đã xuất tệp báo cáo xếp loại Tháng ${selectedMonthShort} (.xlsx).`,
+          ? `Đã xuất tệp báo cáo xếp loại ${periodLabel} (.xlsx) tại: ${savedPath}`
+          : `Đã xuất tệp báo cáo xếp loại ${periodLabel} (.xlsx).`,
         'success',
-        savedPath
-          ? {
-              label: 'Mở thư mục tải xuống',
-              onClick: () => invoke('open_downloads_folder').catch((error) => {
-                console.error('Không thể mở thư mục tải xuống:', error);
-                showToast('Không thể mở thư mục tải xuống.', 'error');
-              }),
-            }
-          : undefined,
+        savedPath ? {
+          label: 'Mở thư mục tải xuống',
+          onClick: () => invoke('open_downloads_folder').catch((error) => {
+            console.error('Không thể mở thư mục tải xuống:', error);
+            showToast('Không thể mở thư mục tải xuống.', 'error');
+          }),
+        } : undefined,
       );
     } catch {
       showToast('Không thể xuất tệp Excel. Vui lòng thử lại.');
@@ -188,28 +234,56 @@ export function ReportPage() {
   return (
     <Layout
       title="Xếp loại hoàn thành nhiệm vụ / Báo cáo xếp loại"
-      subtitle={`Tháng ${selectedMonthShort}`}
+      subtitle={periodLabel}
       backAction={{
         label: `Quay lại ${getRouteLabel(backTarget)}`,
         onClick: () => goBack('classification'),
       }}
     >
-      {/* Report Action Bar */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
-        <div className="flex flex-wrap items-center gap-2 font-body text-[13.5px] text-on-surface-variant">
-          <span className="font-semibold text-on-surface">
-            Kỳ báo cáo: Tháng {selectedMonthShort}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{savedRecords.length} hồ sơ đã lưu</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setPeriodMode('month')} aria-pressed={periodMode === 'month'}
+              className={`rounded-lg px-3 py-2 text-[13px] font-semibold ${periodMode === 'month' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant'}`}>
+              Theo tháng
+            </button>
+            <button type="button" onClick={() => setPeriodMode('quarter')} aria-pressed={periodMode === 'quarter'}
+              className={`rounded-lg px-3 py-2 text-[13px] font-semibold ${periodMode === 'quarter' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant'}`}>
+              Theo quý
+            </button>
+            <button type="button" onClick={() => setPeriodMode('year')} aria-pressed={periodMode === 'year'}
+              className={`rounded-lg px-3 py-2 text-[13px] font-semibold ${periodMode === 'year' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant'}`}>
+              Theo năm
+            </button>
+          </div>
+          {periodMode === 'month' ? (
+            <select aria-label="Chọn tháng báo cáo" value={effectiveMonth}
+              onChange={(event) => setReportMonth(event.target.value)}
+              className="rounded-lg border border-outline-variant bg-surface-container-low/60 text-[13px] py-2 px-3">
+              {monthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          ) : periodMode === 'quarter' ? (
+            <select aria-label="Chọn quý báo cáo" value={activeQuarter?.value ?? ''}
+              onChange={(event) => setSelectedQuarter(event.target.value)}
+              disabled={quarterOptions.length === 0}
+              className="rounded-lg border border-outline-variant bg-surface-container-low/60 text-[13px] py-2 px-3 disabled:opacity-60">
+              {quarterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          ) : (
+            <select aria-label="Chọn năm báo cáo" value={activeAnnual?.value ?? ''}
+              onChange={(event) => setSelectedAnnual(event.target.value)}
+              disabled={annualOptions.length === 0}
+              className="rounded-lg border border-outline-variant bg-surface-container-low/60 text-[13px] py-2 px-3 disabled:opacity-60">
+              {annualOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            disabled={isExportingExcel}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] hover:border-[#13452A] shadow-xs transition-colors whitespace-nowrap disabled:opacity-60"
-          >
+        <div className="flex flex-wrap items-center gap-2 font-body text-[13.5px] text-on-surface-variant">
+          <span className="font-semibold text-on-surface">Kỳ báo cáo: {periodLabel}</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{savedRecords.length} hồ sơ</span>
+          <button type="button" onClick={handleExportExcel} disabled={isExportingExcel || !periodKey}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] shadow-xs transition-colors whitespace-nowrap disabled:opacity-60">
             <FileSpreadsheet className="w-4 h-4" />
             <span>{isExportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
           </button>
@@ -220,7 +294,7 @@ export function ReportPage() {
         monthComparison={monthComparison}
         unitComparison={unitComparison}
         summaryRows={summaryRows}
-        selectedMonthShort={selectedMonthShort}
+        periodLabel={periodLabel}
         savedCount={savedRecords.length}
       />
     </Layout>

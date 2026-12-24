@@ -18,11 +18,11 @@ export function ClassificationPage() {
   const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'year'>('month');
   const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
   const annualOptions = useMemo(() => getCompletedAnnualOptions(scores.map((score) => score.period)), [scores]);
+  const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
   const [selectedQuarter, setSelectedQuarter] = useState(() => {
     const options = getCompletedQuarterOptions([]);
     return options[0]?.value ?? '';
   });
-  const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -216,7 +216,12 @@ export function ClassificationPage() {
         search={search}
         setSearch={setSearch}
         onFilterChange={() => setPage(1)}
-        onReport={() => navigate('report')}
+        onReport={() => navigate('report', {
+          reportMode: periodMode,
+          reportMonth: month,
+          reportQuarter: selectedQuarterOption?.value ?? '',
+          reportAnnual: selectedAnnualOption?.value ?? '',
+        })}
       />
 
       <ClassificationTable
