@@ -13,6 +13,7 @@ const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ,
 export function LoginPage() {
   const { login, theme, toggleTheme } = useAppData();
   const [availableOrgUnits, setAvailableOrgUnits] = useState<string[]>([]);
+  const [orgUnitDisplayPrefix, setOrgUnitDisplayPrefix] = useState<string | undefined>();
 
   useEffect(() => {
     let active = true;
@@ -25,9 +26,11 @@ export function LoginPage() {
     fetchPublicOrgUnitHierarchy().then((units) => {
       if (!active) return;
       const topLevelUnits = units.filter((unit) => !unit.parentName);
-      const visibleUnits = topLevelUnits.length === 1
-        ? units.filter((unit) => unit.name !== topLevelUnits[0].name)
+      const singleTopLevelUnit = topLevelUnits.length === 1 ? topLevelUnits[0] : undefined;
+      const visibleUnits = singleTopLevelUnit
+        ? units.filter((unit) => unit.name !== singleTopLevelUnit.name)
         : units;
+      setOrgUnitDisplayPrefix(singleTopLevelUnit?.name);
       setAvailableOrgUnits(visibleUnits.map((unit) => unit.name));
     }).catch(() => undefined);
     return () => { active = false; };
@@ -116,6 +119,7 @@ export function LoginPage() {
             isSubmitting={isSubmitting}
             onSubmit={handleSubmit}
             availableLoginUnits={availableLoginUnits}
+            orgUnitDisplayPrefix={orgUnitDisplayPrefix}
             selectedUnits={selectedUnits}
             setUnits={setUnits}
             systemAdminScope={SYSTEM_ADMIN_SCOPE}
