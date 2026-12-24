@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { NavigationEntry, NavigateOptions } from './appDataNavigation';
@@ -45,8 +45,11 @@ export function useAppNavigation({
   routerNavigate,
   showToast,
 }: UseAppNavigationInput) {
+  const initialRouteSyncedRef = useRef(false);
+
   useEffect(() => {
-    if (isAppBooting) return;
+    if (isAppBooting || initialRouteSyncedRef.current) return;
+    initialRouteSyncedRef.current = true;
     const initialUrl = buildUrlForRoute(initialLocation.route, {
       subjectId: initialLocation.subjectId || undefined,
       scrollToId: initialLocation.scrollToId,
