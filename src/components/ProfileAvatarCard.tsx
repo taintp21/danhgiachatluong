@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { ChangeEvent } from 'react';
 import { Camera, CheckCircle2, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -35,7 +36,7 @@ export function ProfileAvatarCard({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewInitials = getInitials(name || currentUserName);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
