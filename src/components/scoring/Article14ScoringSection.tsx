@@ -20,7 +20,6 @@ interface Article14ScoringSectionProps {
   onExpandedChange: (expanded: boolean) => void;
   selectedItems: number[];
   onSelectedItemsChange: (items: number[] | ((previous: number[]) => number[])) => void;
-  checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }
 
@@ -29,7 +28,6 @@ export function Article14ScoringSection({
   onExpandedChange,
   selectedItems,
   onSelectedItemsChange,
-  checked,
   onCheckedChange,
 }: Article14ScoringSectionProps) {
   const allChecked = selectedItems.length === ARTICLE_14_ITEMS.length;
