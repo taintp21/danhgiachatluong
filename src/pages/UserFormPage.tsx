@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Eye, EyeOff, Lock, Save } from 'lucide-react';
+import { Check, Eye, EyeOff, Lock, Minus, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
@@ -96,9 +96,20 @@ export function UserFormPage() {
     setFieldErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous);
   };
 
+  const getScopeBranch = (unit: string) =>
+    orgUnits.filter((candidate) =>
+      candidate === unit || candidate.startsWith(`${unit} / `),
+    );
+
   const toggleScope = (unit: string) => {
+    const branch = getScopeBranch(unit);
+    const branchSet = new Set(branch);
+    const allSelected = branch.every((item) => selectedScopes.includes(item));
+
     setSelectedScopes((prev) =>
-      prev.includes(unit) ? prev.filter((item) => item !== unit) : [...prev, unit],
+      allSelected
+        ? prev.filter((item) => !branchSet.has(item))
+        : Array.from(new Set([...prev, ...branch])),
     );
   };
 
@@ -323,7 +334,10 @@ export function UserFormPage() {
 
               <div className="flex flex-col gap-1.5">
                 {orgUnits.map((unit) => {
-                  const checked = selectedScopes.includes(unit);
+                  const branch = getScopeBranch(unit);
+                  const selectedCount = branch.filter((item) => selectedScopes.includes(item)).length;
+                  const checked = branch.length > 0 && selectedCount === branch.length;
+                  const partiallyChecked = selectedCount > 0 && !checked;
                   const { depth, label, parentPath } = getUnitTreeDisplay(unit);
                   return (
                     <button
@@ -338,8 +352,9 @@ export function UserFormPage() {
                           : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low/70'
                       }`}
                     >
-                      <span className="w-4 h-4 rounded flex items-center justify-center border shrink-0">
+                      <span className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${checked || partiallyChecked ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant'}`}>
                         {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
+                        {partiallyChecked && <Minus className="w-3 h-3 stroke-[2.5]" />}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-body text-[13px] truncate">{label}</span>
