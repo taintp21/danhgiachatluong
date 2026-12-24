@@ -75,7 +75,7 @@ export function buildOrgUnitCreationPlan(
   name: string,
   parentName: string | null = null,
 ): OrgUnitCreationPlan | OrgUnitRenameError {
-  const normalized = name.trim().replace(/\\s+/g, ' ');
+  const normalized = name.trim().replace(/\s+/g, ' ');
   if (!normalized) return { ok: false, error: 'Vui lòng nhập tên đơn vị hoặc phạm vi phụ trách.' };
 
   const cleanName = normalized.charAt(0).toUpperCase() + normalized.slice(1);
