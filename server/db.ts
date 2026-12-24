@@ -42,9 +42,6 @@ export interface BackendStatePayload {
   systemLogs: SystemLogEntry[];
 }
 
-
-
-
 export interface LoginAttemptStatus { blocked: boolean; retryAfterSeconds: number; }
 
 export function getLoginAttemptStatus(username: string, address: string): LoginAttemptStatus {
