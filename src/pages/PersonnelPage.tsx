@@ -34,7 +34,7 @@ import { PERSONNEL_GROUP_CODES, MILITARY_RANKS } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { normalizeOrgUnitLookupName } from '../utils/textFormat';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
-import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
+import { getMainSubjectCode } from '../utils/subjectUtils';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
 import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
 
@@ -163,7 +163,7 @@ export function PersonnelPage() {
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  const { scopedSubjects, kpis, filtered } = usePersonnelFilters({
+  const { kpis, filtered } = usePersonnelFilters({
     subjects,
     isAdmin,
     scope: currentUser?.scope,
