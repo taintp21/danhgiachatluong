@@ -1044,9 +1044,10 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
     }>;
     const subCriteria = allCriteria.filter((item) => item.cat === 'Tiêu chí phụ' && item.parent_code);
     const parentsWithChildren = new Set(subCriteria.map((item) => item.parent_code));
-    const scorable = subCriteria.length > 0
-      ? subCriteria
-      : allCriteria.filter((item) => item.cat === 'Tiêu chí chính');
+    const scorable = [
+      ...subCriteria,
+      ...allCriteria.filter((item) => item.cat === 'Tiêu chí chính' && !parentsWithChildren.has(item.code)),
+    ];
     if (scorable.length === 0) throw new Error('Chưa có tiêu chí chấm điểm đang hoạt động.');
 
     const insertScore = db.prepare(`
