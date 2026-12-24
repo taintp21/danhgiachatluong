@@ -58,7 +58,7 @@ export function CriterionFormPage() {
     if (critNameRef.current) critNameRef.current.value = editingCriterion?.name ?? '';
     if (critDescRef.current) critDescRef.current.value = editingCriterion?.desc ?? '';
     if (critMaxRef.current) critMaxRef.current.value = String(editingCriterion?.max ?? 2);
-    const minMatch = editingCriterion?.rangeLabel?.match(/từ\\s*(\\d+(?:[.,]\\d+)?)/i);
+    const minMatch = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
     if (critRangeMinRef.current) critRangeMinRef.current.value = minMatch ? minMatch[1].replace(',', '.') : '';
     unsavedPrompt.markClean();
     setHasUnsavedChanges(false);
