@@ -8,6 +8,7 @@ import type { RouteId, RoleType } from '../../types/emulation';
 interface UseAppNavigationInput {
   role: RoleType;
   isAuthenticated: boolean;
+  isAppBooting: boolean;
   initialLocation: ReturnType<typeof parseLocationToRoute>;
   locationPathname: string;
   locationHash: string;
@@ -28,6 +29,7 @@ interface UseAppNavigationInput {
 export function useAppNavigation({
   role,
   isAuthenticated,
+  isAppBooting,
   initialLocation,
   locationPathname,
   locationHash,
@@ -44,6 +46,7 @@ export function useAppNavigation({
   showToast,
 }: UseAppNavigationInput) {
   useEffect(() => {
+    if (isAppBooting) return;
     const initialUrl = buildUrlForRoute(initialLocation.route, {
       subjectId: initialLocation.subjectId || undefined,
       scrollToId: initialLocation.scrollToId,
@@ -51,9 +54,10 @@ export function useAppNavigation({
     if (`${locationPathname}${locationHash}` !== initialUrl) {
       routerNavigate(initialUrl, { replace: true });
     }
-  }, [initialLocation, locationPathname, locationHash, routerNavigate]);
+  }, [isAppBooting, initialLocation, locationPathname, locationHash, routerNavigate]);
 
   useEffect(() => {
+    if (isAppBooting) return;
     if (!isAuthenticated) {
       if (locationPathname !== '/dang-nhap') {
         routerNavigate(buildUrlForRoute('login'), { replace: true });
@@ -83,7 +87,7 @@ export function useAppNavigation({
       }, 80);
     }
   }, [
-    isAuthenticated, role, locationPathname, locationHash, routerNavigate,
+    isAppBooting, isAuthenticated, role, locationPathname, locationHash, routerNavigate,
     setActiveNavSection, setSelectedSubjectId,
   ]);
 
