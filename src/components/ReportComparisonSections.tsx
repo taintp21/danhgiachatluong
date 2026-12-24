@@ -30,7 +30,7 @@ interface ReportComparisonSectionsProps {
   monthComparison: MonthComparisonRow[];
   unitComparison: UnitComparisonRow[];
   summaryRows: ReportSummaryRow[];
-  selectedMonthShort: string;
+  periodLabel: string;
   savedCount: number;
 }
 
@@ -38,7 +38,7 @@ export function ReportComparisonSections({
   monthComparison,
   unitComparison,
   summaryRows,
-  selectedMonthShort,
+  periodLabel,
   savedCount,
 }: ReportComparisonSectionsProps) {
   return (
@@ -87,7 +87,7 @@ export function ReportComparisonSections({
         <article className="lg:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col">
           <header className="px-5 sm:px-6 py-4 border-b border-outline-variant">
             <h2 className="font-title text-[15.5px] font-semibold text-on-surface">
-              So sánh xếp loại theo đơn vị (Tháng {selectedMonthShort})
+              So sánh xếp loại theo đơn vị ({periodLabel})
             </h2>
           </header>
           <div className="overflow-x-auto flex-1">
@@ -147,7 +147,7 @@ export function ReportComparisonSections({
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
         <header className="px-5 py-4 bg-surface-container-low/50 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-title text-[15px] font-semibold text-on-surface">
-            Bảng tổng hợp chi tiết kết quả xếp loại Tháng {selectedMonthShort}
+            Bảng tổng hợp chi tiết kết quả xếp loại {periodLabel}
           </h2>
           <span className="font-body text-[13px] text-on-surface-variant whitespace-nowrap tabular-nums">
             {savedCount} kết quả đã lưu
