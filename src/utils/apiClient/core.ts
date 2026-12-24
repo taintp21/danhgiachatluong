@@ -1,0 +1,228 @@
+import type {
+  AuditLogEntry,
+  CriterionItem,
+  NotificationItem,
+  ScoreEntry,
+  SubjectRecord,
+  SystemLogEntry,
+  SystemUser,
+  ThresholdAuditEntry,
+  ThresholdConfig,
+} from '../../types/emulation';
+
+export interface BackendStatePayload {
+  subjects: SubjectRecord[];
+  scores: ScoreEntry[];
+  auditLogs: AuditLogEntry[];
+  criteria: CriterionItem[];
+  users: SystemUser[];
+  orgUnits: string[];
+  thresholds: ThresholdConfig;
+  thresholdAudits: ThresholdAuditEntry[];
+  notifications: NotificationItem[];
+  systemLogs: SystemLogEntry[];
+}
+
+const AUTH_TOKEN_KEY = 'td_auth_token';
+const REMEMBER_LOGIN_KEY = 'td_remember_login';
+
+export function getRememberLogin(): boolean {
+  try {
+    return localStorage.getItem(REMEMBER_LOGIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setRememberLogin(remember: boolean): void {
+  try {
+    if (remember) localStorage.setItem(REMEMBER_LOGIN_KEY, '1');
+    else localStorage.removeItem(REMEMBER_LOGIN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getAuthToken(): string | null {
+  try {
+    // Without "remember me", keep the token only for this WebView session.
+    if (getRememberLogin()) return localStorage.getItem(AUTH_TOKEN_KEY);
+    const sessionToken = sessionStorage.getItem(AUTH_TOKEN_KEY);
+    // Remove persistent tokens left by older builds when remember-me was not enabled.
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    return sessionToken;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (token) {
+      if (getRememberLogin()) {
+        localStorage.setItem(AUTH_TOKEN_KEY, token);
+        sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      } else {
+        sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+      }
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const API_BASE_KEY = 'td_api_base';
+
+/** Bản Tauri không được phục vụ từ chính máy chủ API nên bắt buộc phải có địa chỉ máy chủ. */
+export const IS_TAURI = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+const TAURI_BOOT_STARTED_AT = Date.now();
+
+/**
+ * Chuẩn hóa địa chỉ máy chủ người dùng nhập: "192.168.1.10:3001" → "http://192.168.1.10:3001".
+ * Trả về chuỗi rỗng nếu không hợp lệ.
+ */
+export function normalizeApiBase(input: string): string {
+  const raw = input.trim();
+  if (!raw) return '';
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+  try {
+    const url = new URL(withScheme);
+    return url.origin;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Địa chỉ gốc của API. Rỗng = dùng URL tương đối (bản web phục vụ từ chính máy chủ,
+ * hoặc `npm run dev` qua proxy của Vite).
+ */
+export function getApiBase(): string {
+  // Desktop Tauri runs its own loopback-only Express + SQLite process.
+  // A build-time VITE_API_BASE can later opt into a LAN server without
+  // changing the API contract or the rest of the application.
+  if (IS_TAURI) {
+    return normalizeApiBase(import.meta.env.VITE_API_BASE ?? '') || 'http://127.0.0.1:3001';
+  }
+
+  // Deployment-time VITE_API_BASE is authoritative for all browser clients.
+  const configuredBase = normalizeApiBase(import.meta.env.VITE_API_BASE ?? '');
+  if (configuredBase) return configuredBase;
+
+  // Per-browser override is retained only when no environment value is configured.
+  try {
+    const saved = localStorage.getItem(API_BASE_KEY);
+    if (saved) return normalizeApiBase(saved);
+  } catch {
+    // ignore storage errors
+  }
+  return '';
+}
+
+export function setApiBase(url: string | null): void {
+  try {
+    const normalized = url ? normalizeApiBase(url) : '';
+    if (normalized) {
+      localStorage.setItem(API_BASE_KEY, normalized);
+    } else {
+      localStorage.removeItem(API_BASE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** Tauri luôn có API loopback mặc định; VITE_API_BASE có thể thay bằng API LAN khi triển khai sau. */
+export function isApiBaseMissing(): boolean {
+  return IS_TAURI && !getApiBase();
+}
+
+/** Kiểm tra máy chủ có phản hồi đúng API hay không (dùng ở màn hình đăng nhập). */
+export async function testApiConnection(base: string): Promise<boolean> {
+  const normalized = normalizeApiBase(base);
+  if (!normalized) return false;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(`${normalized}/api/public/org-units`, { signal: controller.signal });
+    if (!res.ok) return false;
+    const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+    return Boolean(data && data.ok);
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (isApiBaseMissing()) {
+    throw new ApiError('Chưa cấu hình địa chỉ máy chủ.', 0);
+  }
+  const url = `${getApiBase()}${path}`;
+  const token = getAuthToken();
+  const headers = new Headers(options.headers);
+  if (!headers.has('Content-Type') && options.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  let res: Response | undefined;
+  let lastNetworkError = false;
+  // Tauri starts the local Express/SQLite process in parallel with the window.
+  // Retry only transient connection failures during startup; ordinary web/LAN
+  // requests retain the previous single-attempt behavior.
+  const method = (options.method || 'GET').toUpperCase();
+  const isSafeStartupRequest = method === 'GET' || path === '/api/auth/login';
+  const isStartupWindow = Date.now() - TAURI_BOOT_STARTED_AT < 20_000;
+  const attempts = IS_TAURI && isSafeStartupRequest && isStartupWindow ? 30 : 1;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      res = await fetch(url, { ...options, headers });
+      lastNetworkError = false;
+      break;
+    } catch {
+      lastNetworkError = true;
+      if (attempt + 1 < attempts) {
+        await new Promise((resolve) => window.setTimeout(resolve, Math.min(200 + attempt * 100, 500)));
+      }
+    }
+  }
+  if (!res && lastNetworkError) {
+    throw new ApiError(
+      IS_TAURI
+        ? 'Dịch vụ dữ liệu cục bộ chưa khởi động được. Hãy thử đóng và mở lại ứng dụng; nếu vẫn lỗi, kiểm tra data/backend-error.log.'
+        : 'Không kết nối được tới máy chủ. Kiểm tra địa chỉ máy chủ và mạng LAN.',
+      0,
+    );
+  }
+  if (!res) {
+    throw new ApiError('Không nhận được phản hồi từ máy chủ.', 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
+  if (!res.ok) {
+    if (res.status === 401 && path !== '/api/auth/login') {
+      window.dispatchEvent(new CustomEvent('td:session-invalid', { detail: data.error || 'Phiên đăng nhập đã bị thay thế trên thiết bị khác.' }));
+    }
+    if (res.status === 409) {
+      window.dispatchEvent(new CustomEvent('td:version-conflict', { detail: data.error || 'Dữ liệu vừa được cập nhật ở máy khác. Hãy tải lại trước khi sửa tiếp.' }));
+    }
+    throw new ApiError(data.error || `HTTP ${res.status}`, res.status);
+  }
+  return data;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
