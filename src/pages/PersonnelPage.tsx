@@ -359,6 +359,7 @@ export function PersonnelPage() {
       <PersonnelTable
         isSearchLoading={isSearchLoading}
         groupedUnits={groupedUnits}
+        collapsedUnits={collapsedUnits}
         filteredCount={filtered.length}
         safePage={safePage}
         totalPages={totalPages}
