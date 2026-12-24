@@ -1123,6 +1123,25 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
   });
 }
 
+
+export function deleteAllDemoScoreBatches(deletedBy: string): number {
+  return runInTx(() => {
+    const batchCount = db.prepare('SELECT COUNT(*) AS count FROM demo_score_batches').get() as { count: number };
+    if (batchCount.count === 0) return 0;
+    db.prepare('DELETE FROM audit_logs WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)').run();
+    db.prepare('DELETE FROM scores WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)').run();
+    db.prepare('DELETE FROM demo_score_batches').run();
+    appendSystemLogDb({
+      id: `syslog-demo-delete-all-${crypto.randomUUID()}`, time: new Date().toISOString(),
+      category: 'Hệ thống', action: 'Xóa toàn bộ dữ liệu chấm điểm mẫu',
+      target: 'Tất cả các đợt dữ liệu mẫu',
+      detail: `Đã xóa ${batchCount.count} đợt dữ liệu mẫu cùng kết quả và lịch sử liên quan; hồ sơ quân nhân và dữ liệu thật được giữ nguyên.`,
+      actor: deletedBy, actorRole: 'Quản lý hệ thống',
+    });
+    return batchCount.count;
+  });
+}
+
 export function deleteDemoScoreBatch(batchId: string, deletedBy: string): void {
   runInTx(() => {
     const batch = db.prepare('SELECT id FROM demo_score_batches WHERE id = ?').get(batchId) as { id: string } | undefined;
