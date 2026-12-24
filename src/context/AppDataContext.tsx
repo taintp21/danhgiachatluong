@@ -29,7 +29,6 @@ import {
 import {
   ApiError,
   apiAppendSystemLog,
-  apiCheckSession,
   apiCreateCriterion,
   apiCreateOrgUnit,
   apiCreateSubject,
