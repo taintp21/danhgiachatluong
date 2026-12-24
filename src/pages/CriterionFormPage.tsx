@@ -32,6 +32,11 @@ export function CriterionFormPage() {
   const [critCat, setCritCat] = useState<CriterionCategory>('Tiêu chí phụ');
   const critMaxRef = useRef<HTMLInputElement>(null);
   const critRangeMinRef = useRef<HTMLInputElement>(null);
+  const [critMax, setCritMax] = useState(String(editingCriterion?.max ?? 2));
+  const [critRangeMin, setCritRangeMin] = useState(() => {
+    const match = editingCriterion?.rangeLabel?.match(/từ\\s*(\\d+(?:[.,]\\d+)?)/i);
+    return match ? match[1].replace(',', '.') : '';
+  });
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const unsavedPrompt = useUnsavedChangesPrompt(hasUnsavedChanges);
 
@@ -215,7 +220,7 @@ export function CriterionFormPage() {
                 type="number"
                 id="crit-max"
                 step={1}
-                ref={critMaxRef} defaultValue={String(editingCriterion?.max ?? 2)}
+                ref={critMaxRef} value={critMax} onChange={(e) => setCritMax(e.target.value)}
                 
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none tabular-nums"
               />
@@ -260,7 +265,7 @@ export function CriterionFormPage() {
                 min={0}
                 max={critMax === '' ? undefined : Number(critMax)}
                 step="0.1"
-                ref={critRangeMinRef} defaultValue={(() => { const match = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i); return match ? match[1].replace(',', '.') : ''; })()}
+                ref={critRangeMinRef} value={critRangeMin} onChange={(e) => setCritRangeMin(e.target.value)}
                 
                 placeholder="VD: 5"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
