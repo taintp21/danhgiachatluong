@@ -10,7 +10,6 @@ import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/qu
 import {
   formatTierRangeCompact,
   getNormalizedTiers,
-  getToneTextClasses,
 } from '../utils/thresholdUtils';
 
 export function ClassificationPage() {
@@ -135,26 +134,7 @@ export function ClassificationPage() {
     setPage(1);
   };
 
-  const sortHeader = (field: Exclude<typeof sortField, null>, label: string, align = '') => {
-    const SortIcon = sortField !== field
-      ? ArrowUpDown
-      : sortDirection === 'asc'
-        ? ArrowUp
-        : ArrowDown;
 
-    return (
-      <button
-        type="button"
-        onClick={() => toggleSort(field)}
-        className={`inline-flex items-center gap-1.5 hover:text-on-surface ${align}`}
-        aria-label={`Sắp xếp theo ${label}: ${sortField !== field ? 'chưa sắp xếp' : sortDirection === 'asc' ? 'tăng dần' : 'giảm dần'}`}
-        title={`Sắp xếp theo ${label}`}
-      >
-        <span>{label}</span>
-        <SortIcon className={`w-3.5 h-3.5 ${sortField === field ? 'text-primary' : ''}`} />
-      </button>
-    );
-  };
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
