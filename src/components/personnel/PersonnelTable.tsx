@@ -303,7 +303,7 @@ export function PersonnelTable({
                                   {isAdmin && (
                                     <button
                                       type="button"
-                                      onClick={() => setDeleteTarget(p)}
+                                      onClick={() => onDeleteSubject(p)}
                                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-label text-[11px] font-semibold text-error hover:text-error/80 transition-colors"
                                       title="Xóa hồ sơ và dữ liệu chấm điểm liên quan"
                                     >
@@ -324,9 +324,9 @@ export function PersonnelTable({
           </table>
         </div>
 
-        {filtered.length > 0 && (
+        {filteredCount > 0 && (
           <>
-            <Pagination currentPage={safePage} totalPages={totalPages} totalItems={filtered.length} pageSize={pageSize} onPageChange={setPage} itemLabel="quân nhân" />
+            <Pagination currentPage={safePage} totalPages={totalPages} totalItems={filteredCount} pageSize={pageSize} onPageChange={onPageChange} itemLabel="quân nhân" />
             <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-low/40 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-body text-on-surface-variant">
             <span>
               Đã gom theo{' '}
@@ -338,7 +338,7 @@ export function PersonnelTable({
             <span>
               Tổng cộng{' '}
               <span className="font-mono font-semibold text-on-surface">
-                {filtered.length}
+                {filteredCount}
               </span>{' '}
               quân nhân
             </span>
