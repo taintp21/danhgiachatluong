@@ -34,7 +34,7 @@ export function CriterionFormPage() {
   const critRangeMinRef = useRef<HTMLInputElement>(null);
   const [critMax, setCritMax] = useState(String(editingCriterion?.max ?? 2));
   const [critRangeMin, setCritRangeMin] = useState(() => {
-    const match = editingCriterion?.rangeLabel?.match(/từ\\s*(\\d+(?:[.,]\\d+)?)/i);
+    const match = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
     return match ? match[1].replace(',', '.') : '';
   });
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
