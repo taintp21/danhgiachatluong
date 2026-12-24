@@ -8,7 +8,6 @@ import { parseMinFromRangeLabel, type EventPresetOption } from './useScoringEven
 type EventMode = 'bonus' | 'penalty';
 
 interface UseScoringPresetManagementArgs {
-  events: ScoreEvent[];
   setEvents: Dispatch<SetStateAction<ScoreEvent[]>>;
   selectedMonthShort: string;
   canManageCriteria: boolean;
@@ -22,7 +21,6 @@ interface UseScoringPresetManagementArgs {
 
 /** Owns editing and selection state for configurable bonus/penalty presets. */
 export function useScoringPresetManagement({
-  events,
   setEvents,
   selectedMonthShort,
   canManageCriteria,
@@ -184,7 +182,7 @@ export function useScoringPresetManagement({
     showToast(mode === 'bonus'
       ? 'Đã cập nhật mục điểm cộng và đồng bộ sang Quản lý tiêu chí.'
       : 'Đã cập nhật mục điểm trừ và đồng bộ sang Quản lý tiêu chí.');
-  }, [canManageCriteria, deleteCriterion, editCritCode, editCritMax, editCritName, editingPreset, setEvents, showToast, updateCriterion]);
+  }, [canManageCriteria, editCritCode, editCritMax, editCritName, editingPreset, setEvents, showToast, updateCriterion]);
 
   const handleConfirmDeletePreset = useCallback(() => {
     if (!canManageCriteria || !deletingPreset) return;
