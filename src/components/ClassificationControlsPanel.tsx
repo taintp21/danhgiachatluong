@@ -131,7 +131,7 @@ export function ClassificationControlsPanel({
               {monthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </div>
-        ) : periodMode === 'quarter' ? (
+        ) : (
           <div>
             <label htmlFor="cls-quarter" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Quý đánh giá</label>
             <select
