@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useNavigation } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUp,
@@ -119,13 +120,15 @@ export function Layout({
     pauseToast,
     resumeToast,
     dismissToast,
-    isNavigating,
     isAppBooting,
     isCrudLoading,
     crudLoadingLabel,
     theme,
     toggleTheme,
   } = useAppData();
+
+  const navigation = useNavigation();
+  const isNavigating = navigation.state !== 'idle';
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
