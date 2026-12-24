@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Lock, UserPlus } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { UsersTable } from '../components/UsersTable';
+import { UsersToolbar } from '../components/UsersToolbar';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { scopesOverlap, userHasScope } from '../utils/scopeUtils';
@@ -87,75 +88,19 @@ export function UsersPage() {
         </section>
       )}
 
-      {/* Toolbar */}
-      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3.5">
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 flex-1 min-w-0">
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Tìm tên đăng nhập hoặc họ tên..."
-            className="w-full sm:w-64 rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-          />
-          <select
-            aria-label="Lọc vai trò"
-            value={roleFilter}
-            onChange={(e) => {
-              setRoleFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-          >
-            <option value="all">Tất cả vai trò</option>
-            <option value="Người chấm">Người chấm</option>
-            <option value="Quản lý hệ thống">Quản lý hệ thống</option>
-          </select>
-          <select
-            aria-label="Lọc đơn vị phụ trách"
-            value={activeScopeFilter}
-            onChange={(e) => {
-              setScopeFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-          >
-            <option value="all">Tất cả đơn vị</option>
-            {isAdmin && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
-            {visibleOrgUnits.map((unit) => (
-              <option key={unit} value={unit}>
-                {unit}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Lọc trạng thái"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'all' | 'active' | 'inactive');
-              setPage(1);
-            }}
-            className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="active">Hoạt động</option>
-            <option value="inactive">Đã khóa</option>
-          </select>
-        </div>
-
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Tạo tài khoản mới</span>
-          </button>
-        )}
-      </section>
+      <UsersToolbar
+        search={search}
+        roleFilter={roleFilter}
+        activeScopeFilter={activeScopeFilter}
+        statusFilter={statusFilter}
+        visibleOrgUnits={visibleOrgUnits}
+        isAdmin={isAdmin}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        onRoleFilterChange={(value) => { setRoleFilter(value); setPage(1); }}
+        onScopeFilterChange={(value) => { setScopeFilter(value); setPage(1); }}
+        onStatusFilterChange={(value) => { setStatusFilter(value); setPage(1); }}
+        onCreate={openAddModal}
+      />
 
       <UsersTable
         pageSlice={pageSlice}
