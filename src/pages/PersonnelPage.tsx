@@ -1,31 +1,20 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 
 import {
-  ArrowRightLeft,
-  ArrowUpDown,
   BadgeCheck,
-  Building2,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   Download,
   Filter,
-  LoaderCircle,
-  FileEdit,
-  Pencil,
   Search,
   Users,
-  UserPlus,
   Trash2,
   X,
-  XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Layout } from '../components/Layout';
 import { Modal } from '../components/Modal';
 import { useAppData } from '../context/AppDataContext';
 import { PERSONNEL_GROUP_CODES } from '../data/initialData';
-import type { SubjectRecord, SubjectStatus } from '../types/emulation';
+import type { SubjectRecord } from '../types/emulation';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
 import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
