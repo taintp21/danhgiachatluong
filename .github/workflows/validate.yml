@@ -24,5 +24,7 @@ jobs:
         run: npm ci
       - name: TypeScript validation
         run: npm run lint
+      - name: Automated tests
+        run: npm run test
       - name: Production build
         run: npm run build
