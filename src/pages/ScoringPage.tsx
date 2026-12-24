@@ -236,7 +236,7 @@ export function ScoringPage() {
       return;
     }
     if (existingRecord && !isAdmin) {
-      showToast('Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới được chỉnh sửa kết quả đã lưu.', 'error');
+      showToast('Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.', 'error');
       return;
     }
     if (existingRecord && !reason.trim()) {
@@ -322,7 +322,7 @@ export function ScoringPage() {
         <>
         {existingRecord && !isAdmin && (
           <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 text-[13px] leading-5 text-on-surface-variant">
-            Kết quả này đã được lưu. Chỉ Quản lý toàn hệ thống hoặc Quản lý toàn đơn vị mới có quyền chỉnh sửa.
+            Kết quả này đã được lưu. Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới có quyền chỉnh sửa.
           </div>
         )}
         <fieldset disabled={Boolean(existingRecord) && !isAdmin} className="contents">
