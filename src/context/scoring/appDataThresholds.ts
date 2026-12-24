@@ -1,10 +1,10 @@
-import type { ThresholdAuditEntry, ThresholdConfig, ThresholdRule } from '../types/emulation';
+import type { ThresholdAuditEntry, ThresholdConfig, ThresholdRule } from '../../types/emulation';
 import {
   buildRuleFromTiers,
   describeThresholdChanges,
   formatThresholdSummary,
   getNormalizedTiers,
-} from '../utils/thresholdUtils';
+} from '../../utils/thresholdUtils';
 
 export interface ThresholdUpdatePlan {
   nextThresholds: ThresholdConfig;
@@ -12,7 +12,6 @@ export interface ThresholdUpdatePlan {
   detail: string;
 }
 
-/** Build the next threshold configuration and its audit description without side effects. */
 export function buildThresholdUpdatePlan(
   previousRule: ThresholdRule,
   rule: ThresholdRule,
@@ -26,7 +25,6 @@ export function buildThresholdUpdatePlan(
   const detailText = getNormalizedTiers(normalizedRule)
     .map((tier) => `${tier.label}: ≥${tier.minScore}`)
     .join(' · ');
-
   const nextThresholds: ThresholdConfig = { individual: normalizedRule };
   const auditEntry: ThresholdAuditEntry = {
     id: auditId,
@@ -36,7 +34,6 @@ export function buildThresholdUpdatePlan(
     changeDetails,
     user: currentUserName,
   };
-
   return {
     nextThresholds,
     auditEntry,

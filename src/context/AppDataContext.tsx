@@ -35,7 +35,7 @@ import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './useSubjectOperations';
 import { useCriterionOperations } from './useCriterionOperations';
 import { useUserAccountOperations } from './useUserAccountOperations';
-import { useScoringOperations } from './useScoringOperations';
+import { useScoringOperations } from './scoring/useScoringOperations';
 import { useOrgUnitOperations } from './useOrgUnitOperations';
 import { useAppNavigation } from './useAppNavigation';
 import { useAppAuthentication } from './useAppAuthentication';
