@@ -261,10 +261,15 @@ export function UsersPage() {
                       (() => {
                         const scopes = parseUserScopes(u.scope);
                         if (scopes.length === 0) return u.scope;
+                        const displayedScopes = scopes.filter(
+                          (scope) => !scopes.some(
+                            (parent) => parent !== scope && scope.startsWith(`${parent} / `),
+                          ),
+                        );
 
                         return (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {scopes.map((scope) => {
+                            {displayedScopes.map((scope) => {
                               const path = scope.split(' / ').map((part) => part.trim()).filter(Boolean);
                               const label = path[path.length - 1] ?? scope;
                               return (

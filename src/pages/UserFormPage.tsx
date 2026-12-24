@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Eye, EyeOff, Lock, Minus, Save } from 'lucide-react';
+import { Check, CornerDownRight, Eye, EyeOff, Lock, Minus, Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
@@ -79,7 +79,7 @@ export function UserFormPage() {
 
   const getUnitTreeDisplay = (unit: string) => {
     const parts = unit.split(' / ');
-    if (parts.length > 1) return { label: parts[parts.length - 1], parentPath: parts.slice(0, -1).join(' / '), depth: parts.length - 1 };
+    if (parts.length > 1) return { label: parts[parts.length - 1], depth: parts.length - 1 };
     const byName = new Map(unitHierarchy.map((item) => [item.name, item]));
     const parents: string[] = [];
     let parent = byName.get(unit)?.parentName ?? null;
@@ -89,7 +89,7 @@ export function UserFormPage() {
       parents.unshift(parent);
       parent = byName.get(parent)?.parentName ?? null;
     }
-    return { label: unit, parentPath: parents.join(' / '), depth: parents.length };
+    return { label: unit, depth: parents.length };
   };
 
   const clearFieldError = (field: 'username' | 'fullname') => {
@@ -313,7 +313,7 @@ export function UserFormPage() {
                           : [...orgUnits],
                       )
                     }
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-label text-[12px] font-medium hover:bg-primary/15 transition-colors whitespace-nowrap"
+                    className="inline-flex w-[148px] shrink-0 items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-label text-[12px] font-medium hover:bg-primary/15 transition-colors whitespace-nowrap"
                   >
                     <input
                       type="checkbox"
@@ -338,7 +338,7 @@ export function UserFormPage() {
                   const selectedCount = branch.filter((item) => selectedScopes.includes(item)).length;
                   const checked = branch.length > 0 && selectedCount === branch.length;
                   const partiallyChecked = selectedCount > 0 && !checked;
-                  const { depth, label, parentPath } = getUnitTreeDisplay(unit);
+                  const { depth, label } = getUnitTreeDisplay(unit);
                   return (
                     <button
                       key={unit}
@@ -356,9 +356,9 @@ export function UserFormPage() {
                         {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
                         {partiallyChecked && <Minus className="w-3 h-3 stroke-[2.5]" />}
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 inline-flex items-center">
+                        {depth > 0 && <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 shrink-0" aria-hidden="true" />}
                         <span className="block font-body text-[13px] truncate">{label}</span>
-                        {parentPath && <span className="block font-body text-[11px] text-on-surface-variant truncate">{parentPath}</span>}
                       </span>
                     </button>
                   );
