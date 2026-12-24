@@ -229,7 +229,9 @@ export async function initDatabase(): Promise<void> {
 
   // Give every unit a stable, branch-qualified key so equal leaf names can exist under different parents.
   const legacyOrgRows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
-  const legacyOrgByName = new Map(legacyOrgRows.map((row) => [row.name, row]));
+  const legacyOrgByName = new Map<string, (typeof legacyOrgRows)[number]>(
+    legacyOrgRows.map((row) => [row.name, row] as const),
+  );
   const resolvedOrgPaths = new Map<string, string>();
   const resolvingOrgNames = new Set<string>();
   const resolveOrgPath = (name: string): string => {
@@ -245,11 +247,17 @@ export async function initDatabase(): Promise<void> {
     return path;
   };
   for (const row of legacyOrgRows) resolveOrgPath(row.name);
-  const orgPathChanges = new Map(legacyOrgRows.map((row) => [row.name, resolvedOrgPaths.get(row.name) ?? row.name]).filter(([oldName, newName]) => oldName !== newName));
+  const orgPathChanges = new Map<string, string>(
+    legacyOrgRows
+      .map((row) => [row.name, resolvedOrgPaths.get(row.name) ?? row.name] as const)
+      .filter(([oldName, newName]) => oldName !== newName),
+  );
   if (orgPathChanges.size > 0) {
     db.exec('BEGIN');
     try {
-      const tempNames = new Map([...orgPathChanges.keys()].map((oldName, index) => [oldName, `__org_migrate_${index}_${Date.now()}__`]));
+      const tempNames = new Map<string, string>(
+        [...orgPathChanges.keys()].map((oldName, index) => [oldName, `__org_migrate_${index}_${Date.now()}__`] as const),
+      );
       const usersToMigrate = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
       const updateSubjectGroup = db.prepare('UPDATE subjects SET group_name = ? WHERE group_name = ?');
       for (const [oldName, tempName] of tempNames) {

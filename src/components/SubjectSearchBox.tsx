@@ -238,7 +238,7 @@ export function SubjectSearchBox({
                             </span>
                             <span className="text-outline-variant" aria-hidden="true">·</span>
                             <span className={`font-label font-medium ${clsTextCls}`}>
-                              {entry.status === 'Bản nháp' ? `Nháp · ${cls.label}` : cls.label}
+                              {cls.label}
                             </span>
                           </>
                         ) : (
