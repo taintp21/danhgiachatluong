@@ -1,4 +1,4 @@
-import type { RouteId } from '../types/emulation';
+import type { RouteId } from '../../types/emulation';
 
 export interface NavigateOptions {
   subjectId?: string;

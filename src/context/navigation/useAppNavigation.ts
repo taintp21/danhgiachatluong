@@ -3,7 +3,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { NavigationEntry, NavigateOptions } from './appDataNavigation';
 import { buildUrlForRoute, parseLocationToRoute } from './appDataNavigation';
-import type { RouteId, RoleType } from '../types/emulation';
+import type { RouteId, RoleType } from '../../types/emulation';
 
 interface UseAppNavigationInput {
   role: RoleType;

@@ -1,4 +1,4 @@
-import type { NavigateOptions } from './appDataNavigation';
+import type { NavigateOptions } from './navigation/appDataNavigation';
 import type {
   AuditLogEntry,
   ClassificationResult,

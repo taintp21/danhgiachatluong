@@ -20,7 +20,7 @@ import {
   getAuthToken,
   type BackendStatePayload,
 } from '../utils/apiClient';
-import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './appDataNavigation';
+import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './navigation/appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted } from './appDataPersistence';
@@ -37,7 +37,7 @@ import { useCriterionOperations } from './criteria/useCriterionOperations';
 import { useUserAccountOperations } from './accounts/useUserAccountOperations';
 import { useScoringOperations } from './scoring/useScoringOperations';
 import { useOrgUnitOperations } from './organization/useOrgUnitOperations';
-import { useAppNavigation } from './useAppNavigation';
+import { useAppNavigation } from './navigation/useAppNavigation';
 import { useAppAuthentication } from './accounts/useAppAuthentication';
 import { useAppDataLifecycle } from './useAppDataLifecycle';
 import type {
