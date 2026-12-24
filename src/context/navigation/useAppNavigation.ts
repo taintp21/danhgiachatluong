@@ -114,11 +114,11 @@ export function useAppNavigation({
         return;
       }
       if (route === 'criteria' && !canManageCriteria) {
-        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem Quản lý tiêu chí.', 'error');
+        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem Quản lý tiêu chí.', 'error');
         return;
       }
       if (route === 'criterion-form' && !canManageCriteria) {
-        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được thêm hoặc chỉnh sửa tiêu chí.', 'error');
+        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được thêm hoặc chỉnh sửa tiêu chí.', 'error');
         return;
       }
       if (route === 'user-form' && role !== 'reviewer') {
