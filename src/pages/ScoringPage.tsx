@@ -399,42 +399,7 @@ export function ScoringPage() {
         />
       )}
 
-      <Modal
-        open={Boolean(deletingPreset)}
-        onClose={() => setDeletingPreset(null)}
-        title={
-          deletingPreset?.mode === 'bonus'
-            ? 'Xác nhận xóa mục điểm cộng'
-            : 'Xác nhận xóa mục điểm trừ'
-        }
-        subtitle="Thao tác này sẽ xóa tiêu chí khỏi danh sách chấm điểm và Quản lý tiêu chí."
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setDeletingPreset(null)}
-              className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13px] font-medium hover:bg-surface-container-low transition-colors"
-            >
-              Hủy
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmDeletePreset}
-              className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
-            >
-              Xóa mục
-            </button>
-          </>
-        }
-      >
-        <p className="font-body text-[14px] text-on-surface leading-relaxed">
-          Bạn có chắc chắn muốn xóa mục{' '}
-          <span className="font-semibold">
-            {deletingPreset?.preset.code}. {deletingPreset?.preset.title}
-          </span>{' '}
-          không?
-        </p>
-      </Modal>
+
     </Layout>
   );
 }
