@@ -1,3 +1,4 @@
+import { MAIN_ADMIN_SCOPE, SUPER_ADMIN_USER, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
 import { capitalizePersonName } from '../utils/textFormat';
 
@@ -27,7 +28,7 @@ export function buildCurrentProfileUpdate(
   }
 
   const isCurrentSuper = Boolean(
-    currentUser.isSuperAdmin || currentUser.id === 'usr-super-admin',
+    currentUser.isSuperAdmin || currentUser.id === SUPER_ADMIN_USER.id,
   );
   const cleanName =
     isCurrentSuper && updates.name.trim().toLowerCase() === 'quản trị'
@@ -41,9 +42,9 @@ export function buildCurrentProfileUpdate(
     currentUser.roleKey === 'reviewer' ||
     currentUser.role === 'Quản lý hệ thống';
   const lockedScope = isMainAdmin
-    ? 'Toàn đơn vị'
+    ? MAIN_ADMIN_SCOPE
     : isAdminAccount
-      ? 'Toàn hệ thống'
+      ? SYSTEM_ADMIN_SCOPE
       : currentUser.scope;
 
   if (!cleanName) {
