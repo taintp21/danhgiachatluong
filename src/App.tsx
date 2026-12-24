@@ -66,8 +66,8 @@ function AppRouterView() {
   return (
     <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
       <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
-        {isAppBooting && !isAuthenticated ? (
-          <AppLoadingScreen />
+        {isAppBooting ? (
+          isAuthenticated ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />
         ) : !isAuthenticated || currentRoute === 'login' ? (
           <LoginPage />
         ) : (

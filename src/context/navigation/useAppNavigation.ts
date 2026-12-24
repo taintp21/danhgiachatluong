@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { NavigationEntry, NavigateOptions } from './appDataNavigation';
@@ -8,6 +8,7 @@ import type { RouteId, RoleType } from '../../types/emulation';
 interface UseAppNavigationInput {
   role: RoleType;
   isAuthenticated: boolean;
+  isAppBooting: boolean;
   initialLocation: ReturnType<typeof parseLocationToRoute>;
   locationPathname: string;
   locationHash: string;
@@ -28,6 +29,7 @@ interface UseAppNavigationInput {
 export function useAppNavigation({
   role,
   isAuthenticated,
+  isAppBooting,
   initialLocation,
   locationPathname,
   locationHash,
@@ -43,7 +45,11 @@ export function useAppNavigation({
   routerNavigate,
   showToast,
 }: UseAppNavigationInput) {
+  const initialRouteSyncedRef = useRef(false);
+
   useEffect(() => {
+    if (isAppBooting || initialRouteSyncedRef.current) return;
+    initialRouteSyncedRef.current = true;
     const initialUrl = buildUrlForRoute(initialLocation.route, {
       subjectId: initialLocation.subjectId || undefined,
       scrollToId: initialLocation.scrollToId,
@@ -51,9 +57,10 @@ export function useAppNavigation({
     if (`${locationPathname}${locationHash}` !== initialUrl) {
       routerNavigate(initialUrl, { replace: true });
     }
-  }, [initialLocation, locationPathname, locationHash, routerNavigate]);
+  }, [isAppBooting, initialLocation, locationPathname, locationHash, routerNavigate]);
 
   useEffect(() => {
+    if (isAppBooting) return;
     if (!isAuthenticated) {
       if (locationPathname !== '/dang-nhap') {
         routerNavigate(buildUrlForRoute('login'), { replace: true });
@@ -83,7 +90,7 @@ export function useAppNavigation({
       }, 80);
     }
   }, [
-    isAuthenticated, role, locationPathname, locationHash, routerNavigate,
+    isAppBooting, isAuthenticated, role, locationPathname, locationHash, routerNavigate,
     setActiveNavSection, setSelectedSubjectId,
   ]);
 
