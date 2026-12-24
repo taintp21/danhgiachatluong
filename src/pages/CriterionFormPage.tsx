@@ -86,7 +86,7 @@ export function CriterionFormPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageCriteria) {
-      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền chỉnh sửa tiêu chí.', 'error');
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền chỉnh sửa tiêu chí.', 'error');
       return;
     }
     const critName = critNameRef.current?.value ?? '';
@@ -164,7 +164,7 @@ export function CriterionFormPage() {
         <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
           <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
           <p className="mt-2 font-body text-[13px] text-on-surface-variant">
-            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được thêm hoặc chỉnh sửa tiêu chí.
+            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được thêm hoặc chỉnh sửa tiêu chí.
           </p>
         </section>
       </Layout>
