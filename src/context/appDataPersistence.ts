@@ -19,7 +19,7 @@ import type {
 export const STORAGE_KEY = 'td_app_state_v3';
 const LEGACY_STORAGE_KEYS = ['td_app_state_v2', 'td_app_state_v1'] as const;
 
-interface PersistedState {
+export interface PersistedState {
   isAuthenticated?: boolean;
   role?: RoleType;
   loggedInUsername?: string;
@@ -80,7 +80,7 @@ function loadPersistedRaw(): PersistedState {
   return {};
 }
 
-function loadPersisted(): PersistedState {
+export function loadPersisted(): PersistedState {
   const data = sanitizePersisted(loadPersistedRaw());
   // Chỉ dọn bộ dữ liệu demo cũ đã biết (100 tài khoản mã usr-N),
   // không đụng tới dữ liệu thực tế nếu người dùng đã tự nhập.
