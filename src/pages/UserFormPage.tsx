@@ -178,6 +178,7 @@ export function UserFormPage() {
         return;
       }
       showToast(`Đã cập nhật tài khoản ${normalizeUsername(username)}.`);
+      unsavedPrompt.markClean();
       setHasUnsavedChanges(false);
       navigate('users');
       return;
@@ -210,6 +211,7 @@ export function UserFormPage() {
       return;
     }
     showToast(`Đã tạo tài khoản ${normalizeUsername(username)}.`);
+    unsavedPrompt.markClean();
     setHasUnsavedChanges(false);
     navigate('users');
   };
