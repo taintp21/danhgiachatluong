@@ -33,7 +33,7 @@ import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './subjects/useSubjectOperations';
-import { useCriterionOperations } from './useCriterionOperations';
+import { useCriterionOperations } from './criteria/useCriterionOperations';
 import { useUserAccountOperations } from './accounts/useUserAccountOperations';
 import { useScoringOperations } from './scoring/useScoringOperations';
 import { useOrgUnitOperations } from './useOrgUnitOperations';
