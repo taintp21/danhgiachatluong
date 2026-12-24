@@ -94,7 +94,7 @@ export function CriteriaPage() {
 
   const openAddModal = () => {
     if (!canManageCriteria) {
-      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới có quyền thêm tiêu chí.', 'error');
+      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền thêm tiêu chí.', 'error');
       return;
     }
     navigate('criterion-form');
@@ -109,7 +109,7 @@ export function CriteriaPage() {
           <Lock className="w-7 h-7 mx-auto mb-3 text-primary" />
           <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
           <p className="mt-2 font-body text-[13px] text-on-surface-variant">
-            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem và chỉnh sửa bộ tiêu chí.
+            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem và chỉnh sửa bộ tiêu chí.
           </p>
         </section>
       </Layout>
