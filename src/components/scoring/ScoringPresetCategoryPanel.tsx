@@ -52,7 +52,6 @@ export function ScoringPresetCategoryPanel({
   const isBonus = mode === 'bonus';
   const modeEvents = legacyEvents.filter((event) => event.type === mode);
   const Icon = isBonus ? PlusCircle : MinusCircle;
-  const color = isBonus ? 'success' : 'error';
   const title = isBonus ? 'Điểm cộng (tối đa 5 điểm)' : 'Điểm trừ vi phạm';
   const emptyText = isBonus
     ? 'Chưa có tiêu chí điểm cộng đang bật.'
