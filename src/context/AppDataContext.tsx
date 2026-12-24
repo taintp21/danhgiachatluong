@@ -61,6 +61,7 @@ import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { buildOrgUnitRenamePlan } from './appDataOrgUnits';
+import { buildCurrentProfileUpdate } from './appDataProfile';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
   buildRuleFromTiers,
@@ -1479,54 +1480,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const updateCurrentProfile = useCallback(
     (updates: { username: string; name: string; scope: string; avatarUrl?: string }) => {
-      if (!currentUser) {
-        return { ok: false, error: 'Không tìm thấy hồ sơ người dùng hiện tại.' };
-      }
-      const isCurrentSuper = Boolean(
-        currentUser.isSuperAdmin || currentUser.id === SUPER_ADMIN_USER.id,
-      );
-      const cleanName =
-        isCurrentSuper && updates.name.trim().toLowerCase() === 'quản trị'
-          ? 'Quản trị'
-          : capitalizePersonName(updates.name);
-      const lockedUsername = currentUser.username;
-      const isMainAdmin =
-        currentUser.id === 'usr-admin' || currentUser.username.trim().toLowerCase() === 'admin';
-      const isAdminAccount =
-        isCurrentSuper ||
-        currentUser.roleKey === 'reviewer' ||
-        currentUser.role === 'Quản lý hệ thống';
-      const lockedScope = isMainAdmin
-        ? MAIN_ADMIN_SCOPE
-        : isAdminAccount
-          ? SYSTEM_ADMIN_SCOPE
-          : currentUser.scope;
-
-      if (!cleanName) {
-        return { ok: false, error: 'Vui lòng nhập họ và tên.' };
-      }
-
-      const updatedProfileUser: SystemUser = {
-        ...currentUser,
-        name: cleanName,
-        username: lockedUsername,
-        scope: lockedScope,
-        avatarUrl:
-          updates.avatarUrl !== undefined
-            ? updates.avatarUrl || undefined
-            : currentUser.avatarUrl,
-      };
+      const plan = buildCurrentProfileUpdate(currentUser, updates);
+      if (!plan.ok) return { ok: false, error: plan.error };
+      const { updatedProfileUser, lockedUsername, lockedScope, avatarChanged } = plan;
       triggerCrudLoading('Đang lưu hồ sơ...');
       setUsers((prev) =>
         prev.map((u) => (u.id === currentUser.id ? updatedProfileUser : u)),
       );
-      const avatarChanged =
-        updates.avatarUrl !== undefined &&
-        (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
       const sysLog = appendSystemLog({
         category: 'Tài khoản',
         action: 'Cập nhật tài khoản',
-        target: `${cleanName} (${lockedUsername})`,
+        target: `${updatedProfileUser.name} (${lockedUsername})`,
         detail: `Đơn vị: ${lockedScope}${avatarChanged ? (updates.avatarUrl ? ' · Đã cập nhật ảnh đại diện' : ' · Đã xóa ảnh đại diện') : ''}`,
       });
       if (canSyncApi()) {
