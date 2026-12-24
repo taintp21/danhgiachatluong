@@ -52,7 +52,7 @@ export function buildLocalLoginPlan(
     return {
       ok: false,
       error:
-        'Đơn vị, tên đăng nhập hoặc mật khẩu không khớp. Tài khoản quản lý hệ thống thuộc phạm vi Toàn đơn vị / Toàn hệ thống.',
+        'Đơn vị, tên đăng nhập hoặc mật khẩu không khớp. Tài khoản quản lý hệ thống thuộc phạm vi Chỉ huy Trung đoàn / Toàn hệ thống.',
     };
   }
   if (!user.active) {
