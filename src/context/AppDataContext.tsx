@@ -347,7 +347,6 @@ interface AppDataContextValue {
   systemLogs: SystemLogEntry[];
   toast: ToastState | null;
   isAppBooting: boolean;
-  isNavigating: boolean;
   isCrudLoading: boolean;
   crudLoadingLabel: string;
   theme: 'light' | 'dark';
@@ -769,7 +768,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
-  const isNavigating = false;
   const [isCrudLoading, setIsCrudLoading] = useState<boolean>(false);
   const [crudLoadingLabel, setCrudLoadingLabel] = useState<string>('Đang lưu dữ liệu...');
   const crudLoadingTimerRef = useRef<number | null>(null);
@@ -2449,7 +2447,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     systemLogs,
     toast,
     isAppBooting,
-    isNavigating,
     isCrudLoading,
     crudLoadingLabel,
     theme,
