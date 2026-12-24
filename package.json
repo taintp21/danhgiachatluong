@@ -16,7 +16,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "prepare:tauri:runtime": "node scripts/prepare-tauri-runtime.mjs"
+    "prepare:tauri:runtime": "node scripts/prepare-tauri-runtime.mjs",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
