@@ -2310,8 +2310,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         updates.avatarUrl !== undefined &&
         (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
       const sysLog = appendSystemLog({
-        category: 'Tài khoản',
-        action: 'Cập nhật thông tin tài khoản',
+        category: 'Hồ sơ cá nhân',
+        action: 'Cập nhật hồ sơ cá nhân',
         target: `${cleanName} (${lockedUsername})`,
         detail: `Đơn vị: ${lockedScope}${avatarChanged ? (updates.avatarUrl ? ' · Đã cập nhật ảnh đại diện' : ' · Đã xóa ảnh đại diện') : ''}`,
       });
