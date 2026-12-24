@@ -147,12 +147,12 @@ export async function parsePersonnelExcelFile(
         resolvedGroup = matchingUnits[0].name;
         unitDisplay = getUnitPath(matchingUnits[0]).join(' / ');
       } else if (matchingUnits.length > 1) {
-        rowErrors.push(\`Đường dẫn đơn vị “\${group}” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.\`);
+        rowErrors.push('Đường dẫn đơn vị “' + group + '” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.');
       } else if (leafCandidates.length > 0 && lookupParts.length > 1) {
         const availablePaths = leafCandidates.map((unit) => getUnitPath(unit).join(' / '));
-        rowErrors.push(\`Đường dẫn “\${group}” không khớp cây đơn vị. Đường dẫn hiện có: \${availablePaths.join('; ')}.\`);
+        rowErrors.push('Đường dẫn “' + group + '” không khớp cây đơn vị. Đường dẫn hiện có: ' + availablePaths.join('; ') + '.');
       } else {
-        rowErrors.push(\`Không tồn tại đơn vị trong hệ thống: “\${group}”\`);
+        rowErrors.push('Không tồn tại đơn vị trong hệ thống: “' + group + '”');
       }
     }
 
