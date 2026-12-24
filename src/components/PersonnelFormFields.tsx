@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { MILITARY_RANKS, PERSONNEL_GROUP_CODES } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
+import { getDisplayMilitaryCode } from '../utils/subjectUtils';
 
 interface PersonnelFormFieldsProps {
   editingSubject?: SubjectRecord;
@@ -20,10 +21,6 @@ interface PersonnelFormFieldsProps {
   fTransferDateRef: RefObject<HTMLInputElement | null>;
   fTransferDestRef: RefObject<HTMLInputElement | null>;
   fTransferReasonRef: RefObject<HTMLTextAreaElement | null>;
-}
-
-function getDisplayMilitaryCode(subject: SubjectRecord): string {
-  return subject.militaryCode ?? '';
 }
 
 export function PersonnelFormFields({
