@@ -509,13 +509,16 @@ export function PersonnelPage() {
             seen = new Set<string>(),
           ): string[] => {
             const unitKey = normalizeOrgUnitLookupName(unit.name);
-            if (seen.has(unitKey)) return [unit.name.split(/\\s*\\/\\s*/).filter(Boolean).at(-1) || unit.name];
+            if (seen.has(unitKey)) {
+              const fallbackParts = unit.name.split(/\s*\/\s*/).filter(Boolean);
+              return [fallbackParts[fallbackParts.length - 1] || unit.name];
+            }
             seen.add(unitKey);
 
             // Dữ liệu hiện tại lưu tên đơn vị con dưới dạng đường dẫn đầy đủ
             // (ví dụ "Trung đoàn 1 / Tiểu đoàn 2"). Vẫn hỗ trợ dữ liệu cũ
             // chỉ lưu tên riêng và liên kết cha qua parentName.
-            const storedParts = unit.name.split(/\\s*\\/\\s*/).map((part) => part.trim()).filter(Boolean);
+            const storedParts = unit.name.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
             if (storedParts.length > 1) return storedParts;
 
             if (!unit.parentName) return [unit.name];
