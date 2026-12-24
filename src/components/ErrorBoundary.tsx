@@ -11,6 +11,7 @@ import {
 
 type ErrorBoundaryProps = {
   children: ReactNode;
+  context?: string;
 };
 
 type ErrorBoundaryState = {
@@ -53,6 +54,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   private copyDiagnostics = async () => {
     const diagnostics = [
       'Application error',
+      this.props.context ? `Context: ${this.props.context}` : '',
+      `URL: ${window.location.href}`,
+      `Time: ${new Date().toISOString()}`,
       this.state.error?.message ?? 'Unknown error',
       this.state.error?.stack ?? '',
       this.state.componentStack,
@@ -93,6 +97,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <p className="mt-4 max-w-lg text-sm leading-7 text-slate-600 dark:text-slate-300 sm:text-base">
                   Một sự cố không mong muốn đã xảy ra khi hiển thị nội dung. Dữ liệu của bạn chưa chắc đã bị ảnh hưởng. Vui lòng thử tải lại ứng dụng hoặc quay về trang chủ.
                 </p>
+                {this.props.context && (
+                  <p className="mt-2 rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {this.props.context}
+                  </p>
+                )}
 
                 <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                   <button
@@ -149,7 +158,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                         <Copy size={13} /> {this.state.copied ? 'Đã sao chép' : 'Sao chép'}
                       </button>
                     </div>
-                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-xs leading-5 text-slate-700 dark:bg-slate-950 dark:text-slate-300">{errorMessage}{this.state.error?.stack ? `\n\n${this.state.error.stack}` : ''}{this.state.componentStack ? `\n\nComponent stack:${this.state.componentStack}` : ''}</pre>
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-xs leading-5 text-slate-700 dark:bg-slate-950 dark:text-slate-300">{this.props.context ? `Context: ${this.props.context}\\n\\n` : ''}URL: {window.location.href}{`\\nTime: ${new Date().toISOString()}\\n\\n`}{errorMessage}{this.state.error?.stack ? `\n\n${this.state.error.stack}` : ''}{this.state.componentStack ? `\n\nComponent stack:${this.state.componentStack}` : ''}</pre>
                   </div>
                 )}
               </div>
