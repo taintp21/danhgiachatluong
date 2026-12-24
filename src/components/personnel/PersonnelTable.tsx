@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpDown, Building2, ChevronDown, ChevronRight, FileEdit, LoaderCircle, Pencil, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, ArrowUpDown, Building2, CheckCircle2, ChevronDown, ChevronRight, FileEdit, LoaderCircle, Pencil, Trash2, UserPlus, XCircle } from 'lucide-react';
 import { Pagination } from '../Pagination';
 import { useAppData } from '../../context/AppDataContext';
 import { getMainSubjectCode } from '../../utils/subjectUtils';
@@ -65,10 +65,10 @@ function statusTextCls(status: SubjectStatus) {
 }
 
 function renderStatusIcon(status: SubjectStatus) {
-  if (status === 'Đang hoạt động') return <span className="inline-block h-3.5 w-3.5 rounded-full bg-success" aria-hidden="true" />;
-  if (status === 'Mới tiếp nhận') return <span className="inline-block h-3.5 w-3.5 rounded-full bg-primary" aria-hidden="true" />;
-  if (status === 'Đã chuyển công tác') return <span className="inline-block h-3.5 w-3.5 rounded-full bg-warning" aria-hidden="true" />;
-  return <span className="inline-block h-3.5 w-3.5 rounded-full bg-outline" aria-hidden="true" />;
+  if (status === 'Đang hoạt động') return <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />;
+  if (status === 'Mới tiếp nhận') return <UserPlus className="w-3.5 h-3.5 shrink-0" />;
+  if (status === 'Đã chuyển công tác') return <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />;
+  return <XCircle className="w-3.5 h-3.5 shrink-0" />;
 }
 
 export function PersonnelTable({
