@@ -5,6 +5,7 @@ import { ClassificationControlsPanel } from '../components/ClassificationControl
 import { useAppData } from '../context/AppDataContext';
 import { CURRENT_MONTH_VALUE } from '../data/initialData';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
+import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import {
   formatTierRangeCompact,
   getNormalizedTiers,
@@ -14,12 +15,14 @@ export function ClassificationPage() {
   const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
-  const [periodMode, setPeriodMode] = useState<'month' | 'quarter'>('month');
+  const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'year'>('month');
   const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
+  const annualOptions = useMemo(() => getCompletedAnnualOptions(scores.map((score) => score.period)), [scores]);
   const [selectedQuarter, setSelectedQuarter] = useState(() => {
     const options = getCompletedQuarterOptions([]);
     return options[0]?.value ?? '';
   });
+  const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -40,7 +43,12 @@ export function ClassificationPage() {
   const monthShort =
     monthOptions.find((m) => m.value === month)?.short ?? monthOptions[0]?.short ?? '';
   const selectedQuarterOption = quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
-  const periodLabel = periodMode === 'month' ? `Tháng ${monthShort}` : selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc';
+  const selectedAnnualOption = annualOptions.find((option) => option.value === selectedAnnual) ?? annualOptions[0];
+  const periodLabel = periodMode === 'month'
+    ? `Tháng ${monthShort}`
+    : periodMode === 'quarter'
+      ? selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc'
+      : selectedAnnualOption?.label ?? 'Chưa có năm đánh giá đã kết thúc';
   const monthRecords = useMemo(() => {
     const monthScores = scores.filter((score) => score.period === month);
     const sortedSaved = monthScores
@@ -90,7 +98,33 @@ export function ClassificationPage() {
     return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
   }, [subjects, scores, selectedQuarterOption]);
 
-  const records = periodMode === 'month' ? monthRecords : quarterRecords;
+  const annualRecords = useMemo(() => {
+    if (!selectedAnnualOption) return [];
+    const records = subjects.map((subject) => {
+      const monthlyScores = scores.filter((score) => score.subjectId === subject.id);
+      const summary = calculateAnnualScore(monthlyScores, selectedAnnualOption.startYear);
+      return {
+        subjectId: subject.id,
+        name: subject.name,
+        level: subject.rank,
+        org: subject.group,
+        score: summary.score,
+        article14Violation: summary.article14Violation,
+        status: 'Đã tổng hợp',
+        rank: null as number | null,
+        period: selectedAnnualOption.label,
+      };
+    });
+    const sorted = [...records].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    const rankMap = new Map(sorted.map((record, index) => [record.subjectId, index + 1]));
+    return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
+  }, [subjects, scores, selectedAnnualOption]);
+
+  const records = periodMode === 'month'
+    ? monthRecords
+    : periodMode === 'quarter'
+      ? quarterRecords
+      : annualRecords;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -139,7 +173,7 @@ export function ClassificationPage() {
   const pageSlice = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const stats = useMemo(() => {
-    const saved = filtered.filter((r) => periodMode === 'quarter' || r.status === 'Đã lưu');
+    const saved = filtered.filter((r) => periodMode !== 'month' || r.status === 'Đã lưu');
     const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
     saved.forEach((r) => {
       const cls = classifyScore(r.score, r.article14Violation);
@@ -172,6 +206,9 @@ export function ClassificationPage() {
         selectedQuarter={selectedQuarterOption?.value ?? ''}
         setSelectedQuarter={setSelectedQuarter}
         quarterOptions={quarterOptions}
+        selectedAnnual={selectedAnnualOption?.value ?? ''}
+        setSelectedAnnual={setSelectedAnnual}
+        annualOptions={annualOptions}
         monthOptions={monthOptions}
         orgFilter={orgFilter}
         setOrgFilter={setOrgFilter}
