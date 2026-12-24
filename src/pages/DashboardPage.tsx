@@ -203,7 +203,7 @@ export function DashboardPage() {
   ]);
 
   return (
-    <Layout title="Tổng quan thi đua" subtitle={`Kỳ tháng ${selectedMonthShort}`}>
+    <Layout title="Tổng quan" subtitle={`Kỳ tháng ${selectedMonthShort}`}>
       {/* Menu Quick Navigation Cards */}
       <section aria-labelledby="dashboard-menu-cards-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
