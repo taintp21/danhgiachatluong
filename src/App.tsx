@@ -46,6 +46,7 @@ function AppRouterView() {
   const location = useLocation();
 
   useEffect(() => {
+    try { sessionStorage.removeItem('td-vite-preload-reload-at'); } catch { /* Ignore unavailable session storage. */ }
     try {
       const login = localStorage.getItem('td_login_background');
       document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'url("/assets/login-background-single.png")');

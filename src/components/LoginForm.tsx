@@ -24,9 +24,7 @@ interface LoginFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   availableLoginUnits: string[];
   selectedUnits: string[];
-  onlyMainAdminAccount: boolean;
   setUnits: Dispatch<SetStateAction<string[]>>;
-  mainAdminScope: string;
   systemAdminScope: string;
 }
 
@@ -44,9 +42,7 @@ export function LoginForm({
   onSubmit,
   availableLoginUnits,
   selectedUnits,
-  onlyMainAdminAccount,
   setUnits,
-  mainAdminScope,
   systemAdminScope,
 }: LoginFormProps) {
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
@@ -102,16 +98,13 @@ export function LoginForm({
                           type="checkbox"
                           checked={selectedUnits.includes(orgUnit)}
                           disabled={
-                            onlyMainAdminAccount ||
-                            (selectedUnits.some((item) => item === mainAdminScope || item === systemAdminScope) &&
-                              !selectedUnits.includes(orgUnit))
+                            selectedUnits.includes(systemAdminScope) && orgUnit !== systemAdminScope
                           }
                           onChange={(e) => setUnits((prev) => {
-                            const isSpecial = orgUnit === mainAdminScope || orgUnit === systemAdminScope;
                             if (e.target.checked) {
-                              return isSpecial
-                                ? [orgUnit]
-                                : [...prev.filter((item) => item !== mainAdminScope && item !== systemAdminScope), orgUnit];
+                              return orgUnit === systemAdminScope
+                                ? [systemAdminScope]
+                                : [...prev.filter((item) => item !== systemAdminScope), orgUnit];
                             }
                             return prev.filter((item) => item !== orgUnit);
                           })}

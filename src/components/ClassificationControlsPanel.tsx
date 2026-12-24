@@ -14,13 +14,16 @@ interface PeriodOption {
 
 interface ClassificationControlsPanelProps {
   stats: ClassificationStats;
-  periodMode: 'month' | 'quarter';
-  setPeriodMode: (value: 'month' | 'quarter') => void;
+  periodMode: 'month' | 'quarter' | 'year';
+  setPeriodMode: (value: 'month' | 'quarter' | 'year') => void;
   month: string;
   setMonth: (value: string) => void;
   selectedQuarter: string;
   setSelectedQuarter: (value: string) => void;
   quarterOptions: PeriodOption[];
+  selectedAnnual: string;
+  setSelectedAnnual: (value: string) => void;
+  annualOptions: PeriodOption[];
   monthOptions: PeriodOption[];
   orgFilter: string;
   setOrgFilter: (value: string) => void;
@@ -40,6 +43,9 @@ export function ClassificationControlsPanel({
   selectedQuarter,
   setSelectedQuarter,
   quarterOptions,
+  selectedAnnual,
+  setSelectedAnnual,
+  annualOptions,
   monthOptions,
   orgFilter,
   setOrgFilter,
@@ -49,7 +55,7 @@ export function ClassificationControlsPanel({
   onFilterChange,
   onReport,
 }: ClassificationControlsPanelProps) {
-  const updatePeriodMode = (value: 'month' | 'quarter') => {
+  const updatePeriodMode = (value: 'month' | 'quarter' | 'year') => {
     setPeriodMode(value);
     onFilterChange();
   };
@@ -116,6 +122,14 @@ export function ClassificationControlsPanel({
         >
           Theo quý
         </button>
+        <button
+          type="button"
+          onClick={() => updatePeriodMode('year')}
+          aria-pressed={periodMode === 'year'}
+          className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'year' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
+        >
+          Theo năm
+        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -131,7 +145,7 @@ export function ClassificationControlsPanel({
               {monthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </div>
-        ) : (
+        ) : periodMode === 'quarter' ? (
           <div>
             <label htmlFor="cls-quarter" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Quý đánh giá</label>
             <select
@@ -144,6 +158,20 @@ export function ClassificationControlsPanel({
               {quarterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
             {quarterOptions.length === 0 && <p className="mt-1.5 text-xs text-on-surface-variant">Chưa có quý nào kết thúc.</p>}
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="cls-annual" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Năm đánh giá</label>
+            <select
+              id="cls-annual"
+              value={selectedAnnual}
+              onChange={(event) => { setSelectedAnnual(event.target.value); onFilterChange(); }}
+              disabled={annualOptions.length === 0}
+              className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 disabled:opacity-60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            >
+              {annualOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+            {annualOptions.length === 0 && <p className="mt-1.5 text-xs text-on-surface-variant">Chưa có năm đánh giá nào kết thúc.</p>}
           </div>
         )}
 

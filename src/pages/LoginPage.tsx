@@ -5,14 +5,14 @@ import {
   Sun,
 } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
-import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
+import { SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { LoginForm } from '../components/LoginForm';
-import { fetchPublicLoginSettings } from '../utils/apiClient';
-const LAST_LOGIN_UNIT_KEY = 'td_last_login_unit';
+import { fetchPublicLoginSettings, fetchPublicOrgUnits } from '../utils/apiClient';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
 export function LoginPage() {
-  const { login, orgUnits, users, theme, toggleTheme } = useAppData();
+  const { login, theme, toggleTheme } = useAppData();
+  const [availableOrgUnits, setAvailableOrgUnits] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -22,20 +22,16 @@ export function LoginPage() {
         document.documentElement.style.setProperty('--td-login-background', `url("${settings.background}")`);
       }
     }).catch(() => undefined);
+    fetchPublicOrgUnits().then((units) => {
+      if (active) setAvailableOrgUnits(units);
+    }).catch(() => undefined);
     return () => { active = false; };
   }, []);
   const [username, setUsername] = useState(() => {
     try { return localStorage.getItem('td_last_login_username') || ''; }
     catch { return ''; }
   });
-  const [units, setUnits] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(LAST_LOGIN_UNIT_KEY) || '';
-      const parsed = saved.split(',').map((v) => v.trim()).filter(Boolean);
-      const special = parsed.find((v) => v === MAIN_ADMIN_SCOPE || v === SYSTEM_ADMIN_SCOPE);
-      return special ? [special] : parsed;
-    } catch { return []; }
-  });
+  const [units, setUnits] = useState<string[]>([]);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(() => {
@@ -45,15 +41,13 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const onlyMainAdminAccount = users.filter((user) => user.scope === MAIN_ADMIN_SCOPE).length === 1;
-  const availableLoginUnits = onlyMainAdminAccount
-    ? [MAIN_ADMIN_SCOPE]
-    : [MAIN_ADMIN_SCOPE, ...orgUnits];
-  const selectedUnits = onlyMainAdminAccount
-    ? [MAIN_ADMIN_SCOPE]
-    : units.filter((value) => availableLoginUnits.includes(value));
+  const availableLoginUnits = [...availableOrgUnits, SYSTEM_ADMIN_SCOPE];
+  const selectedUnits = units.filter((value) => availableLoginUnits.includes(value));
   const selectedUnit = selectedUnits.join(', ');
-  const normalizedUsername = username.trim().toLocaleLowerCase('vi');
+  const handleUsernameChange = (value: string) => {
+    setUsername(value);
+    setUnits([]);
+  };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -69,11 +63,6 @@ export function LoginPage() {
       return;
     }
     try {
-      if (selectedUnit) {
-        localStorage.setItem(LAST_LOGIN_UNIT_KEY, selectedUnit);
-      } else {
-        localStorage.removeItem(LAST_LOGIN_UNIT_KEY);
-      }
       localStorage.setItem('td_last_login_username', username.trim());
     } catch {
       // ignore storage errors
@@ -112,7 +101,7 @@ export function LoginPage() {
           <LoginForm
             error={error}
             username={username}
-            setUsername={setUsername}
+            setUsername={handleUsernameChange}
             password={password}
             setPassword={setPassword}
             showPassword={showPassword}
@@ -123,9 +112,7 @@ export function LoginPage() {
             onSubmit={handleSubmit}
             availableLoginUnits={availableLoginUnits}
             selectedUnits={selectedUnits}
-            onlyMainAdminAccount={onlyMainAdminAccount}
             setUnits={setUnits}
-            mainAdminScope={MAIN_ADMIN_SCOPE}
             systemAdminScope={SYSTEM_ADMIN_SCOPE}
           />
         </div>

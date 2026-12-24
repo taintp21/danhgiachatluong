@@ -191,16 +191,6 @@ export function useAppAuthentication({
       },
       true,
     );
-    if (currentUser?.scope) {
-      const firstScope = currentUser.scope.split(',')[0].trim();
-      if (firstScope) {
-        try {
-          localStorage.setItem('td_last_login_unit', firstScope);
-        } catch {
-          // ignore
-        }
-      }
-    }
     setAuthToken(null);
     backendHydratedRef.current = false;
     if (IS_TAURI) {
