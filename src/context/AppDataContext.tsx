@@ -62,6 +62,7 @@ import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, type PersistedState } from './appDataPersistence';
 import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
+import { useCrudLoading } from './useCrudLoading';
 import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
 import {
@@ -335,9 +336,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     persisted.systemLogs ?? (IS_TAURI ? [] : INITIAL_SYSTEM_LOGS),
   );
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
-  const [isCrudLoading, setIsCrudLoading] = useState<boolean>(false);
-  const [crudLoadingLabel, setCrudLoadingLabel] = useState<string>('Đang lưu dữ liệu...');
-  const crudLoadingTimerRef = useRef<number | null>(null);
   const backendHydratedRef = useRef<boolean>(false);
 
   const canSyncApi = useCallback(
@@ -345,16 +343,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const triggerCrudLoading = useCallback((label = 'Đang lưu dữ liệu...') => {
-    setCrudLoadingLabel(label);
-    setIsCrudLoading(true);
-    if (crudLoadingTimerRef.current) {
-      window.clearTimeout(crudLoadingTimerRef.current);
-    }
-    crudLoadingTimerRef.current = window.setTimeout(() => {
-      setIsCrudLoading(false);
-    }, 360);
-  }, []);
+  const { isCrudLoading, crudLoadingLabel, triggerCrudLoading } = useCrudLoading();
   const { theme, setTheme, toggleTheme } = useThemePreference();
 
   const applyBackendState = useCallback((data: BackendStatePayload) => {
