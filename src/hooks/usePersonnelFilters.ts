@@ -117,5 +117,5 @@ export function usePersonnelFilters({
     orgUnits,
   ]);
 
-  return { scopedSubjects, kpis, filtered };
+  return { kpis, filtered };
 }
