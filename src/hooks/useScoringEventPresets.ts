@@ -35,7 +35,7 @@ export function useScoringEventPresets(criteria: CriterionItem[], events: ScoreE
         ? 0
         : Math.max(min, Math.min(max, Math.round(criterion.def || max)));
       const rangeLabel = criterion.rangeLabel?.trim()
-        || (max === 0 ? 'Xếp loại Không đạt' : \`Tối đa \${max} điểm\`);
+        || (max === 0 ? 'Xếp loại Không đạt' : 'Tối đa ' + max + ' điểm');
 
       return {
         id: criterion.id,
