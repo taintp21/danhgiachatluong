@@ -1,4 +1,4 @@
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
 import {
   addOrgUnitDb,
   appendSystemLogDb,
@@ -30,7 +30,8 @@ import {
   createSubjectDb,
   upsertUserDb,
 } from './db';
-import { signToken, verifyPassword, verifyToken, type TokenClaims } from './auth';
+import { signToken, verifyPassword } from './auth';
+import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
 import { scopesOverlap, userHasScope } from '../src/utils/scopeUtils';
 import type {
@@ -43,46 +44,6 @@ import type {
   ThresholdAuditEntry,
   ThresholdConfig,
 } from '../src/types/emulation';
-
-interface AuthenticatedRequest extends Request {
-  auth?: TokenClaims;
-}
-
-function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token) {
-    res.status(401).json({ ok: false, error: 'Chưa đăng nhập hoặc thiếu token.' });
-    return;
-  }
-  const claims = verifyToken(token);
-  if (!claims) {
-    res.status(401).json({ ok: false, error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' });
-    return;
-  }
-  req.auth = claims;
-  next();
-}
-
-function hasCriteriaManagementScope(scope: string | undefined): boolean {
-  const allowedScopes = new Set(['toàn hệ thống', 'toàn đơn vị']);
-  return String(scope ?? '')
-    .split(',')
-    .some((part) => allowedScopes.has(part.trim().toLocaleLowerCase('vi')));
-}
-
-function requireCriteriaScope(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  const user = readUsers(false).find((item) => item.id === req.auth?.userId);
-  if (!user || !hasCriteriaManagementScope(user.scope)) {
-    res.status(403).json({
-      ok: false,
-      error: 'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Toàn đơn vị mới được xem và chỉnh sửa bộ tiêu chí.',
-      code: 'CRITERIA_SCOPE_FORBIDDEN',
-    });
-    return;
-  }
-  next();
-}
 
 /** Tên đăng nhập luôn được lưu ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
 const normalizeUsername = (value: unknown): string => String(value ?? '').trim().toLowerCase();
