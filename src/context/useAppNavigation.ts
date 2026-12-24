@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { MutableRefObject } from 'react';
+import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { NavigationEntry, NavigateOptions } from './appDataNavigation';
 import { buildUrlForRoute } from './appDataNavigation';
@@ -12,9 +12,9 @@ interface UseAppNavigationInput {
   selectedSubjectId: string;
   activeNavSection: 'default' | 'settings' | 'thresholds';
   historyStack: NavigationEntry[];
-  setHistoryStack: React.Dispatch<React.SetStateAction<NavigationEntry[]>>;
-  setSelectedSubjectId: React.Dispatch<React.SetStateAction<string>>;
-  setActiveNavSection: React.Dispatch<React.SetStateAction<'default' | 'settings' | 'thresholds'>>;
+  setHistoryStack: Dispatch<SetStateAction<NavigationEntry[]>>;
+  setSelectedSubjectId: Dispatch<SetStateAction<string>>;
+  setActiveNavSection: Dispatch<SetStateAction<'default' | 'settings' | 'thresholds'>>;
   pendingScrollRestoreRef: MutableRefObject<number | null>;
   routerNavigate: NavigateFunction;
   showToast: (message: string, tone?: 'info' | 'success' | 'error') => void;
