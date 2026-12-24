@@ -14,13 +14,15 @@ import { ReportComparisonSections } from '../components/ReportComparisonSections
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
+import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 
-type ReportMode = 'month' | 'quarter';
+type ReportMode = 'month' | 'quarter' | 'year';
 
 interface ReportNavigationState {
   reportMode?: ReportMode;
   reportMonth?: string;
   reportQuarter?: string;
+  reportAnnual?: string;
 }
 
 export function ReportPage() {
@@ -29,6 +31,7 @@ export function ReportPage() {
   const [periodMode, setPeriodMode] = useState<ReportMode>(navigationState.reportMode ?? 'month');
   const [reportMonth, setReportMonth] = useState(navigationState.reportMonth ?? '');
   const [selectedQuarter, setSelectedQuarter] = useState(navigationState.reportQuarter ?? '');
+  const [selectedAnnual, setSelectedAnnual] = useState(navigationState.reportAnnual ?? '');
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const {
     subjects,
@@ -56,9 +59,22 @@ export function ReportPage() {
     [scores],
   );
   const activeQuarter = quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
+  const annualOptions = useMemo(
+    () => getCompletedAnnualOptions(scores.map((score) => score.period)),
+    [scores],
+  );
+  const activeAnnual = annualOptions.find((option) => option.value === selectedAnnual) ?? annualOptions[0];
   const monthShort = monthOptions.find((option) => option.value === effectiveMonth)?.label.replace('Tháng ', '') ?? selectedMonthShort;
-  const periodKey = periodMode === 'month' ? effectiveMonth : activeQuarter?.value ?? '';
-  const periodLabel = periodMode === 'month' ? `Tháng ${monthShort}` : activeQuarter?.label ?? 'Chưa có quý đã kết thúc';
+  const periodKey = periodMode === 'month'
+    ? effectiveMonth
+    : periodMode === 'quarter'
+      ? activeQuarter?.value ?? ''
+      : activeAnnual?.value ?? '';
+  const periodLabel = periodMode === 'month'
+    ? `Tháng ${monthShort}`
+    : periodMode === 'quarter'
+      ? activeQuarter?.label ?? 'Chưa có quý đã kết thúc'
+      : activeAnnual?.label ?? 'Chưa có năm đánh giá đã kết thúc';
 
   const savedRecords = useMemo(() => {
     if (periodMode === 'month') {
@@ -76,26 +92,45 @@ export function ReportPage() {
         .filter((item): item is NonNullable<typeof item> => item !== null);
     }
 
-    if (!activeQuarter) return [];
-    const { year, quarter } = activeQuarter;
-    return subjects.flatMap((subject) => {
-      const monthlyScores = scores.filter(
-        (score) => score.subjectId === subject.id && score.status === 'Đã lưu',
-      );
-      const firstMonth = (quarter - 1) * 3 + 1;
-      const quarterScores = monthlyScores.filter((score) => {
-        const [scoreYear, scoreMonth] = score.period.split('-').map(Number);
-        return scoreYear === year && scoreMonth >= firstMonth && scoreMonth < firstMonth + 3;
+    if (periodMode === 'quarter') {
+      if (!activeQuarter) return [];
+      const { year, quarter } = activeQuarter;
+      return subjects.flatMap((subject) => {
+        const monthlyScores = scores.filter(
+          (score) => score.subjectId === subject.id && score.status === 'Đã lưu',
+        );
+        const firstMonth = (quarter - 1) * 3 + 1;
+        const quarterScores = monthlyScores.filter((score) => {
+          const [scoreYear, scoreMonth] = score.period.split('-').map(Number);
+          return scoreYear === year && scoreMonth >= firstMonth && scoreMonth < firstMonth + 3;
+        });
+        if (quarterScores.length === 0) return [];
+        const summary = calculateQuarterlyScore(quarterScores, year, quarter);
+        return [{
+          subject,
+          score: summary.score,
+          classification: classifyScore(summary.score, summary.article14Violation),
+        }];
       });
-      if (quarterScores.length === 0) return [];
-      const summary = calculateQuarterlyScore(quarterScores, year, quarter);
+    }
+
+    if (!activeAnnual) return [];
+    return subjects.flatMap((subject) => {
+      const annualScores = scores.filter((score) =>
+        score.subjectId === subject.id &&
+        score.status === 'Đã lưu' &&
+        score.period >= `${activeAnnual.startYear}-11` &&
+        score.period <= `${activeAnnual.endYear}-10`,
+      );
+      if (annualScores.length === 0) return [];
+      const summary = calculateAnnualScore(annualScores, activeAnnual.startYear);
       return [{
         subject,
         score: summary.score,
         classification: classifyScore(summary.score, summary.article14Violation),
       }];
     });
-  }, [periodMode, effectiveMonth, activeQuarter, scores, subjects, classifyScore]);
+  }, [periodMode, effectiveMonth, activeQuarter, activeAnnual, scores, subjects, classifyScore]);
 
   const monthComparison = useMemo(() => {
     return AVAILABLE_MONTHS.map((month) => {
@@ -216,6 +251,10 @@ export function ReportPage() {
               className={`rounded-lg px-3 py-2 text-[13px] font-semibold ${periodMode === 'quarter' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant'}`}>
               Theo quý
             </button>
+            <button type="button" onClick={() => setPeriodMode('year')} aria-pressed={periodMode === 'year'}
+              className={`rounded-lg px-3 py-2 text-[13px] font-semibold ${periodMode === 'year' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant'}`}>
+              Theo năm
+            </button>
           </div>
           {periodMode === 'month' ? (
             <select aria-label="Chọn tháng báo cáo" value={effectiveMonth}
@@ -223,12 +262,19 @@ export function ReportPage() {
               className="rounded-lg border border-outline-variant bg-surface-container-low/60 text-[13px] py-2 px-3">
               {monthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
-          ) : (
+          ) : periodMode === 'quarter' ? (
             <select aria-label="Chọn quý báo cáo" value={activeQuarter?.value ?? ''}
               onChange={(event) => setSelectedQuarter(event.target.value)}
               disabled={quarterOptions.length === 0}
               className="rounded-lg border border-outline-variant bg-surface-container-low/60 text-[13px] py-2 px-3 disabled:opacity-60">
               {quarterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          ) : (
+            <select aria-label="Chọn năm báo cáo" value={activeAnnual?.value ?? ''}
+              onChange={(event) => setSelectedAnnual(event.target.value)}
+              disabled={annualOptions.length === 0}
+              className="rounded-lg border border-outline-variant bg-surface-container-low/60 text-[13px] py-2 px-3 disabled:opacity-60">
+              {annualOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           )}
         </div>
