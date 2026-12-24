@@ -67,6 +67,7 @@ import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
 import { capitalizeSentence, normalizeUsername } from '../utils/textFormat';
 import { buildThresholdUpdatePlan } from './appDataThresholds';
 import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
+import { buildSystemLogEntry } from './appDataSystemLogs';
 import type {
   AuditLogEntry,
   ClassificationResult,
@@ -370,16 +371,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       },
       persistStandalone = false,
     ): SystemLogEntry => {
-      const logEntry: SystemLogEntry = {
-        id: `syslog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        time: getNowTimestamp(),
-        category: entry.category,
-        action: entry.action,
-        target: entry.target,
-        detail: entry.detail,
-        actor: entry.actor ?? currentUserName,
-        actorRole: entry.actorRole ?? currentUserRoleLabel,
-      };
+      const logEntry = buildSystemLogEntry(
+        entry,
+        `syslog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        getNowTimestamp(),
+        currentUserName,
+        currentUserRoleLabel,
+      );
       setSystemLogs((prev) => [logEntry, ...prev]);
       if (persistStandalone && canSyncApi()) {
         apiAppendSystemLog(logEntry).catch(() => {});
