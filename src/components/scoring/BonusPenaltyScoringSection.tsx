@@ -75,6 +75,7 @@ export function BonusPenaltyScoringSection({
   });
 
   return (
+    <>
           <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
             <header
               className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${
@@ -365,6 +366,7 @@ export function BonusPenaltyScoringSection({
           </span>{' '}
           không?
         </p>
-      </Modal
+      </Modal>
+    </>
   );
 }
