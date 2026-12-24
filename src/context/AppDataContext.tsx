@@ -78,20 +78,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       typeof window !== 'undefined'
         ? parseLocationToRoute(window.location.pathname, window.location.hash)
         : { route: 'dashboard' as RouteId, subjectId: '', navSection: 'default' as const };
-    const effectiveRole = persisted.role ?? 'reviewer';
-    const isRestricted =
-      parsed.route === 'system-log' ||
-      parsed.route === 'settings' ||
-      parsed.route === 'thresholds' ||
-      parsed.route === 'user-form' ||
-      parsed.route === 'criterion-form';
-    if (parsed.route === 'login' || (isRestricted && effectiveRole !== 'reviewer')) {
-      return {
-        route: 'dashboard' as RouteId,
-        subjectId: '',
-        navSection: 'default' as const,
-      };
-    }
+    // Keep the requested deep link intact during startup. Authorization is
+    // evaluated only after the backend has hydrated the current account.
     return parsed;
   }, [persisted.isAuthenticated, persisted.role]);
 
