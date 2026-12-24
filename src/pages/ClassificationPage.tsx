@@ -15,6 +15,7 @@ import { Layout } from '../components/Layout';
 import { Pagination } from '../components/Pagination';
 import { useAppData } from '../context/AppDataContext';
 import { CURRENT_MONTH_VALUE } from '../data/initialData';
+import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import type { ThresholdTone } from '../types/emulation';
 import {
   formatTierRangeCompact,
@@ -34,6 +35,12 @@ export function ClassificationPage() {
   const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
+  const [periodMode, setPeriodMode] = useState<'month' | 'quarter'>('month');
+  const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
+  const [selectedQuarter, setSelectedQuarter] = useState(() => {
+    const options = getCompletedQuarterOptions([]);
+    return options[0]?.value ?? '';
+  });
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -53,33 +60,58 @@ export function ClassificationPage() {
 
   const monthShort =
     monthOptions.find((m) => m.value === month)?.short ?? monthOptions[0]?.short ?? '';
-
-  const records = useMemo(() => {
-    const monthScores = scores.filter((s) => s.period === month);
+  const selectedQuarterOption = quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
+  const periodLabel = periodMode === 'month' ? `Tháng ${monthShort}` : selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc';
+  const monthRecords = useMemo(() => {
+    const monthScores = scores.filter((score) => score.period === month);
     const sortedSaved = monthScores
-      .filter((s) => s.status === 'Đã lưu')
+      .filter((score) => score.status === 'Đã lưu')
       .sort((a, b) => b.finalScore - a.finalScore);
-    const rankMap = new Map(sortedSaved.map((s, idx) => [s.subjectId, idx + 1]));
+    const rankMap = new Map(sortedSaved.map((score, index) => [score.subjectId, index + 1]));
 
     return monthScores
-      .map((sc) => {
-        const subj = subjects.find((s) => s.id === sc.subjectId);
-        if (!subj) return null;
-        const level = subj.rank;
+      .map((score) => {
+        const subject = subjects.find((item) => item.id === score.subjectId);
+        if (!subject) return null;
         return {
-          subjectId: subj.id,
-          name: subj.name,
-          level,
-          org: subj.group,
-          score: sc.finalScore,
-          article14Violation: Boolean(sc.article14Violation),
-          status: sc.status,
-          rank: sc.status === 'Đã lưu' ? rankMap.get(subj.id) ?? null : null,
+          subjectId: subject.id,
+          name: subject.name,
+          level: subject.rank,
+          org: subject.group,
+          score: score.finalScore,
+          article14Violation: Boolean(score.article14Violation),
+          status: score.status,
+          rank: score.status === 'Đã lưu' ? rankMap.get(subject.id) ?? null : null,
           period: monthShort,
         };
       })
-      .filter((r): r is NonNullable<typeof r> => r !== null);
+      .filter((record): record is NonNullable<typeof record> => record !== null);
   }, [subjects, scores, month, monthShort]);
+
+  const quarterRecords = useMemo(() => {
+    if (!selectedQuarterOption) return [];
+    const { year, quarter, label } = selectedQuarterOption;
+    const records = subjects.map((subject) => {
+      const monthlyScores = scores.filter((score) => score.subjectId === subject.id);
+      const summary = calculateQuarterlyScore(monthlyScores, year, quarter);
+      return {
+        subjectId: subject.id,
+        name: subject.name,
+        level: subject.rank,
+        org: subject.group,
+        score: summary.score,
+        article14Violation: summary.article14Violation,
+        status: 'Đã tổng hợp',
+        rank: null as number | null,
+        period: label,
+      };
+    });
+    const sorted = [...records].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    const rankMap = new Map(sorted.map((record, index) => [record.subjectId, index + 1]));
+    return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
+  }, [subjects, scores, selectedQuarterOption]);
+
+  const records = periodMode === 'month' ? monthRecords : quarterRecords;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -147,7 +179,7 @@ export function ClassificationPage() {
   const pageSlice = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const stats = useMemo(() => {
-    const saved = filtered.filter((r) => r.status === 'Đã lưu');
+    const saved = filtered.filter((r) => periodMode === 'quarter' || r.status === 'Đã lưu');
     const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
     saved.forEach((r) => {
       const cls = classifyScore(r.score, r.article14Violation);
@@ -158,7 +190,7 @@ export function ClassificationPage() {
     const widthPct = (n: number) => (total ? (n / total) * 100 : 0);
 
     return { savedCount: total, counts, pct, widthPct };
-  }, [filtered, classifyScore]);
+  }, [filtered, classifyScore, periodMode]);
 
   const activeTiersDesc = getNormalizedTiers(thresholds.individual);
   const compactThresholdSummary = [...activeTiersDesc]
@@ -170,7 +202,7 @@ export function ClassificationPage() {
     .join(' · ');
 
   return (
-    <Layout title="Xếp loại hoàn thành nhiệm vụ" subtitle={`Tháng ${monthShort}`}>
+    <Layout title="Xếp loại hoàn thành nhiệm vụ" subtitle={periodLabel}>
       {/* Scope Tabs + Filter Bar */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
@@ -257,71 +289,78 @@ export function ClassificationPage() {
         </article>
       </section>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => { setPeriodMode('month'); setPage(1); }}
+            aria-pressed={periodMode === 'month'}
+            className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'month' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
+          >
+            Theo tháng
+          </button>
+          <button
+            type="button"
+            onClick={() => { setPeriodMode('quarter'); setPage(1); }}
+            aria-pressed={periodMode === 'quarter'}
+            className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'quarter' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
+          >
+            Theo quý
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div>
-            <label
-              htmlFor="cls-month"
-              className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
-            >
-              Tháng thi đua
-            </label>
-            <select
-              id="cls-month"
-              value={month}
-              onChange={(e) => {
-                setMonth(e.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              {monthOptions.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {periodMode === 'month' ? (
+            <div>
+              <label htmlFor="cls-month" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">
+                Tháng thi đua
+              </label>
+              <select
+                id="cls-month"
+                value={month}
+                onChange={(event) => { setMonth(event.target.value); setPage(1); }}
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              >
+                {monthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="cls-quarter" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">
+                Quý đánh giá
+              </label>
+              <select
+                id="cls-quarter"
+                value={selectedQuarterOption?.value ?? ''}
+                onChange={(event) => { setSelectedQuarter(event.target.value); setPage(1); }}
+                disabled={quarterOptions.length === 0}
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 disabled:opacity-60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              >
+                {quarterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+              {quarterOptions.length === 0 && <p className="mt-1.5 text-xs text-on-surface-variant">Chưa có quý nào kết thúc.</p>}
+            </div>
+          )}
 
           <div>
-            <label
-              htmlFor="cls-org"
-              className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
-            >
-              Đơn vị
-            </label>
+            <label htmlFor="cls-org" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Đơn vị</label>
             <select
               id="cls-org"
               value={orgFilter}
-              onChange={(e) => {
-                setOrgFilter(e.target.value);
-                setPage(1);
-              }}
+              onChange={(event) => { setOrgFilter(event.target.value); setPage(1); }}
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             >
               <option value="all">Tất cả đơn vị</option>
-              {orgUnits.map((unit) => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
+              {orgUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
             </select>
           </div>
 
           <div>
-            <label
-              htmlFor="cls-search"
-              className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
-            >
-              Tìm quân nhân
-            </label>
+            <label htmlFor="cls-search" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Tìm quân nhân</label>
             <input
               type="search"
               id="cls-search"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
               placeholder="Nhập họ và tên..."
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
@@ -398,33 +437,34 @@ export function ClassificationPage() {
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-medium ${
-                            r.status === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant'
+                            periodMode === 'quarter' || r.status === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant'
                           }`}
                         >
-                          {isSaved ? (
+                          {periodMode === 'quarter' ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          ) : isSaved ? (
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           ) : (
                             <Clock className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{r.status}</span>
+                          <span>{periodMode === 'quarter' ? 'Đã tổng hợp' : r.status}</span>
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-[13px] text-outline tabular-nums">
                         {r.period}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              !isSaved ? 'scoring' : 'personnel-detail',
-                              { subjectId: r.subjectId },
-                            )
-                          }
-                          className="font-label text-[12.5px] font-medium text-primary hover:underline"
-                        >
-                          {isSaved ? 'Chi tiết' : 'Chấm điểm'}
-                        </button>
+                        {periodMode === 'quarter' ? (
+                          <span className="text-on-surface-variant">—</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => navigate(!isSaved ? 'scoring' : 'personnel-detail', { subjectId: r.subjectId })}
+                            className="font-label text-[12.5px] font-medium text-primary hover:underline"
+                          >
+                            {isSaved ? 'Chi tiết' : 'Chấm điểm'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
