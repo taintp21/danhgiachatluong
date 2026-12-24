@@ -1,5 +1,5 @@
-import type { SubjectRecord, SystemUser } from '../types/emulation';
-import { formatUserScopes, parseUserScopes } from '../utils/scopeUtils';
+import type { SubjectRecord, SystemUser } from '../../types/emulation';
+import { formatUserScopes, parseUserScopes } from '../../utils/scopeUtils';
 
 export interface OrgUnitRenamePlan {
   ok: true;

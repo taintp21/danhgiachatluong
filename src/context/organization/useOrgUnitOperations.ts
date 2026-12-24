@@ -4,8 +4,8 @@ import {
   apiCreateOrgUnit,
   apiDeleteOrgUnit,
   apiRenameOrgUnit,
-} from '../utils/apiClient';
-import type { RoleType, SubjectRecord, SystemLogCategory, SystemLogEntry, SystemUser } from '../types/emulation';
+} from '../../utils/apiClient';
+import type { RoleType, SubjectRecord, SystemLogCategory, SystemLogEntry, SystemUser } from '../../types/emulation';
 import {
   buildOrgUnitCreationPlan,
   buildOrgUnitDeletionPlan,
