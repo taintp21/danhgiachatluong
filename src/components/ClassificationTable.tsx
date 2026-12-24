@@ -21,7 +21,7 @@ export interface ClassificationRecord {
 interface ClassificationTableProps {
   pageSlice: ClassificationRecord[];
   filteredCount: number;
-  periodMode: 'month' | 'quarter';
+  periodMode: 'month' | 'quarter' | 'year';
   sortField: ClassificationSortField | null;
   sortDirection: 'asc' | 'desc';
   onToggleSort: (field: ClassificationSortField) => void;
