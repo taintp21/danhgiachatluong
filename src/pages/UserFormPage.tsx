@@ -117,6 +117,23 @@ export function UserFormPage() {
     );
   };
 
+  const handleCancelChanges = () => {
+    setRole(editingUser?.role ?? 'Người chấm');
+    setSelectedScopes(
+      editingUser
+        ? parseUserScopes(editingUser.scope).filter((unit) => orgUnits.includes(unit))
+        : [],
+    );
+    if (usernameRef.current) usernameRef.current.value = editingUser?.username ?? '';
+    if (fullnameRef.current) fullnameRef.current.value = editingUser?.name ?? '';
+    if (passwordRef.current) passwordRef.current.value = '';
+    if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
+    setShowPassword(false);
+    setFieldErrors({});
+    unsavedPrompt.markClean();
+    setHasUnsavedChanges(false);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
@@ -442,10 +459,10 @@ export function UserFormPage() {
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
-              onClick={() => goBack('users')}
+              onClick={handleCancelChanges}
               className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13.5px] font-medium hover:bg-surface-container-low transition-colors"
             >
-              Hủy
+              Huỷ thay đổi
             </button>
             <button
               type="submit"

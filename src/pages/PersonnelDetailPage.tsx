@@ -263,7 +263,7 @@ export function PersonnelDetailPage() {
 
         <article className="lg:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-4 shadow-xs">
           <h3 className="font-title text-[15px] font-semibold text-on-surface">
-            Lịch sử thay đổi thông tin cá nhân
+            Lịch sử thay đổi thông tin quân nhân
           </h3>
           <ul className="divide-y divide-outline-variant/70">
             {person.changes.map((c, idx) => (

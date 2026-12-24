@@ -83,6 +83,27 @@ export function PersonnelFormPage() {
     if (fTransferReasonRef.current) fTransferReasonRef.current.value = '';
   }, [editingSubject, orgUnits]);
 
+  const handleCancelChanges = () => {
+    setFormError('');
+    setRankDropdownOpen(false);
+    setEditDiffPreview(
+      editingSubject ? `Thông tin hiện tại: ${editingSubject.rank} · ${editingSubject.group}` : '',
+    );
+    setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
+    setFStatus(editingSubject?.status ?? 'Đang hoạt động');
+    setFGroup(editingSubject?.group ?? orgUnits[0] ?? MAIN_ADMIN_SCOPE);
+    if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
+    if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
+    if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
+    if (fPositionRef.current) fPositionRef.current.value = editingSubject?.position === '—' ? '' : editingSubject?.position ?? '';
+    if (fNoteRef.current) fNoteRef.current.value = editingSubject?.note ?? '';
+    if (fTransferDateRef.current) fTransferDateRef.current.value = '2026-11-30';
+    if (fTransferDestRef.current) fTransferDestRef.current.value = '';
+    if (fTransferReasonRef.current) fTransferReasonRef.current.value = '';
+    unsavedPrompt.markClean();
+    setHasUnsavedChanges(false);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = fCodeRef.current?.value.trim() ?? '';
@@ -360,10 +381,10 @@ export function PersonnelFormPage() {
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
-              onClick={() => goBack('personnel')}
+              onClick={handleCancelChanges}
               className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13.5px] font-medium hover:bg-surface-container-low transition-colors"
             >
-              Hủy
+              Huỷ thay đổi
             </button>
             <button
               type="submit"

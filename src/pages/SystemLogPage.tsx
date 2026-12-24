@@ -15,6 +15,20 @@ const CATEGORIES: SystemLogCategory[] = [
   'Hệ thống',
 ];
 
+function normalizeLogCategory(category: string): SystemLogCategory {
+  return (category === 'Đối tượng' ? 'Quân nhân' : category) as SystemLogCategory;
+}
+
+function normalizeLogAction(action: string): string {
+  return action.replace(/đối tượng/gi, 'quân nhân');
+}
+
+function normalizeLogDetail(detail: string): string {
+  return detail
+    .replace(/^\s*Cá nhân(?:\s*[:·–-]\s*|\s+)?/i, '')
+    .trim();
+}
+
 function getCategoryTextClass(cat: SystemLogCategory): string {
   switch (cat) {
     case 'Chấm điểm':
@@ -52,7 +66,7 @@ export function SystemLogPage() {
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
     return systemLogs.filter((entry) => {
-      if (categoryFilter !== 'all' && entry.category !== categoryFilter) {
+      if (categoryFilter !== 'all' && normalizeLogCategory(entry.category) !== categoryFilter) {
         return false;
       }
       if (actorFilter !== 'all' && entry.actor !== actorFilter) {
@@ -60,11 +74,11 @@ export function SystemLogPage() {
       }
       if (!q) return true;
       return (
-        entry.action.toLowerCase().includes(q) ||
+        normalizeLogAction(entry.action).toLowerCase().includes(q) ||
         entry.target.toLowerCase().includes(q) ||
-        entry.detail.toLowerCase().includes(q) ||
+        normalizeLogDetail(entry.detail).toLowerCase().includes(q) ||
         entry.actor.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q)
+        normalizeLogCategory(entry.category).toLowerCase().includes(q)
       );
     });
   }, [systemLogs, query, categoryFilter, actorFilter]);
@@ -229,19 +243,19 @@ export function SystemLogPage() {
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <span
-                        className={`font-label text-[12.5px] font-semibold ${getCategoryTextClass(entry.category)}`}
+                        className={`font-label text-[12.5px] font-semibold ${getCategoryTextClass(normalizeLogCategory(entry.category))}`}
                       >
-                        {entry.category}
+                        {normalizeLogCategory(entry.category)}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 font-body text-[13.5px] font-medium text-on-surface whitespace-nowrap">
-                      {entry.action}
+                      {normalizeLogAction(entry.action)}
                     </td>
                     <td className="px-4 py-3.5 font-body text-[13px] text-on-surface">
                       {entry.target}
                     </td>
                     <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant max-w-md min-w-[220px]">
-                      {entry.detail}
+                      {normalizeLogDetail(entry.detail)}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <p className="font-body text-[13px] text-on-surface font-medium">

@@ -51,6 +51,19 @@ export function CriterionFormPage() {
     if (critRangeMinRef.current) critRangeMinRef.current.value = minMatch ? minMatch[1].replace(',', '.') : '';
   }, [editingCriterion]);
 
+  const handleCancelChanges = () => {
+    setCritParent(editingCriterion?.parentCode ?? '');
+    setCritCat(editingCriterion?.cat ?? 'Tiêu chí phụ');
+    if (critCodeRef.current) critCodeRef.current.value = editingCriterion?.code ?? '';
+    if (critNameRef.current) critNameRef.current.value = editingCriterion?.name ?? '';
+    if (critDescRef.current) critDescRef.current.value = editingCriterion?.desc ?? '';
+    if (critMaxRef.current) critMaxRef.current.value = String(editingCriterion?.max ?? 2);
+    const minMatch = editingCriterion?.rangeLabel?.match(/từ\s*(\d+(?:[.,]\d+)?)/i);
+    if (critRangeMinRef.current) critRangeMinRef.current.value = minMatch ? minMatch[1].replace(',', '.') : '';
+    unsavedPrompt.markClean();
+    setHasUnsavedChanges(false);
+  };
+
   const mainGroups = useMemo(
     () => criteria.filter((c) => c.cat === 'Tiêu chí chính' && c.id !== editingCriterion?.id),
     [criteria, editingCriterion?.id],
@@ -297,10 +310,10 @@ export function CriterionFormPage() {
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
-              onClick={() => goBack('criteria')}
+              onClick={handleCancelChanges}
               className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13.5px] font-medium hover:bg-surface-container-low transition-colors"
             >
-              Hủy
+              Huỷ thay đổi
             </button>
             <button
               type="submit"

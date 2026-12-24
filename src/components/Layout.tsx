@@ -390,16 +390,15 @@ export function Layout({
         {/* Top Header */}
         <header className="h-16 sticky top-0 z-20 bg-surface-container-lowest/85 backdrop-blur-md border-b border-outline-variant px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3 min-w-0">
-            {currentRoute !== 'dashboard' && (
+            {currentRoute !== 'dashboard' && currentRoute !== 'login' && (
               <button
                 type="button"
-                onClick={() => setMobileNavOpen(true)}
-                title="Mở menu điều hướng"
-                aria-label="Mở menu điều hướng"
-                aria-expanded={mobileNavOpen}
+                onClick={() => navigate('dashboard', { clearHistory: true })}
+                title="Về trang chủ"
+                aria-label="Về trang chủ"
                 className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
               >
-                <PanelLeftOpen className="w-[18px] h-[18px]" />
+                <House className="w-[18px] h-[18px]" />
               </button>
             )}
 
@@ -621,7 +620,7 @@ export function Layout({
           key={`${currentRoute}:${selectedSubjectId}`}
           initial={hasMountedMainContent.current ? { opacity: 0, y: 8 } : false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: 'easeOut' }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
           className={`flex-1 px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 ${maxWidthClass} w-full mx-auto`}
         >
           {isNavigating || isAppBooting ? <PageSkeleton route={currentRoute} /> : children}
@@ -642,10 +641,10 @@ export function Layout({
               className="fixed inset-0 z-[80] bg-black/40 backdrop-blur-[1px] no-print"
             />
             <motion.aside
-              initial={{ x: -320, opacity: 0.96 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -320, opacity: 0.96 }}
-              transition={{ type: 'tween', duration: 0.11, ease: 'easeOut' }}
+              initial={{ x: -320 }}
+              animate={{ x: 0 }}
+              exit={{ x: -320 }}
+              transition={{ type: 'tween', duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               role="dialog"
               aria-modal="true"
               aria-label="Menu điều hướng"
@@ -657,16 +656,17 @@ export function Layout({
         )}
       </AnimatePresence>
 
-      {/* Home shortcut */}
+      {/* Menu shortcut */}
       {currentRoute !== 'dashboard' && currentRoute !== 'login' && (
         <button
           type="button"
-          onClick={() => navigate('dashboard', { clearHistory: true })}
-          title="Về trang chủ"
-          aria-label="Về trang chủ"
+          onClick={() => setMobileNavOpen(true)}
+          title="Mở menu điều hướng"
+          aria-label="Mở menu điều hướng"
+          aria-expanded={mobileNavOpen}
           className="fixed bottom-4 left-4 z-40 inline-flex items-center justify-center w-11 h-11 rounded-xl border border-outline-variant bg-surface-container-lowest/95 backdrop-blur-md text-on-surface-variant hover:text-primary hover:border-primary/40 shadow-lg transition-colors no-print"
         >
-          <House className="w-5 h-5" />
+          <PanelLeftOpen className="w-5 h-5" />
         </button>
       )}
 
