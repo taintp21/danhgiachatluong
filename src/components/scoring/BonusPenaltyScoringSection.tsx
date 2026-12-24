@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, MinusCircle, Plus, PlusCircle } from 'lucide-react';
 import { Modal } from '../Modal';
+import { ScoringPresetEditor } from './ScoringPresetEditor';
+import { ScoringPresetAddForm } from './ScoringPresetAddForm';
+import { ScoringPresetRow } from './ScoringPresetRow';
 import { useAppData } from '../../context/AppDataContext';
 import { useScoringEventPresets } from '../../hooks/useScoringEventPresets';
 import { useScoringPresetManagement } from '../../hooks/useScoringPresetManagement';
