@@ -11,12 +11,13 @@ const CATEGORIES: SystemLogCategory[] = [
   'Tiêu chí',
   'Tài khoản',
   'Ngưỡng & Công thức',
-  'Hồ sơ cá nhân',
   'Hệ thống',
 ];
 
 function normalizeLogCategory(category: string): SystemLogCategory {
-  return (category === 'Đối tượng' ? 'Quân nhân' : category) as SystemLogCategory;
+  if (category === 'Đối tượng') return 'Quân nhân';
+  if (category === 'Hồ sơ cá nhân') return 'Tài khoản';
+  return category as SystemLogCategory;
 }
 
 function normalizeLogAction(action: string): string {
