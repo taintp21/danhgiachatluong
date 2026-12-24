@@ -26,6 +26,7 @@ import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection'
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { parseMinFromRangeLabel, useScoringEventPresets, type EventPresetOption } from '../hooks/useScoringEventPresets';
 import { matchesSimpleQuery, normalizeText } from '../utils/searchText';
+import { createScoringSnapshot, hasScoringChanges } from '../utils/scoringSnapshot';
 import type {
   CriteriaScoreBreakdown,
   CriterionItem,
@@ -135,35 +136,17 @@ export function ScoringPage() {
     setBaselineReadyFor('');
   }
   const currentSnapshot = useMemo(
-    () =>
-      JSON.stringify({
-        criteriaValues,
-        events,
-        article14Checked,
-        article14Items,
-        // Theo dõi cả cấu hình thang điểm và các mục điểm cộng/điểm trừ.
-        // Khi cấu hình thay đổi, nút Lưu kết quả phải được mở khóa.
-        criteriaConfig: criteria.map((item) => ({
-          id: item.id,
-          code: item.code,
-          parentCode: item.parentCode,
-          cat: item.cat,
-          name: item.name,
-          max: item.max,
-          def: item.def,
-          rangeLabel: item.rangeLabel,
-          active: item.active,
-        })),
-      }),
-    [
-      criteriaValues,
-      events,
-      article14Checked,
-      article14Items,
-      criteria,
-    ],
+    () => createScoringSnapshot(criteriaValues, events, article14Checked, article14Items, criteria),
+    [criteriaValues, events, article14Checked, article14Items, criteria],
   );
-  const hasChanges = Boolean(currentSubject) && savedSnapshot !== '' && (currentSnapshot !== savedSnapshot || (!existingRecord && allScorableItems.length > 0 && allScorableItems.every((item) => (criteriaValues[item.code] ?? 0) > 0)));
+  const hasChanges = hasScoringChanges({
+    hasSubject: Boolean(currentSubject),
+    hasExistingRecord: Boolean(existingRecord),
+    currentSnapshot,
+    savedSnapshot,
+    criteriaValues,
+    allScorableItems,
+  });
   const requiresAdjustmentReason = Boolean(existingRecord && hasChanges && isAdmin);
 
   // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của quân nhân hoàn tất.
