@@ -177,22 +177,34 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   let res: Response | undefined;
   let lastNetworkError = false;
   // Tauri starts the local Express/SQLite process in parallel with the window.
-  // Retry only transient connection failures during startup; ordinary web/LAN
-  // requests retain the previous single-attempt behavior.
+  // Retry transient startup failures, but bound every request and the whole
+  // startup retry window so the React splash/skeleton can never wait forever.
   const method = (options.method || 'GET').toUpperCase();
   const isSafeStartupRequest = method === 'GET' || path === '/api/auth/login';
-  const isStartupWindow = Date.now() - TAURI_BOOT_STARTED_AT < 20_000;
-  const attempts = IS_TAURI && isSafeStartupRequest && isStartupWindow ? 30 : 1;
+  const startupDeadline = TAURI_BOOT_STARTED_AT + 20_000;
+  const isStartupWindow = Date.now() < startupDeadline;
+  const shouldRetryStartup = IS_TAURI && isSafeStartupRequest && isStartupWindow;
+  const attempts = shouldRetryStartup ? 30 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (shouldRetryStartup && Date.now() >= startupDeadline) break;
+    const controller = new AbortController();
+    const timeoutMs = shouldRetryStartup ? 2_500 : 15_000;
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    const abortFromCaller = () => controller.abort(options.signal?.reason);
+    if (options.signal?.aborted) abortFromCaller();
+    else options.signal?.addEventListener('abort', abortFromCaller, { once: true });
     try {
-      res = await fetch(url, { ...options, headers });
+      res = await fetch(url, { ...options, headers, signal: controller.signal });
       lastNetworkError = false;
       break;
     } catch {
       lastNetworkError = true;
-      if (attempt + 1 < attempts) {
+      if (attempt + 1 < attempts && Date.now() < startupDeadline) {
         await new Promise((resolve) => window.setTimeout(resolve, Math.min(200 + attempt * 100, 500)));
       }
+    } finally {
+      window.clearTimeout(timeoutId);
+      options.signal?.removeEventListener('abort', abortFromCaller);
     }
   }
   if (!res && lastNetworkError) {
