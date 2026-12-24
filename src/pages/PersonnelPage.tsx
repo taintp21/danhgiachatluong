@@ -3,7 +3,6 @@ import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
   ArrowUpDown,
-  Award,
   BadgeCheck,
   Building2,
   CheckCircle2,
@@ -12,10 +11,8 @@ import {
   Download,
   Filter,
   FileEdit,
-  Footprints,
   Pencil,
   Search,
-  User,
   Users,
   UserPlus,
   Trash2,
