@@ -1,4 +1,4 @@
-import type { React } from 'react';
+import type { FormEvent } from 'react';
 import { Save } from 'lucide-react';
 
 interface ProfileEditFormProps {
@@ -8,7 +8,7 @@ interface ProfileEditFormProps {
   resolvedCurrentScope: string;
   currentUserRoleLabel: string;
   hasChanges: boolean;
-  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
 }
 
