@@ -1,14 +1,14 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import type { BackendStatePayload } from '../utils/apiClient';
+import type { BackendStatePayload } from '../../utils/apiClient';
 import {
   apiCreateSubject,
   apiDeleteSubject,
   apiDeleteSubjects,
   apiUpdateSubject,
   fetchBootstrapState,
-} from '../utils/apiClient';
-import type { AuditLogEntry, ScoreEntry, SubjectRecord, SystemLogCategory, SystemLogEntry } from '../types/emulation';
+} from '../../utils/apiClient';
+import type { AuditLogEntry, ScoreEntry, SubjectRecord, SystemLogCategory, SystemLogEntry } from '../../types/emulation';
 import {
   buildArchivedSubject,
   buildTransferredSubject,
@@ -18,8 +18,8 @@ import {
   formatSubjectUpdates,
 } from './appDataSubjects';
 import { buildSubjectDeletionPlan } from './appDataSubjectDeletion';
-import { capitalizeSentence } from '../utils/textFormat';
-import { getTodayVN } from './appDataFormatters';
+import { capitalizeSentence } from '../../utils/textFormat';
+import { getTodayVN } from '../appDataFormatters';
 
 type AppendSubjectLog = (entry: {
   category: SystemLogCategory;

@@ -32,7 +32,7 @@ import { useSessionMonitor } from './useSessionMonitor';
 import { hasSystemWideScope } from '../utils/scopeUtils';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { buildSystemLogEntry } from './appDataSystemLogs';
-import { useSubjectOperations } from './useSubjectOperations';
+import { useSubjectOperations } from './subjects/useSubjectOperations';
 import { useCriterionOperations } from './useCriterionOperations';
 import { useUserAccountOperations } from './accounts/useUserAccountOperations';
 import { useScoringOperations } from './scoring/useScoringOperations';

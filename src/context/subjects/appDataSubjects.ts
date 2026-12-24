@@ -1,5 +1,5 @@
-import type { SubjectRecord } from '../types/emulation';
-import { capitalizePersonName, capitalizeSentence } from '../utils/textFormat';
+import type { SubjectRecord } from '../../types/emulation';
+import { capitalizePersonName, capitalizeSentence } from '../../utils/textFormat';
 
 type NewSubjectRecord = Omit<SubjectRecord, 'id' | 'changes'>;
 type SubjectUpdates = Partial<SubjectRecord>;

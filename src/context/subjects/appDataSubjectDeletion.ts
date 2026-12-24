@@ -1,4 +1,4 @@
-import type { SubjectRecord } from '../types/emulation';
+import type { SubjectRecord } from '../../types/emulation';
 
 export type SubjectDeletionPlan =
   | { ok: false; error: string }
