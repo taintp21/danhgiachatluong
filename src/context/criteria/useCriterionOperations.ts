@@ -1,13 +1,13 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { INITIAL_CRITERIA } from '../data/initialData';
+import { INITIAL_CRITERIA } from '../../data/initialData';
 import {
   apiCreateCriterion,
   apiDeleteCriterion,
   apiResetCriteria,
   apiUpdateCriterion,
-} from '../utils/apiClient';
-import type { CriterionItem, SystemLogCategory, SystemLogEntry } from '../types/emulation';
+} from '../../utils/apiClient';
+import type { CriterionItem, SystemLogCategory, SystemLogEntry } from '../../types/emulation';
 import {
   buildCriterionDeletionPlan,
   buildCriterionTogglePlan,

@@ -1,5 +1,5 @@
-import type { CriterionItem } from '../types/emulation';
-import { capitalizeSentence } from '../utils/textFormat';
+import type { CriterionItem } from '../../types/emulation';
+import { capitalizeSentence } from '../../utils/textFormat';
 
 type CriterionInput = Omit<CriterionItem, 'id'>;
 type CriterionUpdates = Partial<Omit<CriterionItem, 'id'>>;
