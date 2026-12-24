@@ -255,7 +255,7 @@ export function UserFormPage() {
           </p>
           <button
             type="button"
-            onClick={handleCancelChanges}
+            onClick={() => goBack('users')}
             className="mt-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 transition-opacity"
           >
             Quay lại Quản lý tài khoản
@@ -459,7 +459,7 @@ export function UserFormPage() {
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
-              onClick={() => goBack('users')}
+              onClick={handleCancelChanges}
               className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13.5px] font-medium hover:bg-surface-container-low transition-colors"
             >
               Huỷ thay đổi
