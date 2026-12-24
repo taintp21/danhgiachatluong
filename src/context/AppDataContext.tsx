@@ -14,7 +14,6 @@ import {
   CURRENT_MONTH_VALUE,
   INITIAL_CRITERIA,
   INITIAL_THRESHOLDS,
-  MAIN_ADMIN_SCOPE,
   SUPER_ADMIN_USER,
   SYSTEM_ADMIN_SCOPE,
 } from '../data/initialData';
@@ -60,14 +59,14 @@ import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
-import { formatUserScopes, hasSystemWideScope, parseUserScopes, userHasScope } from '../utils/scopeUtils';
+import { formatUserScopes, hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
 import { buildOrgUnitCreationPlan, buildOrgUnitDeletionPlan, buildOrgUnitRenamePlan } from './appDataOrgUnits';
 import { buildCurrentProfileUpdate } from './appDataProfile';
-import { buildUserCreationPlan } from './appDataUserAccounts';
-import { buildUserActiveTogglePlan, buildUserUpdatePlan } from './appDataUserAccounts';
+import { buildUserActiveTogglePlan, buildUserCreationPlan, buildUserUpdatePlan } from './appDataUserAccounts';
 import { getInitials, getNowTimestamp, getTodayVN } from './appDataFormatters';
-import { capitalizePersonName, capitalizeSentence, normalizeUsername, validateFullName, validateUsername } from '../utils/textFormat';
+import { capitalizeSentence, normalizeUsername } from '../utils/textFormat';
 import { buildThresholdUpdatePlan } from './appDataThresholds';
+import { buildLocalLoginPlan, isAdminAccountUser } from './appDataAuthentication';
 import type {
   AuditLogEntry,
   ClassificationResult,
@@ -633,12 +632,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         backendHydratedRef.current = true;
 
         const matched = authRes.user;
-        const isAdminAccount = Boolean(
-          matched.isSuperAdmin ||
-            matched.id === SUPER_ADMIN_USER.id ||
-            matched.roleKey === 'reviewer' ||
-            matched.role === 'Quản lý hệ thống',
-        );
+        const isAdminAccount = isAdminAccountUser(matched);
 
         setLoggedInUsername(matched.username);
         setRoleState(matched.roleKey);
@@ -683,62 +677,25 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
       const matched = users.find((u) => u.username.toLowerCase() === cleanUser.toLowerCase());
       // Chỉ dùng khi chạy dev mà chưa bật API: tài khoản phải có mật khẩu rõ ràng, không có mật khẩu mặc định.
-      if (!matched || !matched.password || password !== matched.password) {
-        return {
-          ok: false,
-          error: 'Đơn vị, tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.',
-        };
-      }
-      const isAdminAccount = Boolean(
-        matched.isSuperAdmin ||
-          matched.id === SUPER_ADMIN_USER.id ||
-          matched.roleKey === 'reviewer' ||
-          matched.role === 'Quản lý hệ thống',
-      );
-      const requestedUnits = cleanUnit.split(',').map((value) => value.trim()).filter(Boolean);
-      if (!isAdminAccount && requestedUnits.length === 0) {
-        return { ok: false, error: 'Vui lòng chọn ít nhất một đơn vị.' };
-      }
-      if (!isAdminAccount && requestedUnits.some((requested) => !userHasScope(matched.scope, requested))) {
-        return {
-          ok: false,
-          error:
-            'Đơn vị, tên đăng nhập hoặc mật khẩu không khớp. Vui lòng kiểm tra lại đơn vị phụ trách của tài khoản.',
-        };
-      }
-      if (
-        isAdminAccount &&
-        requestedUnits.some((requested) => requested !== SYSTEM_ADMIN_SCOPE && requested !== MAIN_ADMIN_SCOPE)
-      ) {
-        return {
-          ok: false,
-          error:
-            'Đơn vị, tên đăng nhập hoặc mật khẩu không khớp. Tài khoản quản lý hệ thống thuộc phạm vi Toàn đơn vị / Toàn hệ thống.',
-        };
-      }
-      if (!matched.active) {
-        return {
-          ok: false,
-          error: 'Tài khoản này đang bị tạm khóa. Vui lòng liên hệ quản trị viên.',
-        };
-      }
-      setLoggedInUsername(matched.username);
-      setRoleState(matched.roleKey);
+      const plan = buildLocalLoginPlan(matched, password, cleanUnit);
+      if (!plan.ok) return { ok: false, error: plan.error };
+      const { user: localUser, isAdminAccount, logUnit } = plan;
+      setLoggedInUsername(localUser.username);
+      setRoleState(localUser.roleKey);
       setIsAuthenticated(true);
       setHistoryStack([]);
       setActiveNavSection('default');
 
       routerNavigate(buildUrlForRoute('dashboard'));
-      const logUnit = isAdminAccount ? cleanUnit || SYSTEM_ADMIN_SCOPE : cleanUnit;
       appendSystemLog({
         category: 'Hệ thống',
         action: 'Đăng nhập hệ thống',
-        target: `${matched.name} (${matched.username})`,
+        target: `${localUser.name} (${localUser.username})`,
         detail: logUnit
-          ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${matched.role}`
-          : `Đăng nhập với vai trò ${matched.role}`,
-        actor: matched.name,
-        actorRole: matched.role,
+          ? `Đơn vị: ${logUnit} · Đăng nhập với vai trò ${localUser.role}`
+          : `Đăng nhập với vai trò ${localUser.role}`,
+        actor: localUser.name,
+        actorRole: localUser.role,
       });
       return { ok: true };
     },
