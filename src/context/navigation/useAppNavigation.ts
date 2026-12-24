@@ -187,6 +187,7 @@ export function useAppNavigation({
             : undefined);
       routerNavigate(
         buildUrlForRoute(route, { subjectId: nextSubjectId, scrollToId: options?.scrollToId }),
+        options?.reportMode ? { state: { reportMode: options.reportMode, reportMonth: options.reportMonth, reportQuarter: options.reportQuarter } } : undefined,
       );
 
       if (options?.scrollToId) {
