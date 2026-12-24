@@ -5,9 +5,10 @@ export interface NavigateOptions {
   scrollToId?: string;
   clearHistory?: boolean;
   navSection?: 'default' | 'settings' | 'thresholds';
-  reportMode?: 'month' | 'quarter';
+  reportMode?: 'month' | 'quarter' | 'year';
   reportMonth?: string;
   reportQuarter?: string;
+  reportAnnual?: string;
 }
 
 export interface NavigationEntry {
