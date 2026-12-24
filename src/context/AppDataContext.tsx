@@ -23,8 +23,8 @@ import {
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './navigation/appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { sanitizePersisted } from '../utils/sanitizeState';
-import { loadPersisted } from './appDataPersistence';
-import { createInitialAppDataState } from './appDataInitialState';
+import { loadPersisted } from './lifecycle/appDataPersistence';
+import { createInitialAppDataState } from './lifecycle/appDataInitialState';
 import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
@@ -39,7 +39,7 @@ import { useScoringOperations } from './scoring/useScoringOperations';
 import { useOrgUnitOperations } from './organization/useOrgUnitOperations';
 import { useAppNavigation } from './navigation/useAppNavigation';
 import { useAppAuthentication } from './accounts/useAppAuthentication';
-import { useAppDataLifecycle } from './useAppDataLifecycle';
+import { useAppDataLifecycle } from './lifecycle/useAppDataLifecycle';
 import type {
   AuditLogEntry,
   CriterionItem,
