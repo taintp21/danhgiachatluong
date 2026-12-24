@@ -50,6 +50,7 @@ import {
 import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry, type NavigateOptions } from './appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { calculateFinalScore as calculateFinalScoreValue, classifyScore as classifyScoreValue } from './appDataScoring';
+import { buildScoreEntry, type ScoreRecordInput } from './appDataScoreRecord';
 import { buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
 import { sanitizePersisted } from '../utils/sanitizeState';
@@ -805,17 +806,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saveScoreRecord = useCallback(
-    (payload: {
-      subjectId: string;
-      period: string;
-      criteria: CriteriaScoreBreakdown;
-      criterionNotes?: Record<string, string>;
-      article14Violation?: boolean;
-      article14Items?: string[];
-      events: ScoreEvent[];
-      reason: string;
-      finalScore: number;
-      }) => {
+    (payload: ScoreRecordInput) => {
       const existing = scores.find(
         (s) => s.subjectId === payload.subjectId && s.period === payload.period,
       );
@@ -833,36 +824,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       }
 
       const subject = subjects.find((s) => s.id === payload.subjectId);
-      const todayVN = getTodayVN();
       const nowTime = getNowTimestamp();
       const monthMeta =
         AVAILABLE_MONTHS.find((m) => m.value === payload.period) ?? AVAILABLE_MONTHS[0];
-      const formattedReason = capitalizeSentence(payload.reason);
-      const formattedNotes = payload.criterionNotes
-        ? Object.fromEntries(
-            Object.entries(payload.criterionNotes).map(([k, v]) => [k, capitalizeSentence(v)]),
-          )
-        : undefined;
-      const formattedEvents = payload.events.map((ev) => ({
-        ...ev,
-        title: capitalizeSentence(ev.title),
-      }));
-
-      const nextEntry: ScoreEntry = {
-        subjectId: payload.subjectId,
-        period: payload.period,
-        criteria: payload.criteria,
-        criterionNotes: formattedNotes,
-        article14Violation: payload.article14Violation,
-        article14Items: payload.article14Items,
-        events: formattedEvents,
-        reason: formattedReason,
-        finalScore: payload.finalScore,
-        status: 'Đã lưu',
-        updated: todayVN,
-        updatedBy: currentUserName,
-        version: existing?.version ?? 0,
-      };
+      const { entry: nextEntry, formattedReason } = buildScoreEntry(
+        payload,
+        existing,
+        currentUserName,
+        getTodayVN(),
+      );
 
       triggerCrudLoading('Đang lưu điểm...');
       setScores((prev) => {
