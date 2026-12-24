@@ -1030,7 +1030,6 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
   return runInTx(() => {
     const subjects = db.prepare(`
       SELECT id, name FROM subjects
-      WHERE status <> 'Ngừng quản lý'
       ORDER BY group_name, name
     `).all() as Array<{ id: string; name: string }>;
     if (subjects.length === 0) throw new Error('Chưa có quân nhân trong cơ sở dữ liệu để tạo dữ liệu mẫu.');
@@ -1071,7 +1070,7 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
         const criteriaBreakdown: Record<string, number> = {};
         let criteriaSum = 0;
         for (const criterion of scorable) {
-          const ratio = 0.72 + demoHash(`${subject.id}|${period}|${criterion.code}`) * 0.27;
+          const ratio = 0.72 + demoHash(`${subject.id}|${period}|${criterion.code}`) * 0.24;
           const value = Math.round(criterion.max_score * ratio * 10) / 10;
           criteriaBreakdown[criterion.code] = value;
           criteriaSum += value;
