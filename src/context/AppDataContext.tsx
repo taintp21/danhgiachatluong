@@ -52,6 +52,7 @@ import { calculateFinalScore as calculateFinalScoreValue, classifyScore as class
 import { buildScoreAuditArtifacts, buildScoreEntry, type ScoreRecordInput } from './appDataScoreRecord';
 import { buildCriterionUpdatePlan, formatCriterionInput, formatCriterionUpdates } from './appDataCriteria';
 import { buildArchivedSubject, buildTransferredSubject, buildUpdatedSubject, createSubjectRecordWithHistory, formatNewSubjectRecord, formatSubjectUpdates } from './appDataSubjects';
+import { buildSubjectDeletionPlan } from './appDataSubjectDeletion';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted, STORAGE_KEY, LEGACY_STORAGE_KEYS, type PersistedState } from './appDataPersistence';
 import { createInitialAppDataState } from './appDataInitialState';
@@ -968,8 +969,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const deleteSubject = useCallback(
     async (id: string): Promise<{ ok: boolean; error?: string }> => {
       if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
-      const target = subjects.find((subject) => subject.id === id);
-      if (!target) return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };
+      const plan = buildSubjectDeletionPlan(subjects, [id], 'single');
+      if (!plan.ok) return { ok: false, error: plan.error };
+      const [target] = plan.targets;
       const sysLog = appendSystemLog({
         category: 'Quân nhân',
         action: 'Xóa hồ sơ quân nhân',
@@ -995,10 +997,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const deleteSubjects = useCallback(
     async (ids: string[]): Promise<{ ok: boolean; error?: string }> => {
       if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
-      const uniqueIds = [...new Set(ids)];
-      if (uniqueIds.length === 0) return { ok: false, error: 'Chưa chọn hồ sơ cần xóa.' };
-      const targets = subjects.filter((subject) => uniqueIds.includes(subject.id));
-      if (targets.length !== uniqueIds.length) return { ok: false, error: 'Một số hồ sơ không còn tồn tại. Vui lòng tải lại danh sách.' };
+      const plan = buildSubjectDeletionPlan(subjects, ids, 'bulk');
+      if (!plan.ok) return { ok: false, error: plan.error };
+      const { ids: uniqueIds, targets } = plan;
       const systemLogs = targets.map((target) => appendSystemLog({
         category: 'Quân nhân',
         action: 'Xóa hồ sơ quân nhân',
