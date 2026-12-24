@@ -769,10 +769,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
-  const [isNavigating, setIsNavigating] = useState<boolean>(false);
+  const isNavigating = false;
   const [isCrudLoading, setIsCrudLoading] = useState<boolean>(false);
   const [crudLoadingLabel, setCrudLoadingLabel] = useState<string>('Đang lưu dữ liệu...');
-  const navLoadingTimerRef = useRef<number | null>(null);
   const crudLoadingTimerRef = useRef<number | null>(null);
   const backendHydratedRef = useRef<boolean>(false);
 
@@ -780,16 +779,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     () => backendHydratedRef.current && Boolean(getAuthToken()),
     [],
   );
-
-  const triggerNavigationLoading = useCallback(() => {
-    setIsNavigating(true);
-    if (navLoadingTimerRef.current) {
-      window.clearTimeout(navLoadingTimerRef.current);
-    }
-    navLoadingTimerRef.current = window.setTimeout(() => {
-      setIsNavigating(false);
-    }, 240);
-  }, []);
 
   const triggerCrudLoading = useCallback((label = 'Đang lưu dữ liệu...') => {
     setCrudLoadingLabel(label);
@@ -1240,8 +1229,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         setSelectedSubjectId('');
       }
       setActiveNavSection(nextNavSection);
-
-      triggerNavigationLoading();
 
       const nextSubjectId =
         options?.subjectId ??
@@ -2323,8 +2310,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         updates.avatarUrl !== undefined &&
         (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
       const sysLog = appendSystemLog({
-        category: 'Hồ sơ cá nhân',
-        action: 'Cập nhật hồ sơ cá nhân',
+        category: 'Tài khoản',
+        action: 'Cập nhật thông tin tài khoản',
         target: `${cleanName} (${lockedUsername})`,
         detail: `Đơn vị: ${lockedScope}${avatarChanged ? (updates.avatarUrl ? ' · Đã cập nhật ảnh đại diện' : ' · Đã xóa ảnh đại diện') : ''}`,
       });
