@@ -52,6 +52,8 @@ export function LayoutChrome({
     notifications,
     systemLogs,
     markAllNotificationsRead,
+    theme,
+    toggleTheme,
   } = useAppData();
 
   const [notifOpen, setNotifOpen] = useState(false);
