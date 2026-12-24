@@ -9,7 +9,6 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Modal } from './Modal';
-import type { SYSTEM_ADMIN_SCOPE as SystemAdminScopeType } from '../data/initialData';
 
 interface LoginFormProps {
   error: string;
@@ -104,15 +103,15 @@ export function LoginForm({
                           checked={selectedUnits.includes(orgUnit)}
                           disabled={
                             onlyMainAdminAccount ||
-                            (selectedUnits.some((item) => item === MAIN_ADMIN_SCOPE || item === SYSTEM_ADMIN_SCOPE) &&
+                            (selectedUnits.some((item) => item === mainAdminScope || item === systemAdminScope) &&
                               !selectedUnits.includes(orgUnit))
                           }
                           onChange={(e) => setUnits((prev) => {
-                            const isSpecial = orgUnit === MAIN_ADMIN_SCOPE || orgUnit === SYSTEM_ADMIN_SCOPE;
+                            const isSpecial = orgUnit === mainAdminScope || orgUnit === systemAdminScope;
                             if (e.target.checked) {
                               return isSpecial
                                 ? [orgUnit]
-                                : [...prev.filter((item) => item !== MAIN_ADMIN_SCOPE && item !== SYSTEM_ADMIN_SCOPE), orgUnit];
+                                : [...prev.filter((item) => item !== mainAdminScope && item !== systemAdminScope), orgUnit];
                             }
                             return prev.filter((item) => item !== orgUnit);
                           })}
