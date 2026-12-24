@@ -202,6 +202,7 @@ export function useScoringPresetManagement({
 
   return {
     addingCategory,
+    setAddingCategory,
     newCritCode,
     setNewCritCode,
     newCritName,
@@ -209,6 +210,7 @@ export function useScoringPresetManagement({
     newCritMax,
     setNewCritMax,
     editingPreset,
+    setEditingPreset,
     editCritCode,
     setEditCritCode,
     editCritName,
