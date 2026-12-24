@@ -23,7 +23,7 @@ export function buildOrgUnitRenamePlan(
   nextName: string,
   parentName: string | null = null,
 ): OrgUnitRenamePlan | OrgUnitRenameError {
-  const normalized = nextName.trim().replace(/\\s+/g, ' ');
+  const normalized = nextName.trim().replace(/\s+/g, ' ');
   if (!normalized) return { ok: false, error: 'Tên đơn vị không được để trống.' };
 
   const cleanNext = normalized.charAt(0).toUpperCase() + normalized.slice(1);
