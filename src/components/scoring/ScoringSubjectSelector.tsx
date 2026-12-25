@@ -2,7 +2,8 @@ import { CheckCheck, History } from 'lucide-react';
 import { AVAILABLE_MONTHS } from '../../data/initialData';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../../utils/subjectUtils';
 import type { SubjectRecord } from '../../types/emulation';
-import { formatOrgUnitFilterLabel, getOrgUnitFilterOptions } from '../../utils/orgUnitDisplay';
+import { OrgUnitSelect } from '../OrgUnitSelect';
+import { formatOrgUnitFilterLabel } from '../../utils/orgUnitDisplay';
 
 interface ScoringSubjectSelectorProps {
   selectedMonth: string;
@@ -55,17 +56,15 @@ export function ScoringSubjectSelector({
         </label>
         <label htmlFor="score-unit-filter" className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
           Lọc theo đơn vị
-          <select
+          <OrgUnitSelect
             id="score-unit-filter"
             value={unitFilter}
-            onChange={(event) => setUnitFilter(event.target.value)}
+            onChange={setUnitFilter}
+            orgUnits={orgUnits}
+            hiddenTopLevelUnit={hiddenTopLevelUnit}
+            allOptionLabel="Tất cả đơn vị"
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 text-on-surface font-body text-[14px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:outline-none"
-          >
-            <option value="all">Tất cả đơn vị</option>
-            {getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit).map((unit) => (
-              <option key={unit} value={unit}>{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}</option>
-            ))}
-          </select>
+          />
         </label>
       </div>
 

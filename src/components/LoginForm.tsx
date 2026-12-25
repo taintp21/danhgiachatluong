@@ -9,6 +9,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Modal } from './Modal';
+import { formatOrgUnitFilterLabel } from '../utils/orgUnitDisplay';
 
 interface LoginFormProps {
   error: string;
@@ -49,13 +50,11 @@ export function LoginForm({
 }: LoginFormProps) {
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-  const getOrgUnitLabel = (orgUnit: string) => {
-    if (orgUnit === systemAdminScope) return 'Chỉ huy Trung đoàn';
-    if (orgUnitDisplayPrefix && orgUnit.startsWith(`${orgUnitDisplayPrefix} / `)) {
-      return orgUnit.slice(orgUnitDisplayPrefix.length + 3);
-    }
-    return orgUnit;
-  };
+  const getOrgUnitLabel = (orgUnit: string) => (
+    orgUnit === systemAdminScope
+      ? 'Chỉ huy Trung đoàn'
+      : formatOrgUnitFilterLabel(orgUnit, orgUnitDisplayPrefix ?? null)
+  );
 
   return (
     <>

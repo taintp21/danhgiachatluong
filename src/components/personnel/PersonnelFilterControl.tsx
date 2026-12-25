@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Filter, X } from 'lucide-react';
 import { PERSONNEL_GROUP_CODES } from '../../data/initialData';
-import { formatOrgUnitFilterLabel } from '../../utils/orgUnitDisplay';
+import { OrgUnitSelect } from '../OrgUnitSelect';
 
 interface PersonnelFilterControlProps {
   codeFilter: string;
@@ -151,19 +151,15 @@ export function PersonnelFilterControl({
                   >
                     Đơn vị
                   </label>
-                  <select
+                  <OrgUnitSelect
                     id="person-group-filter"
                     value={draftGroupFilter}
-                    onChange={(event) => setDraftGroupFilter(event.target.value)}
+                    onChange={setDraftGroupFilter}
+                    orgUnits={orgUnits}
+                    hiddenTopLevelUnit={displayUnitPrefix ?? null}
+                    allOptionLabel="Tất cả đơn vị"
                     className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-                  >
-                    <option value="all">Tất cả đơn vị</option>
-                    {orgUnits.map((unit) => (
-                      <option key={unit} value={unit}>
-                        {formatOrgUnitFilterLabel(unit, displayUnitPrefix ?? null)}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>

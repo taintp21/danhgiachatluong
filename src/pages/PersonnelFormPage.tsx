@@ -51,10 +51,6 @@ export function PersonnelFormPage() {
   }, [orgUnits]);
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
   const selectableOrgUnits = getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit);
-  const formOrgUnits = editingSubject && !selectableOrgUnits.includes(editingSubject.group)
-    ? [...selectableOrgUnits, editingSubject.group]
-    : selectableOrgUnits;
-
   const [formError, setFormError] = useState('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const unsavedPrompt = useUnsavedChangesPrompt(hasUnsavedChanges);
@@ -234,8 +230,8 @@ export function PersonnelFormPage() {
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
             setFGroup={setFGroup}
-            orgUnits={formOrgUnits}
-            displayUnitPrefix={hiddenTopLevelUnit ?? undefined}
+            orgUnits={orgUnits}
+            hiddenTopLevelUnit={hiddenTopLevelUnit}
             fCodeRef={fCodeRef}
             fNameRef={fNameRef}
             fRankRef={fRankRef}
