@@ -398,7 +398,7 @@ export function ScoringPage() {
           </div>
           {!canManageManualScore ? (
             <p className="rounded-lg bg-surface-container-low p-3 text-[13px] text-on-surface-variant">
-              Bạn chỉ có thể nhập điểm tổng kết thủ công khi có phạm vi quản lý phù hợp với đơn vị cấp cao nhất này.
+              Bạn chỉ có thể nhập điểm tổng kết thủ công khi được chỉ định chấm điểm cho quân nhân này.
             </p>
           ) : (
             <>
