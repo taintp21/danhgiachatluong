@@ -32,7 +32,7 @@ import {
 import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { createAuthRouter } from './routes/authRoutes';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
-import { hasSystemWideScope, scopesOverlap, userHasScope } from '../src/utils/scopeUtils';
+import { scopesOverlap, userHasScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -340,7 +340,7 @@ export function createApiRouter(): Router {
       res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ quân nhân cần chấm điểm.' });
       return;
     }
-    const canEnterManualScore = actorIsAdmin || hasSystemWideScope(actor?.scope);
+    const canEnterManualScore = actorIsAdmin || userHasSuperiorScope(actor?.scope, subject.group);
     const requiresManualScoring = Boolean(subject.scoringLocked || existingScore?.manualScore);
     if (requiresManualScoring) {
       if (!score.manualScore) {
