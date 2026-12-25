@@ -271,7 +271,7 @@ export function ReportPage() {
         onClick: () => goBack('classification'),
       }}
     >
-      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+      <section className="relative bg-surface-container-lowest border border-outline-variant rounded-xl px-5 py-3.5 pr-[360px] flex flex-wrap items-center justify-between gap-3 no-print">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPeriodMode('month')} aria-pressed={periodMode === 'month'}
@@ -321,8 +321,8 @@ export function ReportPage() {
             </select>
           )}
         </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-          <div className="flex flex-wrap items-center gap-2 font-body text-[13.5px] text-on-surface-variant">
+        <div className="absolute right-5 top-3.5 z-10 flex items-center justify-end gap-3 whitespace-nowrap">
+          <div className="flex items-center gap-2 font-body text-[13.5px] text-on-surface-variant">
             <span className="font-semibold text-on-surface">Kỳ báo cáo: {periodLabel}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{savedRecords.length} hồ sơ</span>
