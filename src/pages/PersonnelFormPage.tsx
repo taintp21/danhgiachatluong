@@ -166,7 +166,7 @@ export function PersonnelFormPage() {
     }
 
     if (fScoringLocked && selectedEligibleScorerIds.length === 0) {
-      setFormError('Vui lòng chỉ định ít nhất một tài khoản cấp ngang bằng hoặc cao hơn để chấm điểm quân nhân thuộc đơn vị cấp cao nhất.');
+      setFormError('Vui lòng chỉ định ít nhất một tài khoản thuộc đơn vị hoặc cấp quản lý cao hơn để chấm quân nhân đã khóa.');
       return;
     }
 

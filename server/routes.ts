@@ -370,11 +370,11 @@ export function createApiRouter(): Router {
     }
     if (requiresManualScoring) {
       if (!score.manualScore) {
-        res.status(403).json({ ok: false, error: 'Quân nhân thuộc đơn vị cấp cao nhất đã khóa phải được chấm bằng một điểm tổng kết thủ công.' });
+        res.status(403).json({ ok: false, error: 'Quân nhân đã khóa chấm điểm phải được chấm bằng một điểm tổng kết thủ công.' });
         return;
       }
       if (!canEnterManualScore) {
-        res.status(403).json({ ok: false, error: 'Chỉ tài khoản có phạm vi quản lý phù hợp mới được nhập điểm tổng kết thủ công cho quân nhân thuộc đơn vị cấp cao nhất.' });
+        res.status(403).json({ ok: false, error: 'Chỉ tài khoản được chỉ định mới được nhập điểm tổng kết thủ công cho quân nhân đã khóa.' });
         return;
       }
       if (!Number.isFinite(score.finalScore) || score.finalScore < 0 || score.finalScore > 100) {
