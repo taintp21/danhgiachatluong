@@ -203,7 +203,8 @@ export function createApiRouter(): Router {
     const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
     const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
     const scorerAssignmentsChanged = JSON.stringify(existingSubject?.manualScorerIds ?? []) !== JSON.stringify(subject.manualScorerIds ?? []);
-    if (existingSubject && (Boolean(existingSubject.scoringLocked) !== Boolean(subject.scoringLocked) || scorerAssignmentsChanged) && !isAdmin) {
+    const changesSpecialScoringConfig = Boolean(subject.scoringLocked || subject.group === 'Chỉ huy Trung đoàn' || (subject.manualScorerIds?.length ?? 0) > 0);
+    if (changesSpecialScoringConfig && !isAdmin) {
       res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được thay đổi khóa chấm hoặc tài khoản được chỉ định.' });
       return;
     }
@@ -369,7 +370,7 @@ export function createApiRouter(): Router {
         return;
       }
       if (!canEnterManualScore) {
-        res.status(403).json({ ok: false, error: 'Chỉ cấp quản lý có phạm vi cấp trên mới được nhập điểm thủ công cho hồ sơ này.' });
+        res.status(403).json({ ok: false, error: isRegimentalCommandSubject ? 'Tài khoản của bạn chưa được chỉ định chấm hồ sơ này.' : 'Chỉ tài khoản có phạm vi từ đơn vị cha trực tiếp trở lên mới được nhập điểm thủ công cho hồ sơ này.' });
         return;
       }
       if (!Number.isFinite(score.finalScore) || score.finalScore < 0 || score.finalScore > 100) {
