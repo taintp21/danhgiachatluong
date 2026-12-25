@@ -22,7 +22,7 @@ interface ClassificationTableProps {
   pageSlice: ClassificationRecord[];
   hiddenTopLevelUnit: string | null;
   filteredCount: number;
-  periodMode: 'month' | 'quarter' | 'year';
+  periodMode: 'month' | 'quarter' | 'half-year' | 'year';
   sortField: ClassificationSortField | null;
   sortDirection: 'asc' | 'desc';
   onToggleSort: (field: ClassificationSortField) => void;

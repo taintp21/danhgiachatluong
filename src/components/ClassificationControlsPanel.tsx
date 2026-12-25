@@ -14,13 +14,16 @@ interface PeriodOption {
 
 interface ClassificationControlsPanelProps {
   stats: ClassificationStats;
-  periodMode: 'month' | 'quarter' | 'year';
-  setPeriodMode: (value: 'month' | 'quarter' | 'year') => void;
+  periodMode: 'month' | 'quarter' | 'half-year' | 'year';
+  setPeriodMode: (value: 'month' | 'quarter' | 'half-year' | 'year') => void;
   month: string;
   setMonth: (value: string) => void;
   selectedQuarter: string;
   setSelectedQuarter: (value: string) => void;
   quarterOptions: PeriodOption[];
+  selectedSixMonth: string;
+  setSelectedSixMonth: (value: string) => void;
+  sixMonthOptions: PeriodOption[];
   selectedAnnual: string;
   setSelectedAnnual: (value: string) => void;
   annualOptions: PeriodOption[];
@@ -44,6 +47,9 @@ export function ClassificationControlsPanel({
   selectedQuarter,
   setSelectedQuarter,
   quarterOptions,
+  selectedSixMonth,
+  setSelectedSixMonth,
+  sixMonthOptions,
   selectedAnnual,
   setSelectedAnnual,
   annualOptions,
@@ -57,7 +63,7 @@ export function ClassificationControlsPanel({
   onFilterChange,
   onReport,
 }: ClassificationControlsPanelProps) {
-  const updatePeriodMode = (value: 'month' | 'quarter' | 'year') => {
+  const updatePeriodMode = (value: 'month' | 'quarter' | 'half-year' | 'year') => {
     setPeriodMode(value);
     onFilterChange();
   };
@@ -126,6 +132,14 @@ export function ClassificationControlsPanel({
         </button>
         <button
           type="button"
+          onClick={() => updatePeriodMode('half-year')}
+          aria-pressed={periodMode === 'half-year'}
+          className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'half-year' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
+        >
+          6 tháng
+        </button>
+        <button
+          type="button"
           onClick={() => updatePeriodMode('year')}
           aria-pressed={periodMode === 'year'}
           className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${periodMode === 'year' ? 'bg-primary text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}
@@ -133,6 +147,7 @@ export function ClassificationControlsPanel({
           Theo năm
         </button>
       </div>
+      <p className="text-[11px] text-on-surface-variant">{periodMode === 'month' ? 'Điểm tháng = max(0, Tổng điểm tiêu chí + min(Điểm cộng, 5) − Điểm trừ)' : periodMode === 'quarter' ? 'Điểm quý = (Tổng điểm 3 tháng) / 3' : periodMode === 'half-year' ? 'Điểm 6 tháng = (Tổng điểm 6 tháng) / 6' : 'Điểm năm = (Tổng điểm 12 tháng) / 12'}</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {periodMode === 'month' ? (
@@ -160,6 +175,20 @@ export function ClassificationControlsPanel({
               {quarterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
             {quarterOptions.length === 0 && <p className="mt-1.5 text-xs text-on-surface-variant">Chưa có quý nào kết thúc.</p>}
+          </div>
+        ) : periodMode === 'half-year' ? (
+          <div>
+            <label htmlFor="cls-six-month" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">Kỳ 6 tháng</label>
+            <select
+              id="cls-six-month"
+              value={selectedSixMonth}
+              onChange={(event) => { setSelectedSixMonth(event.target.value); onFilterChange(); }}
+              disabled={sixMonthOptions.length === 0}
+              className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 disabled:opacity-60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            >
+              {sixMonthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+            {sixMonthOptions.length === 0 && <p className="mt-1.5 text-xs text-on-surface-variant">Chưa có kỳ 6 tháng nào kết thúc.</p>}
           </div>
         ) : (
           <div>
