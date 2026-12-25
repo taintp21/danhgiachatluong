@@ -84,6 +84,12 @@ export function ScoringPage() {
     selectedSubjectId,
   });
 
+  useEffect(() => {
+    if (unitFilter !== 'all' && !scoringOrgUnits.includes(unitFilter)) {
+      setUnitFilter('all');
+    }
+  }, [unitFilter, scoringOrgUnits, setUnitFilter]);
+
   const canManageManualScore = Boolean(
     currentSubject?.scoringLocked &&
     currentUser?.id &&
