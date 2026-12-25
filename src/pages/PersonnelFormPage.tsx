@@ -68,6 +68,13 @@ export function PersonnelFormPage() {
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
   const isTopLevelUnit = (unitName: string) => unitHierarchy.some((unit) => unit.name === unitName && !unit.parentName);
   const isTopLevelGroup = isTopLevelUnit(fGroup);
+  const eligibleManualScorerIds = users
+    .filter((user) => user.active && userHasSuperiorScope(user.scope, fGroup))
+    .map((user) => user.id);
+  const selectedEligibleScorerIds = fManualScorerIds.filter((id) => eligibleManualScorerIds.includes(id));
+  const retainEligibleScorerIds = (ids: string[], targetUnit: string) => ids.filter((id) =>
+    users.some((user) => user.id === id && user.active && userHasSuperiorScope(user.scope, targetUnit)),
+  );
   const fNoteRef = useRef<HTMLInputElement>(null);
   const fTransferDateRef = useRef<HTMLInputElement>(null);
   const fTransferDestRef = useRef<HTMLInputElement>(null);
@@ -85,7 +92,7 @@ export function PersonnelFormPage() {
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
       setFScoringLocked(Boolean(editingSubject.scoringLocked) || isTopLevelUnit(editingSubject.group));
-      setFManualScorerIds(editingSubject.manualScorerIds ?? []);
+      setFManualScorerIds(retainEligibleScorerIds(editingSubject.manualScorerIds ?? [], editingSubject.group));
     } else {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
@@ -103,7 +110,7 @@ export function PersonnelFormPage() {
     if (fTransferDateRef.current) fTransferDateRef.current.value = '2026-11-30';
     if (fTransferDestRef.current) fTransferDestRef.current.value = '';
     if (fTransferReasonRef.current) fTransferReasonRef.current.value = '';
-  }, [editingSubject, orgUnits, unitHierarchy]);
+  }, [editingSubject, orgUnits, unitHierarchy, users]);
 
   const handleCancelChanges = () => {
     setFormError('');
@@ -115,7 +122,7 @@ export function PersonnelFormPage() {
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
     setFScoringLocked(Boolean(editingSubject?.scoringLocked) || isTopLevelUnit(editingSubject?.group ?? ''));
-    setFManualScorerIds(editingSubject?.manualScorerIds ?? []);
+    setFManualScorerIds(retainEligibleScorerIds(editingSubject?.manualScorerIds ?? [], editingSubject?.group ?? ''));
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
     if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
@@ -158,6 +165,11 @@ export function PersonnelFormPage() {
       }
     }
 
+    if (isTopLevelGroup && fScoringLocked && selectedEligibleScorerIds.length === 0) {
+      setFormError('Vui lòng chỉ định ít nhất một tài khoản cấp ngang bằng hoặc cao hơn để chấm điểm quân nhân thuộc đơn vị cấp cao nhất.');
+      return;
+    }
+
     if (fStatus === 'Đã chuyển công tác' && (!transferDate || !transferDest || !transferReason)) {
       setFormError('Vui lòng nhập đầy đủ Ngày chuyển, Đơn vị tiếp nhận và Lý do chuyển công tác.');
       return;
@@ -187,7 +199,7 @@ export function PersonnelFormPage() {
       status: fStatus,
       note: combinedNote,
       scoringLocked: fScoringLocked,
-      manualScorerIds: isTopLevelGroup ? fManualScorerIds : [],
+      manualScorerIds: isTopLevelGroup ? selectedEligibleScorerIds : [],
     };
 
     if (editingSubject) {
@@ -259,7 +271,7 @@ export function PersonnelFormPage() {
                   </label>
                 ))}
               </div>
-              {fManualScorerIds.length === 0 && <p className="text-[12px] font-medium text-error">Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.</p>}
+              {selectedEligibleScorerIds.length === 0 && <p className="text-[12px] font-medium text-error">Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.</p>}
             </div>
           )}
           {isAdmin && (
