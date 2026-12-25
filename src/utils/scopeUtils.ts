@@ -44,8 +44,16 @@ function isSameOrDescendantUnit(unit: string, parent: string): boolean {
 }
 
 export function userHasScope(userScope: string | undefined | null, targetUnit: string): boolean {
-  if (!targetUnit.trim()) return false;
-  return parseUserScopes(userScope).some((scope) => isSameOrDescendantUnit(targetUnit, scope));
+  const target = normalizeScopePath(targetUnit);
+  if (!target) return false;
+  return parseUserScopes(userScope).some((scope) => {
+    const normalizedScope = normalizeScopePath(scope);
+    return normalizedScope === 'toàn hệ thống' || normalizedScope === target;
+  });
+}
+
+export function unitScopeIncludes(parentUnit: string, targetUnit: string): boolean {
+  return isSameOrDescendantUnit(targetUnit, parentUnit);
 }
 
 
@@ -70,9 +78,12 @@ export function scopesOverlap(
   const first = parseUserScopes(firstScope);
   const second = parseUserScopes(secondScope);
   return first.some((firstUnit) =>
-    second.some((secondUnit) =>
-      isSameOrDescendantUnit(firstUnit, secondUnit) ||
-      isSameOrDescendantUnit(secondUnit, firstUnit),
-    ),
+    second.some((secondUnit) => {
+      const normalizedFirst = normalizeScopePath(firstUnit);
+      const normalizedSecond = normalizeScopePath(secondUnit);
+      return normalizedFirst === 'toàn hệ thống' ||
+        normalizedSecond === 'toàn hệ thống' ||
+        normalizedFirst === normalizedSecond;
+    }),
   );
 }

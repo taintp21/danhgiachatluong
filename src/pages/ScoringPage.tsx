@@ -8,7 +8,7 @@ import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSec
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { hasSystemWideScope, userHasSuperiorScope } from '../utils/scopeUtils';
+import { hasSystemWideScope } from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
@@ -70,13 +70,10 @@ export function ScoringPage() {
     selectedSubjectId,
   });
 
-  const isTopLevelSubject = Boolean(currentSubject && unitHierarchy.some(
-    (unit) => unit.name === currentSubject.group && !unit.parentName,
-  ));
   const canManageManualScore = Boolean(
     currentSubject?.scoringLocked &&
-    isTopLevelSubject &&
-    userHasSuperiorScope(currentUser?.scope, currentSubject.group),
+    currentUser?.id &&
+    currentSubject.manualScorerIds?.includes(currentUser.id),
   );
 
   const {
@@ -345,7 +342,7 @@ export function ScoringPage() {
     showToast('Đã lưu điểm tổng kết thủ công.');
   };
 
-  const isManualScoring = Boolean(currentSubject?.scoringLocked && isTopLevelSubject);
+  const isManualScoring = Boolean(currentSubject?.scoringLocked);
   const statusTextCls =
     recordStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
 
