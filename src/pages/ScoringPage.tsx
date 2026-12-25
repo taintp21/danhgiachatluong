@@ -57,7 +57,7 @@ export function ScoringPage() {
     orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
     const roots = [...hierarchy.entries()].filter(([, parent]) => !parent || !hierarchy.has(parent));
     return roots.length === 1 ? roots[0][0] : null;
-  }, [canManageCriteria, unitHierarchy, orgUnits]);
+  }, [currentUser?.scope, unitHierarchy, orgUnits]);
 
   const {
     unitFilter,
