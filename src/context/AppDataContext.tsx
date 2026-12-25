@@ -333,6 +333,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     role,
     currentUserName,
     isAccountAdmin,
+    canManageManualScores: hasSystemWideScope(currentUser?.scope),
     appendSystemLog,
     canSyncApi,
     showToast,
