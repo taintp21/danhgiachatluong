@@ -122,7 +122,7 @@ export function OrgUnitManagementSection() {
     }
   };
 
-  const handleDropUnit = async (targetUnit: string) => {
+  const handleDropUnit = async (targetUnit: string, dropPosition: 'inside' | 'before' | 'after') => {
     const sourceUnit = draggingUnit;
     setDraggingUnit(null);
     if (!sourceUnit || sourceUnit === targetUnit) return;
@@ -130,9 +130,9 @@ export function OrgUnitManagementSection() {
     const target = unitHierarchy.find((item) => item.name === targetUnit);
     if (!source || !target) return;
 
-    // Thả lên một đơn vị khác cấp sẽ chuyển đơn vị đang kéo vào bên trong
-    // đơn vị đích; thả giữa các đơn vị cùng cấp vẫn dùng để đổi thứ tự.
-    if (source.parentName !== target.parentName) {
+    // Thả vào giữa dòng sẽ chuyển đơn vị vào bên trong đơn vị đích.
+    // Với đơn vị khác cấp, giữ hành vi chuyển vào đơn vị đích như trước.
+    if (source.parentName !== target.parentName || dropPosition === 'inside') {
       const descendants = new Set<string>();
       const collect = (name: string) => {
         if (descendants.has(name)) return;
@@ -179,7 +179,8 @@ export function OrgUnitManagementSection() {
     const toIndex = siblings.findIndex((item) => item.name === targetUnit);
     if (fromIndex < 0 || toIndex < 0) return;
     const [moved] = siblings.splice(fromIndex, 1);
-    siblings.splice(toIndex, 0, moved);
+    const adjustedTargetIndex = toIndex - (fromIndex < toIndex ? 1 : 0);
+    siblings.splice(adjustedTargetIndex + (dropPosition === 'after' ? 1 : 0), 0, moved);
     const children = new Map<string | null, typeof unitHierarchy>();
     unitHierarchy.forEach((item) => children.set(item.parentName, [...(children.get(item.parentName) ?? []), item]));
     children.set(source.parentName, siblings);
@@ -269,7 +270,7 @@ export function OrgUnitManagementSection() {
             >
               <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
                 <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Kéo biểu tượng ở đầu dòng để đổi thứ tự các đơn vị cùng cấp. Muốn chuyển đơn vị sang cấp khác, kéo và thả trực tiếp lên đơn vị cấp trên mới.
+                  Kéo thả vào giữa dòng một đơn vị để chuyển đơn vị vào bên trong; thả sát mép trên/dưới để sắp xếp thứ tự cùng cấp.
                 </p>
                 <button
                   type="button"
@@ -312,7 +313,18 @@ export function OrgUnitManagementSection() {
                           draggable
                           onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }}
                           onDragOver={(event) => { if (draggingUnit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
-                          onDrop={(event) => { event.preventDefault(); event.stopPropagation(); void handleDropUnit(unit); }}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const source = unitHierarchy.find((item) => item.name === draggingUnit);
+                            const target = unitHierarchy.find((item) => item.name === unit);
+                            const bounds = event.currentTarget.getBoundingClientRect();
+                            const position = (event.clientY - bounds.top) / Math.max(bounds.height, 1);
+                            const dropPosition = source && target && source.parentName === target.parentName
+                              ? position < 0.25 ? 'before' : position > 0.75 ? 'after' : 'inside'
+                              : 'inside';
+                            void handleDropUnit(unit, dropPosition);
+                          }}
                           onDragEnd={() => setDraggingUnit(null)}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
