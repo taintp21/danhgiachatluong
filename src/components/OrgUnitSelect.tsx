@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { formatOrgUnitFilterLabel, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
+import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions, type OrgUnitHierarchyItem } from '../utils/orgUnitDisplay';
 
 export interface OrgUnitSelectOption {
   value: string;
@@ -8,7 +8,8 @@ export interface OrgUnitSelectOption {
 
 interface OrgUnitSelectProps {
   orgUnits: string[];
-  hiddenTopLevelUnit: string | null;
+  hiddenTopLevelUnit?: string | null;
+  unitHierarchy?: OrgUnitHierarchyItem[];
   value: string;
   onChange: (value: string) => void;
   className: string;
@@ -23,11 +24,12 @@ interface OrgUnitSelectProps {
 
 /**
  * Shared unit selector. Keeps stored unit values unchanged while centralizing
- * the single-root hiding rule and the shortened labels shown to users.
+ * the single-root label-shortening rule while keeping every unit selectable.
  */
 export function OrgUnitSelect({
   orgUnits,
   hiddenTopLevelUnit,
+  unitHierarchy = [],
   value,
   onChange,
   className,
@@ -39,7 +41,10 @@ export function OrgUnitSelect({
   optionLabelPrefix = '',
   disabled = false,
 }: OrgUnitSelectProps) {
-  const visibleUnits = getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit);
+  const displayPrefix = hiddenTopLevelUnit === undefined
+    ? getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy)
+    : hiddenTopLevelUnit;
+  const visibleUnits = getOrgUnitFilterOptions(orgUnits, displayPrefix);
   const optionValues = new Set([
     ...visibleUnits,
     ...extraOptions.map((option) => option.value),
@@ -66,12 +71,12 @@ export function OrgUnitSelect({
       ))}
       {preservedValue && (
         <option value={preservedValue}>
-          {formatOrgUnitFilterLabel(preservedValue, hiddenTopLevelUnit)}
+          {formatOrgUnitFilterLabel(preservedValue, displayPrefix)}
         </option>
       )}
       {visibleUnits.map((unit) => (
         <option key={unit} value={unit}>
-          {optionLabelPrefix}{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}
+          {optionLabelPrefix}{formatOrgUnitFilterLabel(unit, displayPrefix)}
         </option>
       ))}
     </select>
