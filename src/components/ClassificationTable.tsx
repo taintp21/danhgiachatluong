@@ -20,6 +20,7 @@ export interface ClassificationRecord {
 
 interface ClassificationTableProps {
   pageSlice: ClassificationRecord[];
+  hiddenTopLevelUnit: string | null;
   filteredCount: number;
   periodMode: 'month' | 'quarter' | 'year';
   sortField: ClassificationSortField | null;
