@@ -379,7 +379,7 @@ export function createApiRouter(): Router {
         return;
       }
     } else if (score.manualScore) {
-      res.status(400).json({ ok: false, error: 'Chỉ quân nhân thuộc đơn vị cấp cao nhất và đã bật Khóa quân nhân mới được dùng hình thức nhập điểm thủ công.' });
+      res.status(400).json({ ok: false, error: 'Chỉ quân nhân thuộc đơn vị cấp cao nhất và đã bật Khóa chấm điểm quân nhân mới được dùng hình thức nhập điểm thủ công.' });
       return;
     }
     if (typeof requestId !== 'string' || requestId.trim().length < 8 || requestId.length > 128) {
