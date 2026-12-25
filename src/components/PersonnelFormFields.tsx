@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { MILITARY_RANKS, PERSONNEL_GROUP_CODES } from '../data/initialData';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 import { getDisplayMilitaryCode } from '../utils/subjectUtils';
+import { OrgUnitSelect } from './OrgUnitSelect';
 
 interface PersonnelFormFieldsProps {
   editingSubject?: SubjectRecord;
@@ -13,7 +14,7 @@ interface PersonnelFormFieldsProps {
   fGroup: string;
   setFGroup: (value: string) => void;
   orgUnits: string[];
-  displayUnitPrefix?: string;
+  hiddenTopLevelUnit: string | null;
   fCodeRef: RefObject<HTMLInputElement | null>;
   fNameRef: RefObject<HTMLInputElement | null>;
   fRankRef: RefObject<HTMLInputElement | null>;
@@ -34,7 +35,7 @@ export function PersonnelFormFields({
   fGroup,
   setFGroup,
   orgUnits,
-  displayUnitPrefix,
+  hiddenTopLevelUnit,
   fCodeRef,
   fNameRef,
   fRankRef,
@@ -193,18 +194,14 @@ export function PersonnelFormFields({
               >
                 Đơn vị trực thuộc <span className="text-error">*</span>
               </label>
-              <select
+              <OrgUnitSelect
                 id="f-group"
                 value={fGroup}
-                onChange={(e) => setFGroup(e.target.value)}
+                onChange={setFGroup}
+                orgUnits={orgUnits}
+                hiddenTopLevelUnit={hiddenTopLevelUnit}
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-              >
-                {orgUnits.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {displayUnitPrefix && unit.startsWith(`${displayUnitPrefix} / `) ? unit.slice(displayUnitPrefix.length + 3) : unit}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 </div>
 
