@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Copyright,
   Moon,
   Sun,
 } from 'lucide-react';
@@ -126,6 +127,12 @@ export function LoginPage() {
         </div>
         </main>
 
+        <footer className="relative z-10 px-6 sm:px-10 pb-6 sm:pb-8 pt-2 text-center">
+          <p className="inline-flex items-center justify-center gap-1.5 font-body text-[12.5px] font-medium text-on-surface/90 dark:text-white/90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)] dark:drop-shadow-sm">
+            <Copyright className="w-3.5 h-3.5 shrink-0" />
+            <span>Bản quyền thuộc về Trung đoàn 278, Sư đoàn 367</span>
+          </p>
+        </footer>
       </div>
 
 
