@@ -10,14 +10,12 @@ interface CriteriaScoringSectionProps {
   visibleSections: CriteriaSection[];
   expandedSections: Record<string, boolean>;
   criteriaValues: CriteriaScoreBreakdown;
-  selfCriteriaValues: CriteriaScoreBreakdown;
   criterionNotes: Record<string, string>;
   allChecked: boolean;
   onFillAllMax: () => void;
   onToggleSection: (code: string) => void;
   onFillMaxSection: (section: CriteriaSection) => void;
   onUpdateCriterionValue: (code: string, raw: string, max: number) => void;
-  onUpdateSelfCriterionValue: (code: string, raw: string, max: number) => void;
   onUpdateCriterionNote: (code: string, note: string) => void;
 }
 
@@ -29,14 +27,12 @@ export function CriteriaScoringSection({
   visibleSections,
   expandedSections,
   criteriaValues,
-  selfCriteriaValues,
   criterionNotes,
   allChecked,
   onFillAllMax,
   onToggleSection,
   onFillMaxSection,
   onUpdateCriterionValue,
-  onUpdateSelfCriterionValue,
   onUpdateCriterionNote,
 }: CriteriaScoringSectionProps) {
   const isCriteriaExpanded = expanded || Boolean(globalSearch.trim());
@@ -129,8 +125,8 @@ export function CriteriaScoringSection({
                           <span className="font-title text-[14px] leading-snug font-semibold text-on-surface">
                             {sec.section.name}
                           </span>
-                          <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[12px] font-semibold text-primary tabular-nums">
-                            Tối đa {sec.section.max} điểm
+                          <span className="shrink-0 font-mono text-[12px] font-semibold text-on-surface-variant tabular-nums">
+                            {sec.section.max} điểm
                           </span>
                         </button>
 
@@ -162,21 +158,19 @@ export function CriteriaScoringSection({
 
                       {!isCollapsed && (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left border-collapse min-w-[900px]">
+                          <table className="w-full text-left border-collapse min-w-[760px]">
                             <thead className="bg-surface-container-low/50">
                               <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
                                 <th className="px-4 py-2.5 w-16">TT</th>
                                 <th className="px-4 py-2.5">Nội dung đánh giá</th>
                                 <th className="px-3 py-2.5 text-center w-24">Điểm tối đa</th>
-                                <th className="px-3 py-2.5 text-center w-28">Điểm cá nhân</th>
-                                <th className="px-3 py-2.5 text-center w-28">Điểm chỉ huy</th>
-                                <th className="px-4 py-2.5 w-[240px]">Ghi chú</th>
+                                <th className="px-3 py-2.5 text-center w-24">Điểm</th>
+                                <th className="px-4 py-2.5 w-[260px]">Ghi chú</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-outline-variant/60">
                               {sec.items.map((item) => {
                                 const val = criteriaValues[item.code] ?? 0;
-                                const selfVal = selfCriteriaValues[item.code] ?? 0;
                                 return (
                                   <tr key={item.id} className="hover:bg-surface-container-low/40 align-top">
                                     <td className="px-4 py-3 font-mono text-[13px] font-medium text-on-surface-variant tabular-nums">
@@ -196,22 +190,10 @@ export function CriteriaScoringSection({
                                         min="0"
                                         max={item.max}
                                         step="0.1"
-                                        aria-label={`Điểm cá nhân mục ${item.code}, tối đa ${item.max}`}
-                                        value={selfVal}
-                                        onChange={(event) => onUpdateSelfCriterionValue(item.code, event.target.value, item.max)}
-                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none"
-                                      />
-                                    </td>
-                                    <td className="px-3 py-3">
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        max={item.max}
-                                        step="0.1"
-                                        aria-label={`Điểm chỉ huy mục ${item.code}, tối đa ${item.max}`}
+                                        aria-label={`Điểm mục ${item.code}, tối đa ${item.max}`}
                                         value={val}
                                         onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
-                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none"
+                                        className="w-20 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none"
                                       />
                                     </td>
                                     <td className="px-4 py-3">
