@@ -6,6 +6,7 @@ import { UsersToolbar } from '../components/UsersToolbar';
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { scopesOverlap, userHasScope } from '../utils/scopeUtils';
+import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
 
 export function UsersPage() {
   const {
@@ -30,12 +31,14 @@ export function UsersPage() {
       : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope)),
     [users, isAdmin, currentUser?.scope],
   );
-  const visibleOrgUnits = isAdmin
+  const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, []);
+  const scopedOrgUnits = isAdmin
     ? orgUnits
     : orgUnits.filter((unit) => userHasScope(currentUser?.scope, unit));
+  const visibleOrgUnits = getOrgUnitFilterOptions(scopedOrgUnits, hiddenTopLevelUnit);
   const activeScopeFilter =
     scopeFilter === 'all' ||
-    (isAdmin && scopeFilter === SYSTEM_ADMIN_SCOPE) ||
+    (isAdmin && scopeFilter === SYSTEM_ADMIN_SCOPE && hiddenTopLevelUnit !== SYSTEM_ADMIN_SCOPE) ||
     visibleOrgUnits.includes(scopeFilter)
       ? scopeFilter
       : 'all';
@@ -94,6 +97,7 @@ export function UsersPage() {
         activeScopeFilter={activeScopeFilter}
         statusFilter={statusFilter}
         visibleOrgUnits={visibleOrgUnits}
+        hiddenTopLevelUnit={hiddenTopLevelUnit}
         isAdmin={isAdmin}
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         onRoleFilterChange={(value) => { setRoleFilter(value); setPage(1); }}
