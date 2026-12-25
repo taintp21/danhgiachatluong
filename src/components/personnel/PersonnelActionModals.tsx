@@ -2,6 +2,7 @@ import { Modal } from '../Modal';
 import { useAppData } from '../../context/AppDataContext';
 import type { SubjectRecord } from '../../types/emulation';
 import type { Dispatch, SetStateAction } from 'react';
+import { OrgUnitSelect } from '../OrgUnitSelect';
 
 interface PersonnelActionModalsProps {
   orgUnits: string[];
@@ -109,19 +110,16 @@ export function PersonnelActionModals({
               >
                 Đơn vị tiếp nhận <span className="text-error">*</span>
               </label>
-              <select
+              <OrgUnitSelect
                 id="tr-dest"
                 value={trDest}
-                onChange={(e) => setTrDest(e.target.value)}
+                onChange={setTrDest}
+                orgUnits={orgUnits.filter((unit) => unit !== transferTarget.group)}
+                hiddenTopLevelUnit={null}
+                optionLabelPrefix="Điều chuyển nội bộ sang: "
+                extraOptions={[{ value: '__EXTERNAL__', label: 'Chuyển công tác ra ngoài hệ thống' }]}
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-              >
-                {orgUnits.filter((o) => o !== transferTarget.group).map((o) => (
-                  <option key={o} value={o}>
-                    Điều chuyển nội bộ sang: {o}
-                  </option>
-                ))}
-                <option value="__EXTERNAL__">Chuyển công tác ra ngoài hệ thống</option>
-              </select>
+              />
             </div>
             <div>
               <label
