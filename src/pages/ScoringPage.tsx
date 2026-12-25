@@ -447,12 +447,14 @@ export function ScoringPage() {
             visibleSections={visibleSections}
             expandedSections={expandedSections}
             criteriaValues={criteriaValues}
+            selfCriteriaValues={selfCriteriaValues}
             criterionNotes={criterionNotes}
             allChecked={allChecked}
             onFillAllMax={fillAllMax}
             onToggleSection={toggleSection}
             onFillMaxSection={fillMaxSection}
             onUpdateCriterionValue={updateCriterionValue}
+            onUpdateSelfCriterionValue={updateSelfCriterionValue}
             onUpdateCriterionNote={(code, note) => setCriterionNotes((previous) => ({ ...previous, [code]: note }))}
           />
 
