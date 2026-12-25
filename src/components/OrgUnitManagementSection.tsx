@@ -265,18 +265,13 @@ export function OrgUnitManagementSection() {
                       const subjectCount = subjects.filter((s) => s.group === unit).length;
                       const userCount = users.filter((u) => userHasScope(u.scope, unit)).length;
                       return (
-                        <motion.tr
+                        <tr
                           key={unit}
                           draggable
                           onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }}
                           onDragOver={(event) => { if (draggingUnit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
                           onDrop={(event) => { event.preventDefault(); event.stopPropagation(); void handleDropUnit(unit); }}
                           onDragEnd={() => setDraggingUnit(null)}
-                          layout="position"
-                          initial={{ opacity: 0, y: -7 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -5 }}
-                          transition={{ opacity: { duration: 0.07 }, y: { duration: 0.09, ease: [0.22, 1, 0.36, 1] }, layout: { duration: 0.1, ease: [0.22, 1, 0.36, 1] } }}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
@@ -319,7 +314,7 @@ export function OrgUnitManagementSection() {
                               </button>
                             </div>
                           </td>
-                        </motion.tr>
+                        </tr>
                       );
                     })}
                     </AnimatePresence>
