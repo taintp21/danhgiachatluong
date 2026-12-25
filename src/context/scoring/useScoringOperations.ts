@@ -49,7 +49,7 @@ interface UseScoringOperationsInput {
   role: RoleType;
   currentUserName: string;
   isAccountAdmin: boolean;
-  canManageManualScores: (subjectGroup: string) => boolean;
+  canManageManualScores: (subject: SubjectRecord) => boolean;
   appendSystemLog: AppendScoringLog;
   canSyncApi: () => boolean;
   showToast: (message: string, tone?: 'info' | 'success' | 'error') => void;
@@ -91,7 +91,9 @@ export function useScoringOperations({
       const subject = subjects.find((s) => s.id === payload.subjectId);
       const validation = validateScoreSave(
         existing,
-        isAccountAdmin || (Boolean(payload.manualScore) && Boolean(subject && canManageManualScores(subject.group))),
+        existing?.manualScore
+          ? Boolean(subject && canManageManualScores(subject))
+          : isAccountAdmin,
         payload.reason,
       );
       if (!validation.ok) return { ok: false, error: validation.error };
