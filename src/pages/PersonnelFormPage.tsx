@@ -234,8 +234,8 @@ export function PersonnelFormPage() {
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
             setFGroup={setFGroup}
-            orgUnits={formOrgUnits}
-            displayUnitPrefix={hiddenTopLevelUnit ?? undefined}
+            orgUnits={orgUnits}
+            hiddenTopLevelUnit={hiddenTopLevelUnit}
             fCodeRef={fCodeRef}
             fNameRef={fNameRef}
             fRankRef={fRankRef}
