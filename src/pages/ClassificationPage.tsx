@@ -37,6 +37,40 @@ export function ClassificationPage() {
       .map(([name]) => name);
   }, [unitHierarchy, orgUnits]);
   const hiddenTopLevelUnit = topLevelUnits.length === 1 ? topLevelUnits[0] : null;
+
+  // Keep the filter options in the same parent -> child order as the unit tree.
+  const orderedOrgUnits = useMemo(() => {
+    const parentByName = new Map(unitHierarchy.map(({ name, parentName }) => [name, parentName]));
+    orgUnits.forEach((name) => {
+      if (!parentByName.has(name)) parentByName.set(name, null);
+    });
+
+    const originalOrder = new Map(orgUnits.map((name, index) => [name, index]));
+    const childrenByParent = new Map<string | null, string[]>();
+    parentByName.forEach((parentName, name) => {
+      const parent = parentName && parentByName.has(parentName) ? parentName : null;
+      const children = childrenByParent.get(parent) ?? [];
+      children.push(name);
+      childrenByParent.set(parent, children);
+    });
+    childrenByParent.forEach((children) => {
+      children.sort((a, b) => (originalOrder.get(a) ?? 0) - (originalOrder.get(b) ?? 0));
+    });
+
+    const ordered: string[] = [];
+    const visited = new Set<string>();
+    const appendBranch = (name: string) => {
+      if (visited.has(name)) return;
+      visited.add(name);
+      ordered.push(name);
+      (childrenByParent.get(name) ?? []).forEach(appendBranch);
+    };
+
+    (childrenByParent.get(null) ?? []).forEach(appendBranch);
+    // Preserve any remaining entries if malformed or cyclic hierarchy data is returned.
+    orgUnits.forEach(appendBranch);
+    return ordered;
+  }, [unitHierarchy, orgUnits]);
   const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
   const annualOptions = useMemo(() => getCompletedAnnualOptions(scores.map((score) => score.period)), [scores]);
   const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
@@ -233,7 +267,7 @@ export function ClassificationPage() {
         monthOptions={monthOptions}
         orgFilter={orgFilter}
         setOrgFilter={setOrgFilter}
-        orgUnits={orgUnits}
+        orgUnits={orderedOrgUnits}
         hiddenTopLevelUnit={hiddenTopLevelUnit}
         search={search}
         setSearch={setSearch}
