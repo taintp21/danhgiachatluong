@@ -6,6 +6,8 @@ import { UnsavedChangesPrompt, useUnsavedChangesPrompt } from '../components/Uns
 import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE } from '../data/initialData';
 import { getDisplayMilitaryCode } from '../utils/subjectUtils';
+import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
+import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
@@ -38,6 +40,20 @@ export function PersonnelFormPage() {
     ? subjects.find((s) => s.id === selectedSubjectId)
     : undefined;
   const isEditing = Boolean(editingSubject);
+
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  useEffect(() => {
+    let active = true;
+    apiGetOrgUnitHierarchy()
+      .then((items) => { if (active) setUnitHierarchy(items); })
+      .catch(() => { if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null }))); });
+    return () => { active = false; };
+  }, [orgUnits]);
+  const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
+  const selectableOrgUnits = getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit);
+  const formOrgUnits = editingSubject && !selectableOrgUnits.includes(editingSubject.group)
+    ? [...selectableOrgUnits, editingSubject.group]
+    : selectableOrgUnits;
 
   const [formError, setFormError] = useState('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -75,7 +91,7 @@ export function PersonnelFormPage() {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
       setFStatus('Đang hoạt động');
-      setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
+      setFGroup(selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
       setFScoringLocked(false);
       setFManualScorerIds([]);
     }
@@ -97,7 +113,7 @@ export function PersonnelFormPage() {
     );
     setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
-    setFGroup(editingSubject?.group ?? orgUnits[0] ?? MAIN_ADMIN_SCOPE);
+    setFGroup(editingSubject?.group ?? selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
     setFScoringLocked(Boolean(editingSubject?.scoringLocked));
     setFManualScorerIds(editingSubject?.manualScorerIds ?? []);
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
@@ -218,7 +234,8 @@ export function PersonnelFormPage() {
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
             setFGroup={setFGroup}
-            orgUnits={orgUnits}
+            orgUnits={formOrgUnits}
+            displayUnitPrefix={hiddenTopLevelUnit ?? undefined}
             fCodeRef={fCodeRef}
             fNameRef={fNameRef}
             fRankRef={fRankRef}
