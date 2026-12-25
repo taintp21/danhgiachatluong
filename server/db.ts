@@ -124,6 +124,7 @@ export async function initDatabase(): Promise<void> {
       status TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT '',
       scoring_locked INTEGER NOT NULL DEFAULT 0,
+      manual_scorer_ids_json TEXT NOT NULL DEFAULT '[]',
       changes_json TEXT NOT NULL DEFAULT '[]',
       version INTEGER NOT NULL DEFAULT 1
     );
@@ -235,6 +236,7 @@ export async function initDatabase(): Promise<void> {
   ensureColumn('subjects', 'version');
   const subjectColumns = db.prepare('PRAGMA table_info(subjects)').all() as Array<{ name: string }>;
   if (!subjectColumns.some((column) => column.name === 'scoring_locked')) db.exec('ALTER TABLE subjects ADD COLUMN scoring_locked INTEGER NOT NULL DEFAULT 0');
+  if (!subjectColumns.some((column) => column.name === 'manual_scorer_ids_json')) db.exec("ALTER TABLE subjects ADD COLUMN manual_scorer_ids_json TEXT NOT NULL DEFAULT '[]'");
   const scoreManualColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
   if (!scoreManualColumns.some((column) => column.name === 'manual_score')) db.exec('ALTER TABLE scores ADD COLUMN manual_score INTEGER NOT NULL DEFAULT 0');
   if (!scoreManualColumns.some((column) => column.name === 'manual_note')) db.exec("ALTER TABLE scores ADD COLUMN manual_note TEXT NOT NULL DEFAULT ''");
@@ -449,6 +451,18 @@ export function readOrgUnits(): string[] {
   return rows.map((r) => r.name);
 }
 
+export function reorderOrgUnitsDb(names: string[], systemLog?: SystemLogEntry): void {
+  const current = readOrgUnits();
+  if (names.length !== current.length || new Set(names).size !== names.length || current.some((name) => !names.includes(name))) {
+    throw new Error('Thứ tự đơn vị gửi lên không hợp lệ.');
+  }
+  runInTx(() => {
+    const update = db.prepare('UPDATE org_units SET sort_order = ?, version = version + 1 WHERE name = ?');
+    names.forEach((name, index) => update.run(index, name));
+    appendSystemLogDb(systemLog);
+  });
+}
+
 export function readUsers(includePasswordHash = false): Array<SystemUser & { passwordHash?: string }> {
   const rows = db
     .prepare(
@@ -501,6 +515,7 @@ export function readFullState(): BackendStatePayload {
     note: string;
     changes_json: string;
     scoring_locked: number;
+    manual_scorer_ids_json: string;
     version: number;
   }>;
 
@@ -519,6 +534,7 @@ export function readFullState(): BackendStatePayload {
       : 'Đang hoạt động',
     note: r.note,
     scoringLocked: r.scoring_locked === 1,
+    manualScorerIds: JSON.parse(r.manual_scorer_ids_json || '[]') as string[],
     changes: JSON.parse(r.changes_json) as string[],
     version: r.version,
   }));
@@ -1217,8 +1233,8 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
     db.prepare(
       `INSERT OR REPLACE INTO subjects (
         id, subject_code, military_code, type, name, rank, org_level, position,
-        group_name, joined, status, note, scoring_locked, changes_json, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        group_name, joined, status, note, scoring_locked, manual_scorer_ids_json, changes_json, version
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       s.id,
       s.subjectCode ?? null,
@@ -1233,6 +1249,7 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       s.status,
       s.note ?? '',
       s.scoringLocked ? 1 : 0,
+      JSON.stringify(s.manualScorerIds ?? []),
       JSON.stringify(s.changes ?? []),
       version,
     );
