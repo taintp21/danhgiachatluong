@@ -271,7 +271,7 @@ export function ReportPage() {
         onClick: () => goBack('classification'),
       }}
     >
-      <section className="relative bg-surface-container-lowest border border-outline-variant rounded-xl px-5 py-3.5 pr-36 flex flex-wrap items-center justify-between gap-3 no-print">
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPeriodMode('month')} aria-pressed={periodMode === 'month'}
@@ -321,17 +321,18 @@ export function ReportPage() {
             </select>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 font-body text-[13.5px] text-on-surface-variant">
-          <span className="font-semibold text-on-surface">Kỳ báo cáo: {periodLabel}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{savedRecords.length} hồ sơ</span>
-
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center gap-2 font-body text-[13.5px] text-on-surface-variant">
+            <span className="font-semibold text-on-surface">Kỳ báo cáo: {periodLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{savedRecords.length} hồ sơ</span>
+          </div>
+          <button type="button" onClick={handleExportExcel} disabled={isExportingExcel || !periodKey}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] shadow-xs transition-colors whitespace-nowrap disabled:opacity-60">
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>{isExportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
+          </button>
         </div>
-        <button type="button" onClick={handleExportExcel} disabled={isExportingExcel || !periodKey}
-          className="absolute right-5 top-3.5 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#185C37] bg-[#217346] text-white font-label text-[13px] font-semibold hover:bg-[#185C37] shadow-xs transition-colors whitespace-nowrap disabled:opacity-60">
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>{isExportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
-        </button>
       </section>
 
       <ReportComparisonSections
