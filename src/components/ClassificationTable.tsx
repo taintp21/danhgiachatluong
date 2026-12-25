@@ -20,6 +20,7 @@ export interface ClassificationRecord {
 
 interface ClassificationTableProps {
   pageSlice: ClassificationRecord[];
+  hiddenTopLevelUnit: string | null;
   filteredCount: number;
   periodMode: 'month' | 'quarter' | 'year';
   sortField: ClassificationSortField | null;
@@ -41,6 +42,7 @@ function getToneIcon(tone: ThresholdTone) {
 
 export function ClassificationTable({
   pageSlice,
+  hiddenTopLevelUnit,
   filteredCount,
   periodMode,
   sortField,
@@ -127,7 +129,9 @@ export function ClassificationTable({
                         {r.level}
                       </td>
                       <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                        {r.org}
+                        {hiddenTopLevelUnit && r.org.startsWith(`${hiddenTopLevelUnit} / `)
+                          ? r.org.slice(hiddenTopLevelUnit.length + 3)
+                          : r.org}
                       </td>
                       <td className="px-4 py-3 font-mono text-[13.5px] text-on-surface font-semibold text-right tabular-nums">
                         {r.score.toFixed(1)}
