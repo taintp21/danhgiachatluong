@@ -171,6 +171,12 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin quân nhân.' });
       return;
     }
+    const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    if (subject.scoringLocked && !isAdmin) {
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được tạo hồ sơ khóa chấm điểm.' });
+      return;
+    }
     const createdSubject = createSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: createdSubject, version: createdSubject.version });
   });
