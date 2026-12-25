@@ -17,7 +17,7 @@ export function getCompletedSixMonthOptions(
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
   const latestCompletedStartYear = currentMonth >= 11 ? currentYear - 1 : currentYear - 2;
-  const startYears = new Set<number>([latestStartYear]);
+  const startYears = new Set<number>([latestCompletedStartYear]);
 
   periods.forEach((period) => {
     const match = /^(\d{4})-(\d{2})$/.exec(period);
