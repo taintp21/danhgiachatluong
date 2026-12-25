@@ -225,7 +225,7 @@ export function LoginForm({
         open={forgotOpen}
         onClose={() => setForgotOpen(false)}
         title="Khôi phục mật khẩu"
-        subtitle="Liên hệ quản trị viên đơn vị để cấp lại mật khẩu"
+        subtitle="Liên hệ quản trị viên (admin) để được hỗ trợ"
         maxWidthClass="max-w-md"
         footer={
           <button
@@ -238,7 +238,7 @@ export function LoginForm({
         }
       >
         <p className="font-body text-[14px] leading-relaxed text-on-surface-variant">
-          Vì lý do bảo mật nội bộ, yêu cầu đặt lại mật khẩu được xử lý qua quản trị viên hệ thống (Vũ Đức Thắng) hoặc phòng điều hành thi đua.
+          Tính năng tự đặt lại mật khẩu hiện chưa được hỗ trợ. Vui lòng liên hệ quản trị viên (admin) của hệ thống để được cấp lại mật khẩu.
         </p>
       </Modal>
     </>
