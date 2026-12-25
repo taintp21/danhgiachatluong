@@ -30,5 +30,5 @@ test('allows an account at the same scope or a higher scope, but excludes child-
   assert.equal(userHasSuperiorScope('Chỉ huy Trung đoàn', 'Chỉ huy Trung đoàn'), true);
   assert.equal(userHasSuperiorScope('Toàn hệ thống', 'Chỉ huy Trung đoàn'), true);
   assert.equal(userHasSuperiorScope('Ban Tham mưu', 'Chỉ huy Trung đoàn'), false);
-  assert.equal(userHasSuperiorScope('Chỉ huy Trung đoàn / Ban Tham mưu', 'Chỉ huy Trung đoàn'), true);
+  assert.equal(userHasSuperiorScope('Chỉ huy Trung đoàn, Ban Tham mưu', 'Chỉ huy Trung đoàn'), true);
 });
