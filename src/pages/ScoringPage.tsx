@@ -157,6 +157,13 @@ export function ScoringPage() {
       setCriteriaValues(mergedCriteria);
       setCriterionNotes(existingRecord.criterionNotes ?? {});
       setEvents(existingRecord.events);
+      // Khôi phục đầy đủ trạng thái Điều 14 từ bản ghi đã lưu để có thể chỉnh sửa.
+      setArticle14Checked(Boolean(existingRecord.article14Violation));
+      setArticle14Items(
+        (existingRecord.article14Items ?? [])
+          .map((item) => Number(item))
+          .filter((item) => Number.isInteger(item) && item >= 1 && item <= 12),
+      );
       // Lý do của lần lưu trước thuộc lịch sử; mỗi lần chỉnh sửa phải nhập lý do mới.
       setReason('');
       setRecordStatus(existingRecord.status);
@@ -164,6 +171,8 @@ export function ScoringPage() {
       setCriteriaValues(defaultBreakdown);
       setCriterionNotes({});
       setEvents([]);
+      setArticle14Checked(false);
+      setArticle14Items([]);
       setReason('');
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn quân nhân');
     }
