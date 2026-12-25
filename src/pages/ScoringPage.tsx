@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { Article14ScoringSection } from '../components/scoring/Article14ScoringSection';
 import { ScoringSummaryPanel } from '../components/scoring/ScoringSummaryPanel';
@@ -250,7 +250,7 @@ export function ScoringPage() {
   const handleSave = () => {
     if (!currentSubject) {
       showToast('Vui lòng chọn quân nhân cần chấm điểm trước khi lưu.', 'error');
-      document.getElementById('score-subject-search')?.focus();
+      document.getElementById('score-subject-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (existingRecord && !isAdmin) {
