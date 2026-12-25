@@ -23,6 +23,7 @@ function formatDateVN(iso: string): string {
 export function PersonnelFormPage() {
   const {
     subjects,
+    isAdmin,
     orgUnits,
     selectedSubjectId,
     navigate,
@@ -221,20 +222,22 @@ export function PersonnelFormPage() {
             fTransferDestRef={fTransferDestRef}
             fTransferReasonRef={fTransferReasonRef}
           />
-          <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-2">
-            <label className="inline-flex items-center gap-2 font-label text-[13px] font-semibold text-on-surface">
-              <input
-                type="checkbox"
-                checked={fScoringLocked}
-                onChange={(event) => setFScoringLocked(event.target.checked)}
-                className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
-              />
-              Khóa chấm điểm theo tiêu chí
-            </label>
-            <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-              Khi bật, quân nhân vẫn hiển thị trong danh sách chấm điểm nhưng chỉ được nhập điểm tổng kết trực tiếp và ghi chú bởi người có phạm vi quản lý cấp trên.
-            </p>
-          </div>
+          {isAdmin && (
+            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-2">
+              <label className="inline-flex items-center gap-2 font-label text-[13px] font-semibold text-on-surface">
+                <input
+                  type="checkbox"
+                  checked={fScoringLocked}
+                  onChange={(event) => setFScoringLocked(event.target.checked)}
+                  className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
+                />
+                Khóa chấm điểm theo tiêu chí
+              </label>
+              <p className="font-body text-[12px] leading-5 text-on-surface-variant">
+                Khi bật, quân nhân vẫn hiển thị trong danh sách chấm điểm nhưng chỉ được nhập điểm tổng kết trực tiếp và ghi chú bởi người có phạm vi quản lý cấp trên.
+              </p>
+            </div>
+          )}
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
