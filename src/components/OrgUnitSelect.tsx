@@ -17,6 +17,7 @@ interface OrgUnitSelectProps {
   allOptionLabel?: string;
   allOptionValue?: string;
   extraOptions?: OrgUnitSelectOption[];
+  optionLabelPrefix?: string;
   disabled?: boolean;
 }
 
@@ -35,6 +36,7 @@ export function OrgUnitSelect({
   allOptionLabel,
   allOptionValue = 'all',
   extraOptions = [],
+  optionLabelPrefix = '',
   disabled = false,
 }: OrgUnitSelectProps) {
   const visibleUnits = getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit);
@@ -69,7 +71,7 @@ export function OrgUnitSelect({
       )}
       {visibleUnits.map((unit) => (
         <option key={unit} value={unit}>
-          {formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}
+          {optionLabelPrefix}{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}
         </option>
       ))}
     </select>
