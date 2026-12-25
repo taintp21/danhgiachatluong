@@ -8,7 +8,7 @@ import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSec
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { hasSystemWideScope } from '../utils/scopeUtils';
+import { hasSystemWideScope, userHasSuperiorScope } from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
@@ -39,7 +39,6 @@ export function ScoringPage() {
   } = useAppData();
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
-  const canManageManualScore = isAdmin || canManageCriteria;
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
 
   useEffect(() => {
@@ -73,6 +72,10 @@ export function ScoringPage() {
     selectedMonth,
     selectedSubjectId,
   });
+
+  const canManageManualScore = Boolean(
+    currentSubject && (isAdmin || userHasSuperiorScope(currentUser?.scope, currentSubject.group)),
+  );
 
   const {
     sections,
