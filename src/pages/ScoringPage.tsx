@@ -64,13 +64,8 @@ export function ScoringPage() {
     unitSubjects,
     subjectId,
     setSubjectId,
-    subjectQuery,
-    setSubjectQuery,
-    subjectDropdownOpen,
-    setSubjectDropdownOpen,
     currentSubject,
     scoreStatusMap,
-    filteredSubjects,
   } = useScoringSubjectSelection({
     subjects,
     scores,
@@ -337,14 +332,9 @@ export function ScoringPage() {
         setUnitFilter={setUnitFilter}
         subjectId={subjectId}
         setSubjectId={setSubjectId}
-        subjectQuery={subjectQuery}
-        setSubjectQuery={setSubjectQuery}
-        subjectDropdownOpen={subjectDropdownOpen}
-        setSubjectDropdownOpen={setSubjectDropdownOpen}
         unitSubjects={unitSubjects}
         currentSubject={currentSubject}
         scoreStatusMap={scoreStatusMap}
-        filteredSubjects={filteredSubjects}
         recordStatus={recordStatus}
         statusTextCls={statusTextCls}
         onOpenHistory={() => navigate('history')}
@@ -361,15 +351,12 @@ export function ScoringPage() {
               Chưa chọn quân nhân chấm điểm
             </h2>
             <p className="font-body text-[13px] leading-5 text-on-surface-variant mt-1">
-              Vui lòng chọn đơn vị hoặc tìm kiếm tên, mã số quân nhân ở mục &ldquo;Quân nhân được chấm&rdquo; phía trên để hiển thị biểu mẫu chấm điểm.
+              Vui lòng chọn đơn vị, sau đó chọn quân nhân trong danh sách phía trên để hiển thị biểu mẫu chấm điểm.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              setSubjectDropdownOpen(true);
-              document.getElementById('score-subject-search')?.focus();
-            }}
+            onClick={() => document.getElementById('score-subject-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
             className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
           >
             <Search className="w-4 h-4" />
