@@ -254,10 +254,10 @@ export function PersonnelFormPage() {
                   onChange={(event) => setFScoringLocked(event.target.checked)}
                   className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
                 />
-                Khóa chấm điểm theo tiêu chí
+                Khóa quân nhân
               </label>
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Khi bật, quân nhân ở đơn vị cấp dưới vẫn hiển thị trong danh sách; chỉ tài khoản có phạm vi từ đơn vị cha trực tiếp trở lên mới được nhập hoặc sửa điểm tổng kết thủ công.
+                Khi bật đối với quân nhân thuộc đơn vị cấp cao nhất, biểu mẫu chấm điểm sẽ chuyển sang nhập một điểm tổng kết duy nhất. Quân nhân thuộc các đơn vị cấp dưới vẫn chấm theo bộ tiêu chí.
               </p>
             </div>
           )}
