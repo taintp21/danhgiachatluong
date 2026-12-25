@@ -11,6 +11,7 @@ interface PersonnelFilterControlProps {
   statusFilter: string;
   setStatusFilter: (value: string) => void;
   orgUnits: string[];
+  displayUnitPrefix?: string;
 }
 
 export function PersonnelFilterControl({
@@ -21,6 +22,7 @@ export function PersonnelFilterControl({
   statusFilter,
   setStatusFilter,
   orgUnits,
+  displayUnitPrefix,
 }: PersonnelFilterControlProps) {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [draftCodeFilter, setDraftCodeFilter] = useState(codeFilter);
@@ -157,7 +159,9 @@ export function PersonnelFilterControl({
                     <option value="all">Tất cả đơn vị</option>
                     {orgUnits.map((unit) => (
                       <option key={unit} value={unit}>
-                        {unit}
+                        {displayUnitPrefix && unit.startsWith(`${displayUnitPrefix} / `)
+                          ? unit.slice(displayUnitPrefix.length + 3)
+                          : unit}
                       </option>
                     ))}
                   </select>
