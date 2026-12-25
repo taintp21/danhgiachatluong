@@ -297,9 +297,6 @@ export function OrgUnitManagementSection() {
               className="overflow-hidden"
             >
               <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
-                <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Kéo thả vào 40% phía trên/dưới của dòng để đổi thứ tự cùng cấp; vùng giữa 20% dùng để chuyển vào đơn vị cha (có bước xác nhận).
-                </p>
                 <button
                   type="button"
                   onClick={openAddUnitModal}
