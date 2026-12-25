@@ -13,7 +13,11 @@ export function getHiddenSingleTopLevelUnit(
 ): string | null {
   const parentByName = new Map(hierarchy.map(({ name, parentName }) => [name, parentName]));
   orgUnits.forEach((name) => {
-    if (!parentByName.has(name)) parentByName.set(name, null);
+    const separator = name.lastIndexOf(' / ');
+    const inferredParent = separator > 0 ? name.slice(0, separator) : null;
+    if (!parentByName.has(name) || (!parentByName.get(name) && inferredParent && orgUnits.includes(inferredParent))) {
+      parentByName.set(name, inferredParent && orgUnits.includes(inferredParent) ? inferredParent : null);
+    }
   });
 
   const roots = Array.from(parentByName.entries())
