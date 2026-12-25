@@ -338,8 +338,6 @@ export function OrgUnitManagementSection() {
                       return (
                         <tr
                           key={unit}
-                          draggable
-                          onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }}
                           onDragEnter={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); setDragOverUnit(unit); } }}
                           onDragOver={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setDragOverUnit(unit); const bounds = event.currentTarget.getBoundingClientRect(); const position = (event.clientY - bounds.top) / Math.max(bounds.height, 1); const source = unitHierarchy.find((item) => item.name === draggingUnit); const target = unitHierarchy.find((item) => item.name === unit); setDragOverPosition(source && target && source.parentName !== target.parentName ? 'inside' : position < 0.4 ? 'before' : position > 0.6 ? 'after' : 'inside'); } }}
                           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { setDragOverUnit((current) => current === unit ? null : current); setDragOverPosition(null); } }}
@@ -355,15 +353,14 @@ export function OrgUnitManagementSection() {
                               : 'inside';
                             void handleDropUnit(unit, dropPosition);
                           }}
-                          onDragEnd={() => { setDraggingUnit(null); setDragOverUnit(null); setDragOverPosition(null); }}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
                           onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
-                          className={`transition-colors cursor-grab active:cursor-grabbing ${draggingUnit === unit ? 'opacity-35' : 'hover:bg-surface-container-low/40'} ${dragOverUnit === unit && dragOverPosition === 'inside' ? 'bg-primary/10 ring-2 ring-inset ring-primary' : ''} ${dragOverUnit === unit && dragOverPosition === 'before' ? 'border-t-4 border-t-primary bg-primary/5' : ''} ${dragOverUnit === unit && dragOverPosition === 'after' ? 'border-b-4 border-b-primary bg-primary/5' : ''} ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
+                          className={`transition-colors ${draggingUnit === unit ? 'opacity-35' : 'hover:bg-surface-container-low/40'} ${dragOverUnit === unit && dragOverPosition === 'inside' ? 'bg-primary/10 ring-2 ring-inset ring-primary' : ''} ${dragOverUnit === unit && dragOverPosition === 'before' ? 'border-t-4 border-t-primary bg-primary/5' : ''} ${dragOverUnit === unit && dragOverPosition === 'after' ? 'border-b-4 border-b-primary bg-primary/5' : ''} ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
                         >
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
-                            <span className="inline-flex items-center gap-1"><GripVertical className="h-4 w-4 text-on-surface-variant/60" aria-hidden="true" />{idx + 1}</span>
+                            <span className="inline-flex items-center gap-1"><span draggable onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => { setDraggingUnit(null); setDragOverUnit(null); setDragOverPosition(null); }} onClick={(event) => event.stopPropagation()} className="inline-flex cursor-grab active:cursor-grabbing touch-none" title="Kéo để sắp xếp đơn vị" aria-label={`Kéo để sắp xếp ${unit}`}><GripVertical className="h-4 w-4 text-on-surface-variant/60" aria-hidden="true" /></span>{idx + 1}</span>
                           </td>
                           <td className="px-4 py-3.5">
                             <span className="inline-flex items-center font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
