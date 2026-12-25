@@ -6,7 +6,7 @@ import {
   getOrgUnitFilterOptions,
 } from '../src/utils/orgUnitDisplay';
 
-test('hides the only root when it has child units and shortens child labels', () => {
+test('keeps the only root selectable and shortens child labels', () => {
   const units = ['Chỉ huy Trung đoàn', 'Chỉ huy Trung đoàn / Ban Tham mưu'];
   const hierarchy = [
     { name: 'Chỉ huy Trung đoàn', parentName: null },
@@ -15,7 +15,7 @@ test('hides the only root when it has child units and shortens child labels', ()
   const hiddenRoot = getHiddenSingleTopLevelUnit(units, hierarchy);
 
   assert.equal(hiddenRoot, 'Chỉ huy Trung đoàn');
-  assert.deepEqual(getOrgUnitFilterOptions(units, hiddenRoot), ['Chỉ huy Trung đoàn / Ban Tham mưu']);
+  assert.deepEqual(getOrgUnitFilterOptions(units, hiddenRoot), units);
   assert.equal(formatOrgUnitFilterLabel('Chỉ huy Trung đoàn / Ban Tham mưu', hiddenRoot), 'Ban Tham mưu');
 });
 
