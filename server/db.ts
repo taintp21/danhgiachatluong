@@ -1547,7 +1547,7 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
     ) / 10;
 
     const subjects = db.prepare(
-      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND scoring_locked = 0",
+      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NOT NULL))",
     ).all() as Array<{ id: string; name: string }>;
     const existingScore = db.prepare(
       'SELECT 1 AS found FROM scores WHERE subject_id = ? AND period = ?',
