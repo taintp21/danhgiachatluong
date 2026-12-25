@@ -26,6 +26,7 @@ export interface ScoreRecordInput {
   subjectId: string;
   period: string;
   criteria: ScoreEntry['criteria'];
+  selfCriteria?: ScoreEntry['selfCriteria'];
   criterionNotes?: Record<string, string>;
   article14Violation?: boolean;
   article14Items?: string[];
@@ -48,6 +49,7 @@ export function buildScoreEntry(payload: ScoreRecordInput, existing: ScoreEntry 
       subjectId: payload.subjectId,
       period: payload.period,
       criteria: payload.criteria,
+      selfCriteria: payload.selfCriteria,
       criterionNotes: formattedNotes,
       article14Violation: payload.article14Violation,
       article14Items: payload.article14Items,
