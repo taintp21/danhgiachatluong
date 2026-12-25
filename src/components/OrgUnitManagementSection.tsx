@@ -5,6 +5,7 @@ import {
   CornerDownRight,
   FolderMinus,
   FolderPlus,
+  GripVertical,
   Pencil,
   Plus,
   Trash2,
@@ -14,7 +15,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useAppData } from '../context/AppDataContext';
 import { userHasScope } from '../utils/scopeUtils';
 import { OrgUnitManagementModals } from './OrgUnitManagementModals';
-import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy } from '../utils/apiClient';
+import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy, apiUpdateOrgUnitOrder } from '../utils/apiClient';
 
 export function OrgUnitManagementSection() {
   const {
@@ -37,6 +38,7 @@ export function OrgUnitManagementSection() {
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
   const [collapsedOrgUnits, setCollapsedOrgUnits] = useState<Set<string> | null>(null);
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
+  const [draggingUnit, setDraggingUnit] = useState<string | null>(null);
   useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
 
   const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
@@ -117,6 +119,37 @@ export function OrgUnitManagementSection() {
       showToast('Không tải được đầy đủ cây đơn vị; vui lòng thử lại.', 'error');
     } finally {
       setLoadingDeletePreview(false);
+    }
+  };
+
+  const handleDropUnit = async (targetUnit: string) => {
+    const sourceUnit = draggingUnit;
+    setDraggingUnit(null);
+    if (!sourceUnit || sourceUnit === targetUnit) return;
+    const source = unitHierarchy.find((item) => item.name === sourceUnit);
+    const target = unitHierarchy.find((item) => item.name === targetUnit);
+    if (!source || !target || source.parentName !== target.parentName) {
+      showToast('Chỉ có thể kéo thả để sắp xếp các đơn vị cùng cấp.', 'error');
+      return;
+    }
+    const siblings = unitHierarchy.filter((item) => item.parentName === source.parentName);
+    const fromIndex = siblings.findIndex((item) => item.name === sourceUnit);
+    const toIndex = siblings.findIndex((item) => item.name === targetUnit);
+    if (fromIndex < 0 || toIndex < 0) return;
+    const [moved] = siblings.splice(fromIndex, 1);
+    siblings.splice(toIndex, 0, moved);
+    const children = new Map<string | null, typeof unitHierarchy>();
+    unitHierarchy.forEach((item) => children.set(item.parentName, [...(children.get(item.parentName) ?? []), item]));
+    children.set(source.parentName, siblings);
+    const nextHierarchy: typeof unitHierarchy = [];
+    const append = (parentName: string | null) => (children.get(parentName) ?? []).forEach((item) => { nextHierarchy.push(item); append(item.name); });
+    append(null);
+    try {
+      const savedHierarchy = await apiUpdateOrgUnitOrder(nextHierarchy.map((item) => item.name));
+      setUnitHierarchy(savedHierarchy);
+      showToast('Đã lưu thứ tự đơn vị.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Không thể lưu thứ tự đơn vị.', 'error');
     }
   };
 
@@ -234,6 +267,11 @@ export function OrgUnitManagementSection() {
                       return (
                         <motion.tr
                           key={unit}
+                          draggable
+                          onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }}
+                          onDragOver={(event) => { if (draggingUnit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
+                          onDrop={(event) => { event.preventDefault(); event.stopPropagation(); void handleDropUnit(unit); }}
+                          onDragEnd={() => setDraggingUnit(null)}
                           layout="position"
                           initial={{ opacity: 0, y: -7 }}
                           animate={{ opacity: 1, y: 0 }}
@@ -243,10 +281,10 @@ export function OrgUnitManagementSection() {
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
                           onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
-                          className={`hover:bg-surface-container-low/40 transition-colors ${hasChildren ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
+                          className={`hover:bg-surface-container-low/40 transition-colors ${draggingUnit === unit ? 'opacity-40' : ''} cursor-grab active:cursor-grabbing ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
                         >
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
-                            {idx + 1}
+                            <span className="inline-flex items-center gap-1"><GripVertical className="h-4 w-4 text-on-surface-variant/60" aria-hidden="true" />{idx + 1}</span>
                           </td>
                           <td className="px-4 py-3.5">
                             <span className="inline-flex items-center font-body text-[13.5px] font-medium text-on-surface" style={{ paddingLeft: depth * 18 }}>
