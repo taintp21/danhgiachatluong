@@ -129,6 +129,9 @@ export function CriteriaScoringSection({
                           <span className="font-title text-[14px] leading-snug font-semibold text-on-surface">
                             {sec.section.name}
                           </span>
+                          <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[12px] font-semibold text-primary tabular-nums">
+                            Tối đa {sec.section.max} điểm
+                          </span>
                         </button>
 
                         <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 shrink-0 ml-auto">
