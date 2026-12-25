@@ -29,7 +29,7 @@ import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
-import { hasSystemWideScope } from '../utils/scopeUtils';
+import { hasSystemWideScope, userHasSuperiorScope } from '../utils/scopeUtils';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './subjects/useSubjectOperations';
@@ -333,7 +333,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     role,
     currentUserName,
     isAccountAdmin,
-    canManageManualScores: hasSystemWideScope(currentUser?.scope),
+    canManageManualScores: (subjectGroup) => isAccountAdmin || userHasSuperiorScope(currentUser?.scope, subjectGroup),
     appendSystemLog,
     canSyncApi,
     showToast,
