@@ -5,6 +5,7 @@ import { ClassificationControlsPanel } from '../components/ClassificationControl
 import { useAppData } from '../context/AppDataContext';
 import { CURRENT_MONTH_VALUE } from '../data/initialData';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
+import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import { calculateSixMonthScore, getCompletedSixMonthOptions } from '../utils/sixMonthScoring';
@@ -30,14 +31,10 @@ export function ClassificationPage() {
     return () => { active = false; };
   }, [orgUnits]);
 
-  const topLevelUnits = useMemo(() => {
-    const hierarchy = new Map(unitHierarchy.map(({ name, parentName }) => [name, parentName]));
-    orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
-    return Array.from(hierarchy.entries())
-      .filter(([, parentName]) => !parentName || !hierarchy.has(parentName))
-      .map(([name]) => name);
-  }, [unitHierarchy, orgUnits]);
-  const hiddenTopLevelUnit = topLevelUnits.length === 1 ? topLevelUnits[0] : null;
+  const hiddenTopLevelUnit = useMemo(
+    () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
+    [unitHierarchy, orgUnits],
+  );
 
   // Keep the filter options in the same parent -> child order as the unit tree.
   const orderedOrgUnits = useMemo(() => {
