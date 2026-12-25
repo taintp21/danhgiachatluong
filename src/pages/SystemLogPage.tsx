@@ -27,8 +27,16 @@ export function SystemLogPage() {
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.toLowerCase().trim();
+    const newestFirst = [...systemLogs].sort((a, b) => {
+      const timeA = Date.parse(a.time);
+      const timeB = Date.parse(b.time);
+      if (Number.isFinite(timeA) && Number.isFinite(timeB)) return timeB - timeA;
+      if (Number.isFinite(timeA)) return -1;
+      if (Number.isFinite(timeB)) return 1;
+      return 0;
+    });
 
-    return systemLogs.filter((entry) => {
+    return newestFirst.filter((entry) => {
       const category = normalizeLogCategory(entry.category);
 
       if (categoryFilter !== 'all' && category !== categoryFilter) return false;
