@@ -55,7 +55,7 @@ export function calculateSixMonthScore(
   let article14Violation = false;
 
   for (let offset = 0; offset < 6; offset += 1) {
-    const monthIndex = (half === 1 ? 10 : 4) + offset;
+    const monthIndex = (half === 1 ? 10 : 16) + offset;
     const year = startYear + Math.floor(monthIndex / 12);
     const month = (monthIndex % 12) + 1;
     const entry = scoresByPeriod.get(`${year}-${String(month).padStart(2, '0')}`);
