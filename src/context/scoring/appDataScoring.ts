@@ -32,6 +32,8 @@ export interface ScoreRecordInput {
   events: ScoreEntry['events'];
   reason: string;
   finalScore: number;
+  manualScore?: boolean;
+  manualNote?: string;
 }
 
 export function buildScoreEntry(payload: ScoreRecordInput, existing: ScoreEntry | undefined, currentUserName: string, todayVN: string): { entry: ScoreEntry; formattedReason: string } {
@@ -52,6 +54,7 @@ export function buildScoreEntry(payload: ScoreRecordInput, existing: ScoreEntry 
       events: formattedEvents,
       reason: formattedReason,
       finalScore: payload.finalScore,
+      ...(payload.manualScore ? { manualScore: true, manualNote: capitalizeSentence(payload.manualNote ?? '') } : {}),
       status: 'Đã lưu',
       updated: todayVN,
       updatedBy: currentUserName,

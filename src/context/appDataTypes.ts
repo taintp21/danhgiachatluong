@@ -94,6 +94,8 @@ export interface AppDataContextValue {
     events: ScoreEvent[];
     reason: string;
     finalScore: number;
+    manualScore?: boolean;
+    manualNote?: string;
   }) => { ok: boolean; error?: string };
 
   addSubject: (record: Omit<SubjectRecord, 'id' | 'changes'>, options?: { suppressLoading?: boolean }) => Promise<{ ok: boolean; error?: string }>;

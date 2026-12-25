@@ -32,7 +32,7 @@ import {
 import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { createAuthRouter } from './routes/authRoutes';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
-import { scopesOverlap, userHasScope } from '../src/utils/scopeUtils';
+import { scopesOverlap, userHasScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -163,7 +163,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, subjects });
   });
 
-  router.post('/subjects', requireAuth, (req, res) => {
+  router.post('/subjects', requireAuth, (req: AuthenticatedRequest, res) => {
     const { subject, systemLog } = (req.body ?? {}) as {
       subject?: Omit<SubjectRecord, 'id'>; systemLog?: SystemLogEntry;
     };
@@ -171,11 +171,17 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin quân nhân.' });
       return;
     }
+    const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    if (subject.scoringLocked && !isAdmin) {
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được tạo hồ sơ khóa chấm điểm.' });
+      return;
+    }
     const createdSubject = createSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: createdSubject, version: createdSubject.version });
   });
 
-  router.put('/subjects/:id', requireAuth, (req, res) => {
+  router.put('/subjects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
     const { subject, systemLog, expectedVersion } = (req.body ?? {}) as {
       subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
     };
@@ -184,6 +190,13 @@ export function createApiRouter(): Router {
       return;
     }
     if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;
+    const existingSubject = readFullState().subjects.find((item) => item.id === subject.id);
+    const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
+    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    if (existingSubject && Boolean(existingSubject.scoringLocked) !== Boolean(subject.scoringLocked) && !isAdmin) {
+      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được thay đổi trạng thái khóa chấm điểm.' });
+      return;
+    }
     const version = upsertSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: { ...subject, version }, version });
   });
@@ -318,6 +331,34 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin bảng điểm.' });
       return;
     }
+    const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
+    const actorIsAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    const scoreState = readFullState();
+    const subject = scoreState.subjects.find((item) => item.id === score.subjectId);
+    const existingScore = scoreState.scores.find((item) => item.subjectId === score.subjectId && item.period === score.period);
+    if (!subject) {
+      res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ quân nhân cần chấm điểm.' });
+      return;
+    }
+    const canEnterManualScore = actorIsAdmin || userHasSuperiorScope(actor?.scope, subject.group);
+    const requiresManualScoring = Boolean(subject.scoringLocked || existingScore?.manualScore);
+    if (requiresManualScoring) {
+      if (!score.manualScore) {
+        res.status(403).json({ ok: false, error: 'Hồ sơ này đã khóa chấm theo tiêu chí; chỉ được nhập điểm tổng kết thủ công.' });
+        return;
+      }
+      if (!canEnterManualScore) {
+        res.status(403).json({ ok: false, error: 'Chỉ cấp quản lý có phạm vi cấp trên mới được nhập điểm thủ công cho hồ sơ này.' });
+        return;
+      }
+      if (!Number.isFinite(score.finalScore) || score.finalScore < 0 || score.finalScore > 100) {
+        res.status(400).json({ ok: false, error: 'Điểm tổng kết phải nằm trong khoảng từ 0 đến 100.' });
+        return;
+      }
+    } else if (score.manualScore) {
+      res.status(400).json({ ok: false, error: 'Chỉ hồ sơ đã khóa chấm điểm mới được dùng hình thức nhập điểm thủ công.' });
+      return;
+    }
     if (typeof requestId !== 'string' || requestId.trim().length < 8 || requestId.length > 128) {
       res.status(400).json({ ok: false, error: 'Thiếu mã requestId hợp lệ để chống ghi trùng.', code: 'REQUEST_ID_REQUIRED' });
       return;
@@ -333,11 +374,8 @@ export function createApiRouter(): Router {
     }
     const currentVersion = getScoreVersion(score.subjectId, score.period);
     if (currentVersion > 0) {
-      const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
       const canReviseSavedScore = Boolean(
-        actor?.isSuperAdmin ||
-          actor?.roleKey === 'reviewer' ||
-          actor?.role === 'Quản lý hệ thống',
+        actorIsAdmin || (requiresManualScoring && score.manualScore && canEnterManualScore),
       );
       if (!canReviseSavedScore) {
         res.status(403).json({

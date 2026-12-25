@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { userHasScope } from '../utils/scopeUtils';
-import { matchesSimpleQuery } from '../utils/searchText';
-import { getDisplayMilitaryCode, getMainSubjectCode } from '../utils/subjectUtils';
 import type { ScoreEntry, SubjectRecord } from '../types/emulation';
 
 interface UseScoringSubjectSelectionArgs {
@@ -39,16 +37,12 @@ export function useScoringSubjectSelection({
   }, [activeSubjects, unitFilter]);
 
   const [subjectId, setSubjectId] = useState(() => initialSubject?.id ?? '');
-  const [subjectQuery, setSubjectQuery] = useState('');
-  const [subjectDropdownOpen, setSubjectDropdownOpen] = useState(false);
-
   useEffect(() => {
     if (selectedSubjectId && initialSubject) {
       setUnitFilter('all');
       setSubjectId(initialSubject.id);
     } else if (!selectedSubjectId) {
       setSubjectId('');
-      setSubjectQuery('');
     }
   }, [initialSubject, selectedSubjectId]);
 
@@ -71,31 +65,13 @@ export function useScoringSubjectSelection({
     return map;
   }, [scores, selectedMonth]);
 
-  const filteredSubjects = useMemo(() => {
-    if (!subjectQuery.trim()) return unitSubjects;
-    return unitSubjects.filter((subject) => matchesSimpleQuery(subjectQuery, [
-      subject.name,
-      getMainSubjectCode(subject),
-      getDisplayMilitaryCode(subject),
-      subject.rank,
-      subject.position,
-      subject.group,
-      scoreStatusMap.get(subject.id) ?? 'Chưa chấm',
-    ]));
-  }, [unitSubjects, subjectQuery, scoreStatusMap]);
-
   return {
     unitFilter,
     setUnitFilter,
     unitSubjects,
     subjectId,
     setSubjectId,
-    subjectQuery,
-    setSubjectQuery,
-    subjectDropdownOpen,
-    setSubjectDropdownOpen,
     currentSubject,
     scoreStatusMap,
-    filteredSubjects,
   };
 }

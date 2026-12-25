@@ -23,6 +23,7 @@ function formatDateVN(iso: string): string {
 export function PersonnelFormPage() {
   const {
     subjects,
+    isAdmin,
     orgUnits,
     selectedSubjectId,
     navigate,
@@ -44,6 +45,7 @@ export function PersonnelFormPage() {
   const [fSubjectCode, setFSubjectCode] = useState<string>('SQ');
   const fCodeRef = useRef<HTMLInputElement>(null);
   const [fStatus, setFStatus] = useState<SubjectStatus>('Đang hoạt động');
+  const [fScoringLocked, setFScoringLocked] = useState(false);
   const fNameRef = useRef<HTMLInputElement>(null);
   const fRankRef = useRef<HTMLInputElement>(null);
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
@@ -65,11 +67,13 @@ export function PersonnelFormPage() {
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
+      setFScoringLocked(Boolean(editingSubject.scoringLocked));
     } else {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
       setFStatus('Đang hoạt động');
       setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
+      setFScoringLocked(false);
     }
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
@@ -90,6 +94,7 @@ export function PersonnelFormPage() {
     setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? orgUnits[0] ?? MAIN_ADMIN_SCOPE);
+    setFScoringLocked(Boolean(editingSubject?.scoringLocked));
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
     if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
@@ -160,6 +165,7 @@ export function PersonnelFormPage() {
       joined: '',
       status: fStatus,
       note: combinedNote,
+      scoringLocked: fScoringLocked,
     };
 
     if (editingSubject) {
@@ -216,6 +222,22 @@ export function PersonnelFormPage() {
             fTransferDestRef={fTransferDestRef}
             fTransferReasonRef={fTransferReasonRef}
           />
+          {isAdmin && (
+            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-2">
+              <label className="inline-flex items-center gap-2 font-label text-[13px] font-semibold text-on-surface">
+                <input
+                  type="checkbox"
+                  checked={fScoringLocked}
+                  onChange={(event) => setFScoringLocked(event.target.checked)}
+                  className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
+                />
+                Khóa chấm điểm theo tiêu chí
+              </label>
+              <p className="font-body text-[12px] leading-5 text-on-surface-variant">
+                Khi bật, quân nhân vẫn hiển thị trong danh sách chấm điểm nhưng chỉ được nhập điểm tổng kết trực tiếp và ghi chú bởi người có phạm vi quản lý cấp trên.
+              </p>
+            </div>
+          )}
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"

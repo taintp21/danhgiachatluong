@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { Article14ScoringSection } from '../components/scoring/Article14ScoringSection';
 import { ScoringSummaryPanel } from '../components/scoring/ScoringSummaryPanel';
@@ -8,7 +8,8 @@ import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSec
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { hasSystemWideScope } from '../utils/scopeUtils';
+import { hasSystemWideScope, userHasSuperiorScope } from '../utils/scopeUtils';
+import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { matchesSimpleQuery } from '../utils/searchText';
@@ -38,6 +39,24 @@ export function ScoringPage() {
   } = useAppData();
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {
+      if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
+    });
+    return () => { active = false; };
+  }, [orgUnits]);
+
+  const hiddenTopLevelUnit = useMemo(() => {
+    const hasOnlySystemWideScope = currentUser?.scope.split(',').some((scope) => scope.trim().toLowerCase() === 'toàn hệ thống');
+    if (!hasOnlySystemWideScope) return null;
+    const hierarchy = new Map(unitHierarchy.map(({ name, parentName }) => [name, parentName]));
+    orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
+    const roots = [...hierarchy.entries()].filter(([, parent]) => !parent || !hierarchy.has(parent));
+    return roots.length === 1 ? roots[0][0] : null;
+  }, [currentUser?.scope, unitHierarchy, orgUnits]);
 
   const {
     unitFilter,
@@ -45,19 +64,18 @@ export function ScoringPage() {
     unitSubjects,
     subjectId,
     setSubjectId,
-    subjectQuery,
-    setSubjectQuery,
-    subjectDropdownOpen,
-    setSubjectDropdownOpen,
     currentSubject,
     scoreStatusMap,
-    filteredSubjects,
   } = useScoringSubjectSelection({
     subjects,
     scores,
     selectedMonth,
     selectedSubjectId,
   });
+
+  const canManageManualScore = Boolean(
+    currentSubject && (isAdmin || userHasSuperiorScope(currentUser?.scope, currentSubject.group)),
+  );
 
   const {
     sections,
@@ -79,6 +97,8 @@ export function ScoringPage() {
   const [criterionNotes, setCriterionNotes] = useState<Record<string, string>>({});
   const [events, setEvents] = useState<ScoreEvent[]>([]);
   const [reason, setReason] = useState<string>('');
+  const [manualScoreInput, setManualScoreInput] = useState('');
+  const [manualNote, setManualNote] = useState('');
   const [recordStatus, setRecordStatus] = useState<
     'Chưa chọn quân nhân' | 'Đang chấm điểm' | 'Đã lưu'
   >('Chưa chọn quân nhân');
@@ -120,6 +140,8 @@ export function ScoringPage() {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
+    setManualScoreInput(existingRecord ? String(existingRecord.finalScore) : '');
+    setManualNote(existingRecord?.manualNote ?? '');
     if (existingRecord) {
       const mergedCriteria: CriteriaScoreBreakdown = { ...defaultBreakdown };
       allScorableItems.forEach((item) => {
@@ -232,7 +254,7 @@ export function ScoringPage() {
   const handleSave = () => {
     if (!currentSubject) {
       showToast('Vui lòng chọn quân nhân cần chấm điểm trước khi lưu.', 'error');
-      document.getElementById('score-subject-search')?.focus();
+      document.getElementById('score-subject-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (existingRecord && !isAdmin) {
@@ -266,6 +288,40 @@ export function ScoringPage() {
     showToast('Đã lưu kết quả chấm điểm thành công.');
   };
 
+  const handleManualSave = () => {
+    if (!currentSubject || !canManageManualScore) {
+      showToast('Bạn không có quyền nhập điểm thủ công cho hồ sơ này.', 'error');
+      return;
+    }
+    const scoreValue = Number(manualScoreInput);
+    if (!manualScoreInput.trim() || !Number.isFinite(scoreValue) || scoreValue < 0 || scoreValue > 100) {
+      showToast('Điểm tổng kết phải nằm trong khoảng từ 0 đến 100.', 'error');
+      return;
+    }
+    if (existingRecord && !reason.trim()) {
+      showToast('Vui lòng nhập lý do chỉnh sửa trước khi lưu.', 'error');
+      return;
+    }
+    const res = saveScoreRecord({
+      subjectId: currentSubject.id,
+      period: selectedMonth,
+      criteria: {},
+      events: [],
+      reason,
+      finalScore: Math.round(scoreValue * 10) / 10,
+      manualScore: true,
+      manualNote,
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Không thể lưu điểm thủ công.', 'error');
+      return;
+    }
+    setRecordStatus('Đã lưu');
+    setReason('');
+    showToast('Đã lưu điểm tổng kết thủ công.');
+  };
+
+  const isManualScoring = Boolean(currentSubject?.scoringLocked || existingRecord?.manualScore);
   const statusTextCls =
     recordStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
 
@@ -275,18 +331,14 @@ export function ScoringPage() {
         selectedMonth={selectedMonth}
         setSelectedMonth={setSelectedMonth}
         orgUnits={orgUnits}
+        hiddenTopLevelUnit={hiddenTopLevelUnit}
         unitFilter={unitFilter}
         setUnitFilter={setUnitFilter}
         subjectId={subjectId}
         setSubjectId={setSubjectId}
-        subjectQuery={subjectQuery}
-        setSubjectQuery={setSubjectQuery}
-        subjectDropdownOpen={subjectDropdownOpen}
-        setSubjectDropdownOpen={setSubjectDropdownOpen}
         unitSubjects={unitSubjects}
         currentSubject={currentSubject}
         scoreStatusMap={scoreStatusMap}
-        filteredSubjects={filteredSubjects}
         recordStatus={recordStatus}
         statusTextCls={statusTextCls}
         onOpenHistory={() => navigate('history')}
@@ -303,20 +355,53 @@ export function ScoringPage() {
               Chưa chọn quân nhân chấm điểm
             </h2>
             <p className="font-body text-[13px] leading-5 text-on-surface-variant mt-1">
-              Vui lòng chọn đơn vị hoặc tìm kiếm tên, mã số quân nhân ở mục &ldquo;Quân nhân được chấm&rdquo; phía trên để hiển thị biểu mẫu chấm điểm.
+              Vui lòng chọn đơn vị, sau đó chọn quân nhân trong danh sách phía trên để hiển thị biểu mẫu chấm điểm.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              setSubjectDropdownOpen(true);
-              document.getElementById('score-subject-search')?.focus();
-            }}
+            onClick={() => document.getElementById('score-subject-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
             className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
           >
             <Search className="w-4 h-4" />
             <span>Chọn quân nhân</span>
           </button>
+        </section>
+      ) : isManualScoring ? (
+        <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 flex flex-col gap-4">
+          <div>
+            <h2 className="font-title text-[16px] font-semibold text-on-surface">Nhập điểm tổng kết thủ công</h2>
+            <p className="mt-1 font-body text-[13px] leading-5 text-on-surface-variant">
+              Hồ sơ này không chấm theo từng tiêu chí. Điểm được nhập trực tiếp và dùng để xếp loại trong kỳ {selectedMonthShort}.
+            </p>
+          </div>
+          {!canManageManualScore ? (
+            <p className="rounded-lg bg-surface-container-low p-3 text-[13px] text-on-surface-variant">
+              Hồ sơ đã khóa chấm điểm. Chỉ cấp quản lý có phạm vi cấp trên mới được nhập điểm tổng kết thủ công.
+            </p>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
+                  Điểm tổng kết (0–100)
+                  <input type="number" min="0" max="100" step="0.1" value={manualScoreInput} onChange={(event) => setManualScoreInput(event.target.value)} className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none" />
+                </label>
+                <label className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
+                  Ghi chú
+                  <textarea rows={2} value={manualNote} onChange={(event) => setManualNote(event.target.value)} placeholder="Nhập ghi chú hoặc căn cứ chấm điểm..." className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none" />
+                </label>
+              </div>
+              {existingRecord && (
+                <label className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
+                  Lý do chỉnh sửa
+                  <textarea id="adjust-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Nêu lý do thay đổi điểm đã lưu..." className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none" />
+                </label>
+              )}
+              <div className="flex justify-end">
+                <button type="button" onClick={handleManualSave} className="rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-on-primary hover:opacity-90">Lưu điểm thủ công</button>
+              </div>
+            </>
+          )}
         </section>
       ) : (
         <>

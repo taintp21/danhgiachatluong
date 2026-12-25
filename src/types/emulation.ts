@@ -39,6 +39,8 @@ export interface SubjectRecord {
   joined: string;
   status: SubjectStatus;
   note: string;
+  /** Hồ sơ được cấp trên chấm điểm tổng kết thủ công thay vì theo tiêu chí. */
+  scoringLocked?: boolean;
   changes: string[];
   version?: number;
 }
@@ -64,6 +66,9 @@ export interface ScoreEntry {
   events: ScoreEvent[];
   reason: string;
   finalScore: number;
+  /** Điểm được nhập trực tiếp cho hồ sơ khóa chấm tiêu chí. */
+  manualScore?: boolean;
+  manualNote?: string;
   status: 'Đã lưu';
   updated: string;
   updatedBy: string;

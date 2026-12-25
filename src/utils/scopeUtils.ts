@@ -49,6 +49,15 @@ export function userHasScope(userScope: string | undefined | null, targetUnit: s
 }
 
 
+export function userHasSuperiorScope(userScope: string | undefined | null, targetUnit: string): boolean {
+  const target = normalizeScopePath(targetUnit);
+  if (!target) return false;
+  return parseUserScopes(userScope).some((scope) => {
+    const parent = normalizeScopePath(scope);
+    return parent === 'toàn hệ thống' || target.startsWith(`${parent} / `);
+  });
+}
+
 export function hasSystemWideScope(scope: string | undefined | null): boolean {
   const allowed = new Set(['toàn hệ thống', 'chỉ huy trung đoàn']);
   return parseUserScopes(scope).some((item) => allowed.has(item.toLowerCase()));

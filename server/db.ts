@@ -123,6 +123,7 @@ export async function initDatabase(): Promise<void> {
       joined TEXT NOT NULL,
       status TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT '',
+      scoring_locked INTEGER NOT NULL DEFAULT 0,
       changes_json TEXT NOT NULL DEFAULT '[]',
       version INTEGER NOT NULL DEFAULT 1
     );
@@ -154,6 +155,8 @@ export async function initDatabase(): Promise<void> {
       manual_adjust REAL NOT NULL DEFAULT 0,
       reason TEXT NOT NULL DEFAULT '',
       final_score REAL NOT NULL DEFAULT 0,
+      manual_score INTEGER NOT NULL DEFAULT 0,
+      manual_note TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL,
       updated TEXT NOT NULL,
       updated_by TEXT NOT NULL,
@@ -230,6 +233,11 @@ export async function initDatabase(): Promise<void> {
     if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 1`);
   };
   ensureColumn('subjects', 'version');
+  const subjectColumns = db.prepare('PRAGMA table_info(subjects)').all() as Array<{ name: string }>;
+  if (!subjectColumns.some((column) => column.name === 'scoring_locked')) db.exec('ALTER TABLE subjects ADD COLUMN scoring_locked INTEGER NOT NULL DEFAULT 0');
+  const scoreManualColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
+  if (!scoreManualColumns.some((column) => column.name === 'manual_score')) db.exec('ALTER TABLE scores ADD COLUMN manual_score INTEGER NOT NULL DEFAULT 0');
+  if (!scoreManualColumns.some((column) => column.name === 'manual_note')) db.exec("ALTER TABLE scores ADD COLUMN manual_note TEXT NOT NULL DEFAULT ''");
   ensureColumn('criteria', 'version');
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
@@ -492,6 +500,7 @@ export function readFullState(): BackendStatePayload {
     status: SubjectRecord['status'];
     note: string;
     changes_json: string;
+    scoring_locked: number;
     version: number;
   }>;
 
@@ -509,6 +518,7 @@ export function readFullState(): BackendStatePayload {
       ? r.status
       : 'Đang hoạt động',
     note: r.note,
+    scoringLocked: r.scoring_locked === 1,
     changes: JSON.parse(r.changes_json) as string[],
     version: r.version,
   }));
@@ -554,6 +564,8 @@ export function readFullState(): BackendStatePayload {
     events_json: string;
     reason: string;
     final_score: number;
+    manual_score: number;
+    manual_note: string;
     status: ScoreEntry['status'];
     updated: string;
     updated_by: string;
@@ -578,6 +590,7 @@ export function readFullState(): BackendStatePayload {
     events: JSON.parse(r.events_json) as ScoreEntry['events'],
     reason: r.reason,
     finalScore: r.final_score,
+    ...(r.manual_score === 1 ? { manualScore: true, manualNote: r.manual_note ?? '' } : {}),
     status: r.status,
     updated: r.updated,
     updatedBy: r.updated_by,
@@ -772,8 +785,8 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
 
     db.prepare('DELETE FROM scores').run();
     const insertScore = db.prepare(`
-      INSERT INTO scores (subject_id, period, criteria_json, self_criteria_json, criterion_notes_json, article14_violation, article14_items_json, events_json, manual_adjust, reason, final_score, status, updated, updated_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO scores (subject_id, period, criteria_json, self_criteria_json, criterion_notes_json, article14_violation, article14_items_json, events_json, manual_adjust, reason, final_score, manual_score, manual_note, status, updated, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const sc of state.scores) {
       insertScore.run(
@@ -788,6 +801,8 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         0,
         sc.reason ?? '',
         sc.finalScore ?? 0,
+        sc.manualScore ? 1 : 0,
+        sc.manualNote ?? '',
         sc.status,
         sc.updated,
         sc.updatedBy,
@@ -916,8 +931,8 @@ export function upsertScoreDb(
       `INSERT OR REPLACE INTO scores (
         subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
         article14_violation, article14_items_json, events_json, manual_adjust,
-        reason, final_score, status, updated, updated_by, version, demo_batch_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        reason, final_score, manual_score, manual_note, status, updated, updated_by, version, demo_batch_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       sc.subjectId,
       sc.period,
@@ -930,6 +945,8 @@ export function upsertScoreDb(
       0,
       sc.reason ?? '',
       sc.finalScore ?? 0,
+      sc.manualScore ? 1 : 0,
+      sc.manualNote ?? '',
       sc.status,
       sc.updated,
       sc.updatedBy,
@@ -1200,8 +1217,8 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
     db.prepare(
       `INSERT OR REPLACE INTO subjects (
         id, subject_code, military_code, type, name, rank, org_level, position,
-        group_name, joined, status, note, changes_json, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        group_name, joined, status, note, scoring_locked, changes_json, version
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       s.id,
       s.subjectCode ?? null,
@@ -1215,6 +1232,7 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       s.joined,
       s.status,
       s.note ?? '',
+      s.scoringLocked ? 1 : 0,
       JSON.stringify(s.changes ?? []),
       version,
     );
@@ -1512,7 +1530,7 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
     ) / 10;
 
     const subjects = db.prepare(
-      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận')",
+      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND scoring_locked = 0",
     ).all() as Array<{ id: string; name: string }>;
     const existingScore = db.prepare(
       'SELECT 1 AS found FROM scores WHERE subject_id = ? AND period = ?',
