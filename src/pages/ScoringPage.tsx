@@ -118,8 +118,8 @@ export function ScoringPage() {
     setBaselineReadyFor('');
   }
   const currentSnapshot = useMemo(
-    () => createScoringSnapshot(criteriaValues, events, article14Checked, article14Items, criteria),
-    [criteriaValues, events, article14Checked, article14Items, criteria],
+    () => createScoringSnapshot(criteriaValues, events, article14Checked, article14Items, criteria, criterionNotes),
+    [criteriaValues, criterionNotes, events, article14Checked, article14Items, criteria],
   );
   const hasChanges = hasScoringChanges({
     hasSubject: Boolean(currentSubject),
@@ -431,11 +431,13 @@ export function ScoringPage() {
             visibleSections={visibleSections}
             expandedSections={expandedSections}
             criteriaValues={criteriaValues}
+            criterionNotes={criterionNotes}
             allChecked={allChecked}
             onFillAllMax={fillAllMax}
             onToggleSection={toggleSection}
             onFillMaxSection={fillMaxSection}
             onUpdateCriterionValue={updateCriterionValue}
+            onUpdateCriterionNote={(code, note) => setCriterionNotes((previous) => ({ ...previous, [code]: note }))}
           />
 
           <BonusPenaltyScoringSection
@@ -475,6 +477,7 @@ export function ScoringPage() {
             try {
               const parsed = JSON.parse(savedSnapshot);
               setCriteriaValues(parsed.criteriaValues ?? {});
+              setCriterionNotes(parsed.criterionNotes ?? {});
               setEvents(parsed.events ?? []);
               setArticle14Checked(Boolean(parsed.article14Checked));
               setArticle14Items(Array.isArray(parsed.article14Items) ? parsed.article14Items : []);

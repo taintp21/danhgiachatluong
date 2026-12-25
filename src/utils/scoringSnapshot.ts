@@ -16,9 +16,11 @@ export function createScoringSnapshot(
   article14Checked: boolean,
   article14Items: number[],
   criteria: CriterionItem[],
+  criterionNotes: Record<string, string> = {},
 ): string {
   return JSON.stringify({
     criteriaValues,
+    criterionNotes,
     events,
     article14Checked,
     article14Items,
