@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Layout } from '../components/Layout';
 import { ClassificationTable } from '../components/ClassificationTable';
 import { ClassificationControlsPanel } from '../components/ClassificationControlsPanel';
 import { useAppData } from '../context/AppDataContext';
 import { CURRENT_MONTH_VALUE } from '../data/initialData';
+import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import {
@@ -16,6 +17,26 @@ export function ClassificationPage() {
     useAppData();
 
   const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'year'>('month');
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    apiGetOrgUnitHierarchy()
+      .then((items) => { if (active) setUnitHierarchy(items); })
+      .catch(() => {
+        if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
+      });
+    return () => { active = false; };
+  }, [orgUnits]);
+
+  const topLevelUnits = useMemo(() => {
+    const hierarchy = new Map(unitHierarchy.map(({ name, parentName }) => [name, parentName]));
+    orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
+    return Array.from(hierarchy.entries())
+      .filter(([, parentName]) => !parentName || !hierarchy.has(parentName))
+      .map(([name]) => name);
+  }, [unitHierarchy, orgUnits]);
+  const hiddenTopLevelUnit = topLevelUnits.length === 1 ? topLevelUnits[0] : null;
   const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
   const annualOptions = useMemo(() => getCompletedAnnualOptions(scores.map((score) => score.period)), [scores]);
   const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
