@@ -13,6 +13,7 @@ interface PersonnelFormFieldsProps {
   fGroup: string;
   setFGroup: (value: string) => void;
   orgUnits: string[];
+  displayUnitPrefix?: string;
   fCodeRef: RefObject<HTMLInputElement | null>;
   fNameRef: RefObject<HTMLInputElement | null>;
   fRankRef: RefObject<HTMLInputElement | null>;
@@ -33,6 +34,7 @@ export function PersonnelFormFields({
   fGroup,
   setFGroup,
   orgUnits,
+  displayUnitPrefix,
   fCodeRef,
   fNameRef,
   fRankRef,
@@ -199,7 +201,7 @@ export function PersonnelFormFields({
               >
                 {orgUnits.map((unit) => (
                   <option key={unit} value={unit}>
-                    {unit}
+                    {displayUnitPrefix && unit.startsWith(`${displayUnitPrefix} / `) ? unit.slice(displayUnitPrefix.length + 3) : unit}
                   </option>
                 ))}
               </select>
