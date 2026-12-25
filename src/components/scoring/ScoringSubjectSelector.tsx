@@ -3,6 +3,7 @@ import { AVAILABLE_MONTHS } from '../../data/initialData';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../../utils/subjectUtils';
 import type { SubjectRecord } from '../../types/emulation';
 import { OrgUnitSelect } from '../OrgUnitSelect';
+import { formatOrgUnitFilterLabel } from '../../utils/orgUnitDisplay';
 
 interface ScoringSubjectSelectorProps {
   selectedMonth: string;
