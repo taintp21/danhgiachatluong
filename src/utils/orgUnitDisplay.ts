@@ -37,9 +37,8 @@ export function getOrgUnitFilterOptions(
   orgUnits: string[],
   hiddenTopLevelUnit: string | null,
 ): string[] {
-  return hiddenTopLevelUnit
-    ? orgUnits.filter((unit) => unit !== hiddenTopLevelUnit)
-    : orgUnits;
+  // Keep the root unit as a selectable option; only child labels are shortened.
+  return orgUnits;
 }
 
 export function formatOrgUnitFilterLabel(
