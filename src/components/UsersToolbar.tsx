@@ -1,6 +1,6 @@
 import { UserPlus } from 'lucide-react';
 import { SYSTEM_ADMIN_SCOPE } from '../data/initialData';
-import { formatOrgUnitFilterLabel } from '../utils/orgUnitDisplay';
+import { OrgUnitSelect } from './OrgUnitSelect';
 
 interface UsersToolbarProps {
   search: string;
@@ -51,18 +51,18 @@ export function UsersToolbar({
           <option value="Người chấm">Người chấm</option>
           <option value="Quản lý hệ thống">Quản lý hệ thống</option>
         </select>
-        <select
-          aria-label="Lọc đơn vị phụ trách"
+        <OrgUnitSelect
+          ariaLabel="Lọc đơn vị phụ trách"
           value={activeScopeFilter}
-          onChange={(event) => onScopeFilterChange(event.target.value)}
+          onChange={onScopeFilterChange}
+          orgUnits={visibleOrgUnits}
+          hiddenTopLevelUnit={hiddenTopLevelUnit}
+          allOptionLabel="Tất cả đơn vị"
+          extraOptions={isAdmin && hiddenTopLevelUnit !== SYSTEM_ADMIN_SCOPE && !visibleOrgUnits.includes(SYSTEM_ADMIN_SCOPE)
+            ? [{ value: SYSTEM_ADMIN_SCOPE, label: SYSTEM_ADMIN_SCOPE }]
+            : []}
           className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-        >
-          <option value="all">Tất cả đơn vị</option>
-          {isAdmin && hiddenTopLevelUnit !== SYSTEM_ADMIN_SCOPE && !visibleOrgUnits.includes(SYSTEM_ADMIN_SCOPE) && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
-          {visibleOrgUnits.map((unit) => (
-            <option key={unit} value={unit}>{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}</option>
-          ))}
-        </select>
+        />
         <select
           aria-label="Lọc trạng thái"
           value={statusFilter}
