@@ -115,7 +115,6 @@ export function PersonnelActionModals({
                 value={trDest}
                 onChange={setTrDest}
                 orgUnits={orgUnits.filter((unit) => unit !== transferTarget.group)}
-                hiddenTopLevelUnit={null}
                 optionLabelPrefix="Điều chuyển nội bộ sang: "
                 extraOptions={[{ value: '__EXTERNAL__', label: 'Chuyển công tác ra ngoài hệ thống' }]}
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[14px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
