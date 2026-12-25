@@ -8,7 +8,7 @@ import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSec
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { hasSystemWideScope } from '../utils/scopeUtils';
+import { hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
@@ -50,9 +50,23 @@ export function ScoringPage() {
     return () => { active = false; };
   }, [orgUnits]);
 
+  const scoringOrgUnits = useMemo(() => {
+    if (isAdmin || parseUserScopes(currentUser?.scope).some((scope) => scope.trim().toLocaleLowerCase('vi') === 'toàn hệ thống')) {
+      return orgUnits;
+    }
+    const normalizeUnit = (value: string) => value.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
+    const linkedUnits = new Set(parseUserScopes(currentUser?.scope).map(normalizeUnit));
+    subjects.forEach((subject) => {
+      if (subject.scoringLocked && currentUser?.id && subject.manualScorerIds?.includes(currentUser.id)) {
+        linkedUnits.add(normalizeUnit(subject.group));
+      }
+    });
+    return orgUnits.filter((unit) => linkedUnits.has(normalizeUnit(unit)));
+  }, [isAdmin, currentUser, orgUnits, subjects]);
+
   const hiddenTopLevelUnit = useMemo(
-    () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
-    [unitHierarchy, orgUnits],
+    () => getHiddenSingleTopLevelUnit(scoringOrgUnits, unitHierarchy),
+    [unitHierarchy, scoringOrgUnits],
   );
 
   const {
@@ -351,7 +365,7 @@ export function ScoringPage() {
       <ScoringSubjectSelector
         selectedMonth={selectedMonth}
         setSelectedMonth={setSelectedMonth}
-        orgUnits={orgUnits}
+        orgUnits={scoringOrgUnits}
         hiddenTopLevelUnit={hiddenTopLevelUnit}
         unitFilter={unitFilter}
         setUnitFilter={setUnitFilter}

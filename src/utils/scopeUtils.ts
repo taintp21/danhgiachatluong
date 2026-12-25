@@ -56,6 +56,15 @@ export function unitScopeIncludes(parentUnit: string, targetUnit: string): boole
   return isSameOrDescendantUnit(targetUnit, parentUnit);
 }
 
+export function userHasStrictlyHigherScope(userScope: string | undefined | null, targetUnit: string): boolean {
+  const target = normalizeScopePath(targetUnit);
+  if (!target) return false;
+  return parseUserScopes(userScope).some((scope) => {
+    const parent = normalizeScopePath(scope);
+    return parent === 'toàn hệ thống' || Boolean(parent && target.startsWith(`${parent} / `));
+  });
+}
+
 
 export function userHasSuperiorScope(userScope: string | undefined | null, targetUnit: string): boolean {
   const target = normalizeScopePath(targetUnit);

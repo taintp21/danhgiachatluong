@@ -33,7 +33,7 @@ import {
 import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { createAuthRouter } from './routes/authRoutes';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
-import { scopesOverlap, userHasScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
+import { scopesOverlap, userHasScope, userHasStrictlyHigherScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -47,6 +47,13 @@ import type {
 
 /** Tên đăng nhập luôn được lưu ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
 const normalizeUsername = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+
+function isEligibleLockedScorer(userScope: string | undefined | null, targetUnit: string): boolean {
+  const isTopLevel = readOrgUnitHierarchy().some((unit) => unit.name === targetUnit && !unit.parentName);
+  return isTopLevel
+    ? userHasSuperiorScope(userScope, targetUnit)
+    : userHasStrictlyHigherScope(userScope, targetUnit);
+}
 
 function rejectVersionConflict(res: Response, resource: 'subjects' | 'criteria' | 'users', id: string, expected: unknown): boolean {
   if (!Number.isInteger(expected) || (expected as number) < 0) return false;
@@ -181,9 +188,9 @@ export function createApiRouter(): Router {
     if (subject.scoringLocked) {
       const activeUsers = readUsers(false).filter((item) => item.active);
       const scorerIds = Array.isArray(subject.manualScorerIds) ? [...new Set(subject.manualScorerIds)] : [];
-      const eligibleIds = new Set(activeUsers.filter((item) => userHasSuperiorScope(item.scope, subject.group)).map((item) => item.id));
+      const eligibleIds = new Set(activeUsers.filter((item) => isEligibleLockedScorer(item.scope, subject.group)).map((item) => item.id));
       if (!scorerIds.length || scorerIds.some((id) => !eligibleIds.has(id))) {
-        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động thuộc đơn vị hoặc cấp quản lý cao hơn để chấm quân nhân đã khóa.' });
+        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động thuộc cấp trên để chấm quân nhân đã khóa.' });
         return;
       }
     }
@@ -212,9 +219,9 @@ export function createApiRouter(): Router {
     if (subject.scoringLocked) {
       const activeUsers = readUsers(false).filter((item) => item.active);
       const scorerIds = Array.isArray(subject.manualScorerIds) ? [...new Set(subject.manualScorerIds)] : [];
-      const eligibleIds = new Set(activeUsers.filter((item) => userHasSuperiorScope(item.scope, subject.group)).map((item) => item.id));
+      const eligibleIds = new Set(activeUsers.filter((item) => isEligibleLockedScorer(item.scope, subject.group)).map((item) => item.id));
       if (!scorerIds.length || scorerIds.some((id) => !eligibleIds.has(id))) {
-        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động thuộc đơn vị hoặc cấp quản lý cao hơn để chấm quân nhân đã khóa.' });
+        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động thuộc cấp trên để chấm quân nhân đã khóa.' });
         return;
       }
     }

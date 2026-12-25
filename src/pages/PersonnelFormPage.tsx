@@ -8,7 +8,7 @@ import { MAIN_ADMIN_SCOPE } from '../data/initialData';
 import { getDisplayMilitaryCode } from '../utils/subjectUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
-import { userHasSuperiorScope } from '../utils/scopeUtils';
+import { userHasStrictlyHigherScope, userHasSuperiorScope } from '../utils/scopeUtils';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
@@ -68,12 +68,18 @@ export function PersonnelFormPage() {
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
   const isTopLevelUnit = (unitName: string) => unitHierarchy.some((unit) => unit.name === unitName && !unit.parentName);
   const isTopLevelGroup = isTopLevelUnit(fGroup);
+  const isEligibleManualScorer = (userScope: string, targetUnit: string) => {
+    const isTopLevel = unitHierarchy.some((unit) => unit.name === targetUnit && !unit.parentName);
+    return isTopLevel
+      ? userHasSuperiorScope(userScope, targetUnit)
+      : userHasStrictlyHigherScope(userScope, targetUnit);
+  };
   const eligibleManualScorerIds = users
-    .filter((user) => user.active && userHasSuperiorScope(user.scope, fGroup))
+    .filter((user) => user.active && isEligibleManualScorer(user.scope, fGroup))
     .map((user) => user.id);
   const selectedEligibleScorerIds = fManualScorerIds.filter((id) => eligibleManualScorerIds.includes(id));
   const retainEligibleScorerIds = (ids: string[], targetUnit: string) => ids.filter((id) =>
-    users.some((user) => user.id === id && user.active && userHasSuperiorScope(user.scope, targetUnit)),
+    users.some((user) => user.id === id && user.active && isEligibleManualScorer(user.scope, targetUnit)),
   );
   const fNoteRef = useRef<HTMLInputElement>(null);
   const fTransferDateRef = useRef<HTMLInputElement>(null);
@@ -99,7 +105,7 @@ export function PersonnelFormPage() {
       setFStatus('Đang hoạt động');
       const defaultGroup = selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE;
       setFGroup(defaultGroup);
-      setFScoringLocked(isTopLevelUnit(defaultGroup));
+      setFScoringLocked(false);
       setFManualScorerIds([]);
     }
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
@@ -245,7 +251,7 @@ export function PersonnelFormPage() {
             fSubjectCode={fSubjectCode}
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
-            setFGroup={(value) => { setFGroup(value); setFScoringLocked(isTopLevelUnit(value)); }}
+            setFGroup={(value) => { setFGroup(value); setFManualScorerIds((prev) => retainEligibleScorerIds(prev, value)); }}
             orgUnits={orgUnits}
             hiddenTopLevelUnit={hiddenTopLevelUnit}
             fCodeRef={fCodeRef}
@@ -269,7 +275,7 @@ export function PersonnelFormPage() {
                 Khóa chấm điểm quân nhân
               </label>
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết; chỉ tài khoản được chỉ định tại đây mới được chấm. Quân nhân thuộc đơn vị cấp cao nhất mặc định bật khóa.
+                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết; chỉ tài khoản được chỉ định tại đây mới được chấm. Việc khóa chấm điểm là tùy chọn, kể cả với quân nhân thuộc đơn vị cấp cao nhất.
               </p>
             </div>
           )}
@@ -277,10 +283,10 @@ export function PersonnelFormPage() {
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
               <div>
                 <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
-                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">Chỉ những tài khoản được chọn tại đây mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã khóa chấm điểm. Có thể chọn tài khoản thuộc đơn vị này hoặc cấp quản lý cao hơn.</p>
+                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">{isTopLevelGroup ? 'Chỉ tài khoản thuộc đơn vị này hoặc cấp quản lý cao hơn mới được chọn.' : 'Chỉ tài khoản thuộc đơn vị cấp trên mới được chọn; tài khoản cùng cấp không được chấm.'} Những tài khoản được chọn mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã khóa.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {users.filter((user) => user.active && userHasSuperiorScope(user.scope, fGroup)).map((user) => (
+                {users.filter((user) => user.active && isEligibleManualScorer(user.scope, fGroup)).map((user) => (
                   <label key={user.id} className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface">
                     <input type="checkbox" checked={fManualScorerIds.includes(user.id)} onChange={(event) => setFManualScorerIds((prev) => event.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id))} className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
                     <span className="min-w-0"><span className="block font-medium">{user.name}</span><span className="block text-[11px] text-on-surface-variant">{user.username} · {user.scope}</span></span>

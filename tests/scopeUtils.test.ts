@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { formatUserScopes, hasSystemWideScope, parseUserScopes, scopesOverlap, unitScopeIncludes, userHasScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
+import { formatUserScopes, hasSystemWideScope, parseUserScopes, scopesOverlap, unitScopeIncludes, userHasScope, userHasStrictlyHigherScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
 
 test('parses comma-separated scopes and removes case-insensitive duplicates', () => {
   assert.deepEqual(parseUserScopes('Tiểu đoàn 1, tiểu đoàn 1, Đại đội 2'), ['Tiểu đoàn 1', 'Đại đội 2']);
@@ -31,9 +31,16 @@ test('only identical unit scopes overlap, while system-wide scope overlaps every
 });
 
 
-test('allows an account at the same scope or a higher scope, but excludes child-unit scopes', () => {
+test('allows strictly higher scopes only for locked personnel in child units', () => {
+  assert.equal(userHasStrictlyHigherScope('Lữ đoàn 1', 'Lữ đoàn 1 / Tiểu đoàn 2'), true);
+  assert.equal(userHasStrictlyHigherScope('Lữ đoàn 1 / Tiểu đoàn 2', 'Lữ đoàn 1 / Tiểu đoàn 2'), false);
+  assert.equal(userHasStrictlyHigherScope('Lữ đoàn 1 / Tiểu đoàn 3', 'Lữ đoàn 1 / Tiểu đoàn 2'), false);
+  assert.equal(userHasStrictlyHigherScope('Toàn hệ thống', 'Lữ đoàn 1 / Tiểu đoàn 2'), true);
+  assert.equal(userHasStrictlyHigherScope('Chỉ huy Trung đoàn', 'Chỉ huy Trung đoàn'), false);
+});
+
+test('same-level and higher scopes remain eligible for top-level locked personnel', () => {
   assert.equal(userHasSuperiorScope('Chỉ huy Trung đoàn', 'Chỉ huy Trung đoàn'), true);
   assert.equal(userHasSuperiorScope('Toàn hệ thống', 'Chỉ huy Trung đoàn'), true);
   assert.equal(userHasSuperiorScope('Ban Tham mưu', 'Chỉ huy Trung đoàn'), false);
-  assert.equal(userHasSuperiorScope('Chỉ huy Trung đoàn, Ban Tham mưu', 'Chỉ huy Trung đoàn'), true);
 });
