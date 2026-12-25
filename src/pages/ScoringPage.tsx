@@ -379,7 +379,7 @@ export function ScoringPage() {
           </div>
           {!canManageManualScore ? (
             <p className="rounded-lg bg-surface-container-low p-3 text-[13px] text-on-surface-variant">
-              Hồ sơ đã khóa chấm điểm. Chỉ cấp quản lý có phạm vi cấp trên mới được nhập điểm tổng kết thủ công.
+              {currentSubject.group === 'Chỉ huy Trung đoàn' ? 'Tài khoản của bạn chưa được chỉ định chấm hồ sơ này. Chỉ tài khoản được chọn trong hồ sơ quân nhân mới được nhập hoặc sửa điểm.' : 'Hồ sơ đã khóa chấm điểm. Chỉ tài khoản có phạm vi từ đơn vị cha trực tiếp trở lên mới được nhập hoặc sửa điểm tổng kết thủ công.'}
             </p>
           ) : (
             <>
