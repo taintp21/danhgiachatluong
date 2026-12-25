@@ -247,6 +247,7 @@ export function ClassificationPage() {
 
       <ClassificationTable
         pageSlice={pageSlice}
+        hiddenTopLevelUnit={hiddenTopLevelUnit}
         filteredCount={filtered.length}
         periodMode={periodMode}
         sortField={sortField}
