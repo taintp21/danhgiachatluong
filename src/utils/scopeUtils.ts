@@ -54,7 +54,7 @@ export function userHasSuperiorScope(userScope: string | undefined | null, targe
   if (!target) return false;
   return parseUserScopes(userScope).some((scope) => {
     const parent = normalizeScopePath(scope);
-    return parent === 'toàn hệ thống' || target.startsWith(`${parent} / `);
+    return parent === 'toàn hệ thống' || target === parent || target.startsWith(`${parent} / `);
   });
 }
 
