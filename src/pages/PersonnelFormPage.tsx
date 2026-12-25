@@ -8,6 +8,7 @@ import { MAIN_ADMIN_SCOPE } from '../data/initialData';
 import { getDisplayMilitaryCode } from '../utils/subjectUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
+import { userHasSuperiorScope } from '../utils/scopeUtils';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
@@ -65,6 +66,8 @@ export function PersonnelFormPage() {
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
   const fPositionRef = useRef<HTMLInputElement>(null);
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
+  const isTopLevelUnit = (unitName: string) => unitHierarchy.some((unit) => unit.name === unitName && !unit.parentName);
+  const isTopLevelGroup = isTopLevelUnit(fGroup);
   const fNoteRef = useRef<HTMLInputElement>(null);
   const fTransferDateRef = useRef<HTMLInputElement>(null);
   const fTransferDestRef = useRef<HTMLInputElement>(null);
@@ -81,14 +84,15 @@ export function PersonnelFormPage() {
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
-      setFScoringLocked(Boolean(editingSubject.scoringLocked));
+      setFScoringLocked(Boolean(editingSubject.scoringLocked) || isTopLevelUnit(editingSubject.group));
       setFManualScorerIds(editingSubject.manualScorerIds ?? []);
     } else {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
       setFStatus('Đang hoạt động');
-      setFGroup(selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
-      setFScoringLocked(false);
+      const defaultGroup = selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE;
+      setFGroup(defaultGroup);
+      setFScoringLocked(isTopLevelUnit(defaultGroup));
       setFManualScorerIds([]);
     }
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
@@ -110,7 +114,7 @@ export function PersonnelFormPage() {
     setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
-    setFScoringLocked(Boolean(editingSubject?.scoringLocked));
+    setFScoringLocked(Boolean(editingSubject?.scoringLocked) || isTopLevelUnit(editingSubject?.group ?? ''));
     setFManualScorerIds(editingSubject?.manualScorerIds ?? []);
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
@@ -183,7 +187,7 @@ export function PersonnelFormPage() {
       status: fStatus,
       note: combinedNote,
       scoringLocked: fScoringLocked,
-      manualScorerIds: fGroup === 'Chỉ huy Trung đoàn' ? fManualScorerIds : [],
+      manualScorerIds: isTopLevelGroup ? fManualScorerIds : [],
     };
 
     if (editingSubject) {
@@ -229,7 +233,7 @@ export function PersonnelFormPage() {
             fSubjectCode={fSubjectCode}
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
-            setFGroup={setFGroup}
+            setFGroup={(value) => { setFGroup(value); setFScoringLocked(isTopLevelUnit(value)); }}
             orgUnits={orgUnits}
             hiddenTopLevelUnit={hiddenTopLevelUnit}
             fCodeRef={fCodeRef}
@@ -241,14 +245,14 @@ export function PersonnelFormPage() {
             fTransferDestRef={fTransferDestRef}
             fTransferReasonRef={fTransferReasonRef}
           />
-          {isAdmin && fGroup === 'Chỉ huy Trung đoàn' && (
+          {isAdmin && isTopLevelGroup && (
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
               <div>
                 <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
                 <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">Quân nhân thuộc Chỉ huy Trung đoàn chỉ được chấm bởi những tài khoản được chọn tại đây. Tài khoản khác vẫn nhìn thấy hồ sơ nhưng không thể nhập hoặc sửa điểm.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {users.filter((user) => user.active).map((user) => (
+                {users.filter((user) => user.active && userHasSuperiorScope(user.scope, fGroup)).map((user) => (
                   <label key={user.id} className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface">
                     <input type="checkbox" checked={fManualScorerIds.includes(user.id)} onChange={(event) => setFManualScorerIds((prev) => event.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id))} className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
                     <span className="min-w-0"><span className="block font-medium">{user.name}</span><span className="block text-[11px] text-on-surface-variant">{user.username} · {user.scope}</span></span>
@@ -267,10 +271,10 @@ export function PersonnelFormPage() {
                   onChange={(event) => setFScoringLocked(event.target.checked)}
                   className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
                 />
-                Khóa quân nhân
+                Khóa chấm điểm quân nhân
               </label>
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Khi bật đối với quân nhân thuộc đơn vị cấp cao nhất, biểu mẫu chấm điểm sẽ chuyển sang nhập một điểm tổng kết duy nhất. Quân nhân thuộc các đơn vị cấp dưới vẫn chấm theo bộ tiêu chí.
+                Quân nhân thuộc đơn vị cấp cao nhất mặc định được khóa chấm theo tiêu chí và chuyển sang hình thức nhập một điểm tổng kết. Chỉ tài khoản có phạm vi quản lý ngang cấp hoặc cao hơn mới được chỉ định chấm điểm.
               </p>
             </div>
           )}
