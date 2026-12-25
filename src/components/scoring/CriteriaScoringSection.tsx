@@ -165,15 +165,12 @@ export function CriteriaScoringSection({
                           <table className="w-full text-left border-collapse min-w-[980px]">
                             <thead className="bg-surface-container-low/50">
                               <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
-                                <th className="px-4 py-2.5 w-16" rowSpan={2}>TT</th>
-                                <th className="px-4 py-2.5" rowSpan={2}>Nội dung đánh giá</th>
-                                <th className="px-3 py-2.5 text-center" colSpan={3}>Điểm</th>
-                                <th className="px-4 py-2.5 w-[240px]" rowSpan={2}>Ghi chú</th>
-                              </tr>
-                              <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
+                                <th className="px-4 py-2.5 w-16">TT</th>
+                                <th className="px-4 py-2.5">Nội dung đánh giá</th>
                                 <th className="px-3 py-2.5 text-center w-24">Tối đa</th>
                                 <th className="px-3 py-2.5 text-center w-28">Tự chấm</th>
                                 <th className="px-3 py-2.5 text-center w-36">Tập thể chỉ huy đơn vị chấm</th>
+                                <th className="px-4 py-2.5 w-[240px]">Ghi chú</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-outline-variant/60">
