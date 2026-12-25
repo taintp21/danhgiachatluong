@@ -163,7 +163,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, subjects });
   });
 
-  router.post('/subjects', requireAuth, (req, res) => {
+  router.post('/subjects', requireAuth, (req: AuthenticatedRequest, res) => {
     const { subject, systemLog } = (req.body ?? {}) as {
       subject?: Omit<SubjectRecord, 'id'>; systemLog?: SystemLogEntry;
     };
@@ -181,7 +181,7 @@ export function createApiRouter(): Router {
     res.json({ ok: true, subject: createdSubject, version: createdSubject.version });
   });
 
-  router.put('/subjects/:id', requireAuth, (req, res) => {
+  router.put('/subjects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
     const { subject, systemLog, expectedVersion } = (req.body ?? {}) as {
       subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
     };
