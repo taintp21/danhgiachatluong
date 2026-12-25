@@ -327,13 +327,16 @@ export function createApiRouter(): Router {
     }
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
     const actorIsAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
-    const subject = readFullState().subjects.find((item) => item.id === score.subjectId);
+    const scoreState = readFullState();
+    const subject = scoreState.subjects.find((item) => item.id === score.subjectId);
+    const existingScore = scoreState.scores.find((item) => item.subjectId === score.subjectId && item.period === score.period);
     if (!subject) {
       res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ quân nhân cần chấm điểm.' });
       return;
     }
     const canEnterManualScore = actorIsAdmin || hasSystemWideScope(actor?.scope);
-    if (subject.scoringLocked) {
+    const requiresManualScoring = Boolean(subject.scoringLocked || existingScore?.manualScore);
+    if (requiresManualScoring) {
       if (!score.manualScore) {
         res.status(403).json({ ok: false, error: 'Hồ sơ này đã khóa chấm theo tiêu chí; chỉ được nhập điểm tổng kết thủ công.' });
         return;
@@ -366,7 +369,7 @@ export function createApiRouter(): Router {
     const currentVersion = getScoreVersion(score.subjectId, score.period);
     if (currentVersion > 0) {
       const canReviseSavedScore = Boolean(
-        actorIsAdmin || (subject.scoringLocked && score.manualScore && canEnterManualScore),
+        actorIsAdmin || (requiresManualScoring && score.manualScore && canEnterManualScore),
       );
       if (!canReviseSavedScore) {
         res.status(403).json({
