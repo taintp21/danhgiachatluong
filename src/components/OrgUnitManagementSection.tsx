@@ -40,6 +40,7 @@ export function OrgUnitManagementSection() {
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
   const [draggingUnit, setDraggingUnit] = useState<string | null>(null);
   const [dragOverUnit, setDragOverUnit] = useState<string | null>(null);
+  const [dragOverPosition, setDragOverPosition] = useState<'before' | 'inside' | 'after' | null>(null);
   const [pendingMove, setPendingMove] = useState<{ source: string; target: string } | null>(null);
   useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
 
@@ -179,6 +180,7 @@ export function OrgUnitManagementSection() {
     const sourceUnit = draggingUnit;
     setDraggingUnit(null);
     setDragOverUnit(null);
+    setDragOverPosition(null);
     if (!sourceUnit || sourceUnit === targetUnit) return;
     const source = unitHierarchy.find((item) => item.name === sourceUnit);
     const target = unitHierarchy.find((item) => item.name === targetUnit);
@@ -296,7 +298,7 @@ export function OrgUnitManagementSection() {
             >
               <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
                 <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Kéo một đơn vị vào giữa dòng đơn vị cha để chuyển vào bên trong (có bước xác nhận); thả sát mép trên/dưới để đổi thứ tự cùng cấp.
+                  Kéo thả vào 40% phía trên/dưới của dòng để đổi thứ tự cùng cấp; vùng giữa 20% dùng để chuyển vào đơn vị cha (có bước xác nhận).
                 </p>
                 <button
                   type="button"
@@ -339,8 +341,8 @@ export function OrgUnitManagementSection() {
                           draggable
                           onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }}
                           onDragEnter={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); setDragOverUnit(unit); } }}
-                          onDragOver={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setDragOverUnit(unit); } }}
-                          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOverUnit((current) => current === unit ? null : current); }}
+                          onDragOver={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setDragOverUnit(unit); const bounds = event.currentTarget.getBoundingClientRect(); const position = (event.clientY - bounds.top) / Math.max(bounds.height, 1); const source = unitHierarchy.find((item) => item.name === draggingUnit); const target = unitHierarchy.find((item) => item.name === unit); setDragOverPosition(source && target && source.parentName !== target.parentName ? 'inside' : position < 0.4 ? 'before' : position > 0.6 ? 'after' : 'inside'); } }}
+                          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { setDragOverUnit((current) => current === unit ? null : current); setDragOverPosition(null); } }}
                           onDrop={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
@@ -349,16 +351,16 @@ export function OrgUnitManagementSection() {
                             const bounds = event.currentTarget.getBoundingClientRect();
                             const position = (event.clientY - bounds.top) / Math.max(bounds.height, 1);
                             const dropPosition = source && target && source.parentName === target.parentName
-                              ? position < 0.25 ? 'before' : position > 0.75 ? 'after' : 'inside'
+                              ? position < 0.4 ? 'before' : position > 0.6 ? 'after' : 'inside'
                               : 'inside';
                             void handleDropUnit(unit, dropPosition);
                           }}
-                          onDragEnd={() => { setDraggingUnit(null); setDragOverUnit(null); }}
+                          onDragEnd={() => { setDraggingUnit(null); setDragOverUnit(null); setDragOverPosition(null); }}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
                           onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
-                          className={`transition-colors cursor-grab active:cursor-grabbing ${draggingUnit === unit ? 'opacity-35' : 'hover:bg-surface-container-low/40'} ${dragOverUnit === unit ? 'bg-primary/10 ring-2 ring-inset ring-primary' : ''} ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
+                          className={`transition-colors cursor-grab active:cursor-grabbing ${draggingUnit === unit ? 'opacity-35' : 'hover:bg-surface-container-low/40'} ${dragOverUnit === unit && dragOverPosition === 'inside' ? 'bg-primary/10 ring-2 ring-inset ring-primary' : ''} ${dragOverUnit === unit && dragOverPosition === 'before' ? 'border-t-4 border-t-primary bg-primary/5' : ''} ${dragOverUnit === unit && dragOverPosition === 'after' ? 'border-b-4 border-b-primary bg-primary/5' : ''} ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
                         >
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
                             <span className="inline-flex items-center gap-1"><GripVertical className="h-4 w-4 text-on-surface-variant/60" aria-hidden="true" />{idx + 1}</span>
@@ -370,7 +372,7 @@ export function OrgUnitManagementSection() {
                                   {isCollapsed ? <FolderPlus className="w-5 h-5" /> : <FolderMinus className="w-5 h-5" />}
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
-                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit.split(' / ').pop() ?? unit}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">Thả để chọn đơn vị cha</span> : null}
+                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit.split(' / ').pop() ?? unit}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{dragOverPosition === 'before' ? 'Thả để đưa lên trên' : dragOverPosition === 'after' ? 'Thả để đưa xuống dưới' : 'Thả để chọn đơn vị cha'}</span> : null}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
