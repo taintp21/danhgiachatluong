@@ -91,7 +91,7 @@ export function useScoringOperations({
       const subject = subjects.find((s) => s.id === payload.subjectId);
       const validation = validateScoreSave(
         existing,
-        existing?.manualScore
+        payload.manualScore
           ? Boolean(subject && canManageManualScores(subject))
           : isAccountAdmin,
         payload.reason,
