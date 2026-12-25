@@ -28,6 +28,7 @@ interface ClassificationControlsPanelProps {
   orgFilter: string;
   setOrgFilter: (value: string) => void;
   orgUnits: string[];
+  hiddenTopLevelUnit: string | null;
   search: string;
   setSearch: (value: string) => void;
   onFilterChange: () => void;
@@ -50,6 +51,7 @@ export function ClassificationControlsPanel({
   orgFilter,
   setOrgFilter,
   orgUnits,
+  hiddenTopLevelUnit,
   search,
   setSearch,
   onFilterChange,
@@ -184,7 +186,12 @@ export function ClassificationControlsPanel({
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="all">Tất cả đơn vị</option>
-            {orgUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+            {orgUnits.map((unit) => {
+              const label = hiddenTopLevelUnit && unit.startsWith(`${hiddenTopLevelUnit} / `)
+                ? unit.slice(hiddenTopLevelUnit.length + 3)
+                : unit;
+              return <option key={unit} value={unit}>{label}</option>;
+            })}
           </select>
         </div>
 
