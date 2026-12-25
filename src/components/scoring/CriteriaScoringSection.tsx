@@ -10,11 +10,13 @@ interface CriteriaScoringSectionProps {
   visibleSections: CriteriaSection[];
   expandedSections: Record<string, boolean>;
   criteriaValues: CriteriaScoreBreakdown;
+  criterionNotes: Record<string, string>;
   allChecked: boolean;
   onFillAllMax: () => void;
   onToggleSection: (code: string) => void;
   onFillMaxSection: (section: CriteriaSection) => void;
   onUpdateCriterionValue: (code: string, raw: string, max: number) => void;
+  onUpdateCriterionNote: (code: string, note: string) => void;
 }
 
 export function CriteriaScoringSection({
@@ -25,11 +27,13 @@ export function CriteriaScoringSection({
   visibleSections,
   expandedSections,
   criteriaValues,
+  criterionNotes,
   allChecked,
   onFillAllMax,
   onToggleSection,
   onFillMaxSection,
   onUpdateCriterionValue,
+  onUpdateCriterionNote,
 }: CriteriaScoringSectionProps) {
   const isCriteriaExpanded = expanded || Boolean(globalSearch.trim());
 
@@ -151,34 +155,52 @@ export function CriteriaScoringSection({
 
                       {!isCollapsed && (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left border-collapse">
+                          <table className="w-full text-left border-collapse min-w-[760px]">
+                            <thead className="bg-surface-container-low/50">
+                              <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
+                                <th className="px-4 py-2.5 w-16">TT</th>
+                                <th className="px-4 py-2.5">Nội dung đánh giá</th>
+                                <th className="px-3 py-2.5 text-center w-24">Điểm tối đa</th>
+                                <th className="px-3 py-2.5 text-center w-24">Điểm</th>
+                                <th className="px-4 py-2.5 w-[260px]">Ghi chú</th>
+                              </tr>
+                            </thead>
                             <tbody className="divide-y divide-outline-variant/60">
                               {sec.items.map((item) => {
                                 const val = criteriaValues[item.code] ?? 0;
-                                const isChecked = val > 0;
                                 return (
-                                  <tr key={item.id} className="hover:bg-surface-container-low/40">
-                                    <td className="px-4 py-3 font-mono text-[13px] font-medium text-on-surface-variant tabular-nums align-top w-14">
+                                  <tr key={item.id} className="hover:bg-surface-container-low/40 align-top">
+                                    <td className="px-4 py-3 font-mono text-[13px] font-medium text-on-surface-variant tabular-nums">
                                       {item.code}
                                     </td>
-                                    <td className="px-4 py-3 align-top">
+                                    <td className="px-4 py-3">
                                       <p className="font-body text-[13px] text-on-surface leading-relaxed">
                                         {item.desc || item.name}
                                       </p>
                                     </td>
-                                    <td className="px-4 py-3 text-center align-top w-16">
+                                    <td className="px-3 py-3 text-center">
+                                      <span className="font-mono text-[13px] text-on-surface-variant tabular-nums">{item.max}</span>
+                                    </td>
+                                    <td className="px-3 py-3">
                                       <input
-                                        type="checkbox"
-                                        aria-label={`Cộng điểm mục ${item.code}`}
-                                        checked={isChecked}
-                                        onChange={(e) => {
-                                          onUpdateCriterionValue(
-                                            item.code,
-                                            e.target.checked ? String(item.max) : '0',
-                                            item.max,
-                                          );
-                                        }}
-                                        className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 cursor-pointer accent-primary"
+                                        type="number"
+                                        min="0"
+                                        max={item.max}
+                                        step="0.1"
+                                        aria-label={`Điểm mục ${item.code}, tối đa ${item.max}`}
+                                        value={val}
+                                        onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
+                                        className="w-20 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none"
+                                      />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <textarea
+                                        rows={2}
+                                        aria-label={`Ghi chú mục ${item.code}`}
+                                        value={criterionNotes[item.code] ?? ''}
+                                        onChange={(event) => onUpdateCriterionNote(item.code, event.target.value)}
+                                        placeholder="Nhập ghi chú..."
+                                        className="w-full min-w-[220px] resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-[12px] leading-5 text-on-surface focus:border-primary focus:outline-none"
                                       />
                                     </td>
                                   </tr>
