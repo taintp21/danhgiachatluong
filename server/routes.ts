@@ -366,7 +366,7 @@ export function createApiRouter(): Router {
     const requiresManualScoring = Boolean(subject.scoringLocked || isRegimentalCommandSubject || existingScore?.manualScore);
     if (requiresManualScoring) {
       if (!score.manualScore) {
-        res.status(403).json({ ok: false, error: 'Hồ sơ này đã khóa chấm theo tiêu chí; chỉ được nhập điểm tổng kết thủ công.' });
+        res.status(403).json({ ok: false, error: isRegimentalCommandSubject ? 'Quân nhân thuộc Chỉ huy Trung đoàn phải được chấm bằng điểm tổng kết thủ công.' : 'Hồ sơ này đã khóa chấm theo tiêu chí; chỉ được nhập điểm tổng kết thủ công.' });
         return;
       }
       if (!canEnterManualScore) {
