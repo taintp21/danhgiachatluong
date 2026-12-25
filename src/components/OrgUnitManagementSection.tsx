@@ -39,6 +39,8 @@ export function OrgUnitManagementSection() {
   const [collapsedOrgUnits, setCollapsedOrgUnits] = useState<Set<string> | null>(null);
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
   const [draggingUnit, setDraggingUnit] = useState<string | null>(null);
+  const [dragOverUnit, setDragOverUnit] = useState<string | null>(null);
+  const [pendingMove, setPendingMove] = useState<{ source: string; target: string } | null>(null);
   useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
 
   const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
@@ -122,16 +124,66 @@ export function OrgUnitManagementSection() {
     }
   };
 
+  const confirmMoveUnit = () => {
+    if (!pendingMove) return;
+    const { source: sourceUnit, target: targetUnit } = pendingMove;
+    const source = unitHierarchy.find((item) => item.name === sourceUnit);
+    const target = unitHierarchy.find((item) => item.name === targetUnit);
+    if (!source || !target) {
+      setPendingMove(null);
+      return;
+    }
+    const descendants = new Set<string>();
+    const collect = (name: string) => {
+      if (descendants.has(name)) return;
+      descendants.add(name);
+      unitHierarchy.filter((item) => item.parentName === name).forEach((item) => collect(item.name));
+    };
+    collect(sourceUnit);
+    if (descendants.has(targetUnit)) {
+      showToast('Không thể chuyển đơn vị vào chính nó hoặc đơn vị cấp dưới.', 'error');
+      setPendingMove(null);
+      return;
+    }
+    const leafName = sourceUnit.split(' / ').pop() ?? sourceUnit;
+    const nextRoot = `${targetUnit} / ${leafName}`;
+    const remap = new Map([...descendants].map((name) => [
+      name,
+      name === sourceUnit ? nextRoot : nextRoot + name.slice(sourceUnit.length),
+    ]));
+    const nextHierarchy = unitHierarchy.map((item) => ({
+      name: remap.get(item.name) ?? item.name,
+      parentName: item.name === sourceUnit
+        ? targetUnit
+        : item.parentName
+          ? remap.get(item.parentName) ?? item.parentName
+          : null,
+    }));
+    const result = updateOrgUnit(sourceUnit, leafName, targetUnit);
+    setPendingMove(null);
+    if (!result.ok) {
+      showToast(result.error || 'Không thể chuyển đơn vị.', 'error');
+      return;
+    }
+    setUnitHierarchy(nextHierarchy);
+    setCollapsedOrgUnits((prev) => {
+      if (!prev) return prev;
+      const next = new Set(prev);
+      descendants.forEach((name) => { if (next.delete(name)) next.add(remap.get(name)!); });
+      return next;
+    });
+    showToast(`Đã chuyển "${leafName}" vào "${targetUnit.split(' / ').pop() ?? targetUnit}".`);
+  };
+
   const handleDropUnit = async (targetUnit: string, dropPosition: 'inside' | 'before' | 'after') => {
     const sourceUnit = draggingUnit;
     setDraggingUnit(null);
+    setDragOverUnit(null);
     if (!sourceUnit || sourceUnit === targetUnit) return;
     const source = unitHierarchy.find((item) => item.name === sourceUnit);
     const target = unitHierarchy.find((item) => item.name === targetUnit);
     if (!source || !target) return;
 
-    // Thả vào giữa dòng sẽ chuyển đơn vị vào bên trong đơn vị đích.
-    // Với đơn vị khác cấp, giữ hành vi chuyển vào đơn vị đích như trước.
     if (source.parentName !== target.parentName || dropPosition === 'inside') {
       const descendants = new Set<string>();
       const collect = (name: string) => {
@@ -144,33 +196,7 @@ export function OrgUnitManagementSection() {
         showToast('Không thể chuyển đơn vị vào chính nó hoặc đơn vị cấp dưới.', 'error');
         return;
       }
-      const leafName = sourceUnit.split(' / ').pop() ?? sourceUnit;
-      const nextRoot = `${targetUnit} / ${leafName}`;
-      const remap = new Map([...descendants].map((name) => [
-        name,
-        name === sourceUnit ? nextRoot : nextRoot + name.slice(sourceUnit.length),
-      ]));
-      const nextHierarchy = unitHierarchy.map((item) => ({
-        name: remap.get(item.name) ?? item.name,
-        parentName: item.name === sourceUnit
-          ? targetUnit
-          : item.parentName
-            ? remap.get(item.parentName) ?? item.parentName
-            : null,
-      }));
-      const result = updateOrgUnit(sourceUnit, leafName, targetUnit);
-      if (!result.ok) {
-        showToast(result.error || 'Không thể chuyển đơn vị.', 'error');
-        return;
-      }
-      setUnitHierarchy(nextHierarchy);
-      setCollapsedOrgUnits((prev) => {
-        if (!prev) return prev;
-        const next = new Set(prev);
-        descendants.forEach((name) => { if (next.delete(name)) next.add(remap.get(name)!); });
-        return next;
-      });
-      showToast(`Đã chuyển "${leafName}" vào "${targetUnit.split(' / ').pop() ?? targetUnit}".`);
+      setPendingMove({ source: sourceUnit, target: targetUnit });
       return;
     }
 
@@ -270,7 +296,7 @@ export function OrgUnitManagementSection() {
             >
               <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
                 <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Kéo thả vào giữa dòng một đơn vị để chuyển đơn vị vào bên trong; thả sát mép trên/dưới để sắp xếp thứ tự cùng cấp.
+                  Kéo một đơn vị vào giữa dòng đơn vị cha để chuyển vào bên trong (có bước xác nhận); thả sát mép trên/dưới để đổi thứ tự cùng cấp.
                 </p>
                 <button
                   type="button"
@@ -312,7 +338,9 @@ export function OrgUnitManagementSection() {
                           key={unit}
                           draggable
                           onDragStart={(event) => { event.stopPropagation(); setDraggingUnit(unit); event.dataTransfer.effectAllowed = 'move'; }}
-                          onDragOver={(event) => { if (draggingUnit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
+                          onDragEnter={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); setDragOverUnit(unit); } }}
+                          onDragOver={(event) => { if (draggingUnit && draggingUnit !== unit) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setDragOverUnit(unit); } }}
+                          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOverUnit((current) => current === unit ? null : current); }}
                           onDrop={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
@@ -325,12 +353,12 @@ export function OrgUnitManagementSection() {
                               : 'inside';
                             void handleDropUnit(unit, dropPosition);
                           }}
-                          onDragEnd={() => setDraggingUnit(null)}
+                          onDragEnd={() => { setDraggingUnit(null); setDragOverUnit(null); }}
                           tabIndex={hasChildren ? 0 : undefined}
                           aria-expanded={hasChildren ? !isCollapsed : undefined}
                           onClick={hasChildren ? () => setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }) : undefined}
                           onKeyDown={hasChildren ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCollapsedOrgUnits((prev) => { const next = new Set(prev ?? effectiveCollapsedOrgUnits); if (next.has(unit)) next.delete(unit); else next.add(unit); return next; }); } } : undefined}
-                          className={`hover:bg-surface-container-low/40 transition-colors ${draggingUnit === unit ? 'opacity-40' : ''} cursor-grab active:cursor-grabbing ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
+                          className={`transition-colors cursor-grab active:cursor-grabbing ${draggingUnit === unit ? 'opacity-35' : 'hover:bg-surface-container-low/40'} ${dragOverUnit === unit ? 'bg-primary/10 ring-2 ring-inset ring-primary' : ''} ${hasChildren ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]' : ''}`}
                         >
                           <td className="px-5 py-3.5 font-mono text-[13px] text-on-surface-variant tabular-nums">
                             <span className="inline-flex items-center gap-1"><GripVertical className="h-4 w-4 text-on-surface-variant/60" aria-hidden="true" />{idx + 1}</span>
@@ -342,7 +370,7 @@ export function OrgUnitManagementSection() {
                                   {isCollapsed ? <FolderPlus className="w-5 h-5" /> : <FolderMinus className="w-5 h-5" />}
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
-                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit.split(' / ').pop() ?? unit}
+                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit.split(' / ').pop() ?? unit}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">Thả để chọn đơn vị cha</span> : null}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
@@ -379,6 +407,59 @@ export function OrgUnitManagementSection() {
           )}
         </AnimatePresence>
       </section>
+
+      <AnimatePresence>
+        {pendingMove && (
+          <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingMove(null); }}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-org-unit-move-title"
+              className="w-full max-w-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-2xl"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 id="confirm-org-unit-move-title" className="text-base font-semibold text-on-surface">Xác nhận chuyển đơn vị</h3>
+                  <p className="mt-1 text-sm text-on-surface-variant">Bạn sắp thay đổi vị trí của đơn vị trong cây tổ chức.</p>
+                </div>
+                <button type="button" onClick={() => setPendingMove(null)} aria-label="Đóng" className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-high">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="my-4 space-y-2 rounded-xl border border-outline-variant bg-surface-container-low/50 p-3 text-sm">
+                <div>
+                  <p className="text-xs font-medium text-on-surface-variant">Đơn vị được chuyển</p>
+                  <p className="mt-0.5 font-semibold text-on-surface">{pendingMove.source.split(' / ').pop()}</p>
+                  <p className="text-xs text-on-surface-variant">{pendingMove.source}</p>
+                </div>
+                <div className="flex items-center gap-2 text-primary"><CornerDownRight className="h-4 w-4" /><span className="text-xs font-semibold">Chuyển vào bên trong</span></div>
+                <div>
+                  <p className="text-xs font-medium text-on-surface-variant">Đơn vị cha mới</p>
+                  <p className="mt-0.5 font-semibold text-on-surface">{pendingMove.target.split(' / ').pop()}</p>
+                  <p className="text-xs text-on-surface-variant">{pendingMove.target}</p>
+                </div>
+              </div>
+              <p className="text-xs leading-5 text-on-surface-variant">Các đơn vị cấp dưới, quân nhân và phạm vi tài khoản liên quan sẽ được cập nhật theo đơn vị mới.</p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setPendingMove(null)} className="rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-on-surface hover:bg-surface-container-low">Hủy</button>
+                <button type="button" onClick={confirmMoveUnit} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90">Xác nhận chuyển</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <OrgUnitManagementModals
         unitModalMode={unitModalMode}
