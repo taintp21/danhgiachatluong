@@ -51,7 +51,8 @@ export function ScoringPage() {
   }, [orgUnits]);
 
   const hiddenTopLevelUnit = useMemo(() => {
-    if (!canManageCriteria) return null;
+    const hasOnlySystemWideScope = currentUser?.scope.split(',').some((scope) => scope.trim().toLowerCase() === 'toàn hệ thống');
+    if (!hasOnlySystemWideScope) return null;
     const hierarchy = new Map(unitHierarchy.map(({ name, parentName }) => [name, parentName]));
     orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
     const roots = [...hierarchy.entries()].filter(([, parent]) => !parent || !hierarchy.has(parent));
