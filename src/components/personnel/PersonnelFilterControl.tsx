@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Filter, X } from 'lucide-react';
 import { PERSONNEL_GROUP_CODES } from '../../data/initialData';
+import { formatOrgUnitFilterLabel } from '../../utils/orgUnitDisplay';
 
 interface PersonnelFilterControlProps {
   codeFilter: string;
@@ -159,9 +160,7 @@ export function PersonnelFilterControl({
                     <option value="all">Tất cả đơn vị</option>
                     {orgUnits.map((unit) => (
                       <option key={unit} value={unit}>
-                        {displayUnitPrefix && unit.startsWith(`${displayUnitPrefix} / `)
-                          ? unit.slice(displayUnitPrefix.length + 3)
-                          : unit}
+                        {formatOrgUnitFilterLabel(unit, displayUnitPrefix ?? null)}
                       </option>
                     ))}
                   </select>
