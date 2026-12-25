@@ -7,6 +7,7 @@ import { CURRENT_MONTH_VALUE } from '../data/initialData';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
+import { calculateSixMonthScore, getCompletedSixMonthOptions } from '../utils/sixMonthScoring';
 import {
   formatTierRangeCompact,
   getNormalizedTiers,
@@ -16,7 +17,7 @@ export function ClassificationPage() {
   const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
     useAppData();
 
-  const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'year'>('month');
+  const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'half-year' | 'year'>('month');
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
 
   useEffect(() => {
@@ -72,13 +73,16 @@ export function ClassificationPage() {
     return ordered;
   }, [unitHierarchy, orgUnits]);
   const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
+  const sixMonthOptions = useMemo(() => getCompletedSixMonthOptions(scores.map((score) => score.period)), [scores]);
   const annualOptions = useMemo(() => getCompletedAnnualOptions(scores.map((score) => score.period)), [scores]);
+  const [selectedSixMonth, setSelectedSixMonth] = useState(() => getCompletedSixMonthOptions([])[0]?.value ?? '');
   const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
   const [selectedQuarter, setSelectedQuarter] = useState(() => {
     const options = getCompletedQuarterOptions([]);
     return options[0]?.value ?? '';
   });
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
+  const selectedSixMonthOption = sixMonthOptions.find((option) => option.value === selectedSixMonth) ?? sixMonthOptions[0];
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -103,7 +107,9 @@ export function ClassificationPage() {
     ? `Tháng ${monthShort}`
     : periodMode === 'quarter'
       ? selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc'
-      : selectedAnnualOption?.label ?? 'Chưa có năm đánh giá đã kết thúc';
+      : periodMode === 'half-year'
+        ? selectedSixMonthOption?.label ?? 'Chưa có kỳ 6 tháng đã kết thúc'
+        : selectedAnnualOption?.label ?? 'Chưa có năm đánh giá đã kết thúc';
   const monthRecords = useMemo(() => {
     const monthScores = scores.filter((score) => score.period === month);
     const sortedSaved = monthScores
@@ -153,6 +159,29 @@ export function ClassificationPage() {
     return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
   }, [subjects, scores, selectedQuarterOption]);
 
+  const sixMonthRecords = useMemo(() => {
+    if (!selectedSixMonthOption) return [];
+    const { startYear, half, label } = selectedSixMonthOption;
+    const records = subjects.map((subject) => {
+      const monthlyScores = scores.filter((score) => score.subjectId === subject.id);
+      const summary = calculateSixMonthScore(monthlyScores, startYear, half);
+      return {
+        subjectId: subject.id,
+        name: subject.name,
+        level: subject.rank,
+        org: subject.group,
+        score: summary.score,
+        article14Violation: summary.article14Violation,
+        status: 'Đã tổng hợp',
+        rank: null as number | null,
+        period: label,
+      };
+    });
+    const sorted = [...records].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    const rankMap = new Map(sorted.map((record, index) => [record.subjectId, index + 1]));
+    return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
+  }, [subjects, scores, selectedSixMonthOption]);
+
   const annualRecords = useMemo(() => {
     if (!selectedAnnualOption) return [];
     const records = subjects.map((subject) => {
@@ -179,7 +208,9 @@ export function ClassificationPage() {
     ? monthRecords
     : periodMode === 'quarter'
       ? quarterRecords
-      : annualRecords;
+      : periodMode === 'half-year'
+        ? sixMonthRecords
+        : annualRecords;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -261,6 +292,9 @@ export function ClassificationPage() {
         selectedQuarter={selectedQuarterOption?.value ?? ''}
         setSelectedQuarter={setSelectedQuarter}
         quarterOptions={quarterOptions}
+        selectedSixMonth={selectedSixMonthOption?.value ?? ''}
+        setSelectedSixMonth={setSelectedSixMonth}
+        sixMonthOptions={sixMonthOptions}
         selectedAnnual={selectedAnnualOption?.value ?? ''}
         setSelectedAnnual={setSelectedAnnual}
         annualOptions={annualOptions}
@@ -276,6 +310,7 @@ export function ClassificationPage() {
           reportMode: periodMode,
           reportMonth: month,
           reportQuarter: selectedQuarterOption?.value ?? '',
+          reportSixMonth: selectedSixMonthOption?.value ?? '',
           reportAnnual: selectedAnnualOption?.value ?? '',
         })}
       />
