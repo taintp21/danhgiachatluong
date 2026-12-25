@@ -2,6 +2,7 @@ import { CheckCheck, History } from 'lucide-react';
 import { AVAILABLE_MONTHS } from '../../data/initialData';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../../utils/subjectUtils';
 import type { SubjectRecord } from '../../types/emulation';
+import { formatOrgUnitFilterLabel, getOrgUnitFilterOptions } from '../../utils/orgUnitDisplay';
 
 interface ScoringSubjectSelectorProps {
   selectedMonth: string;
@@ -18,12 +19,6 @@ interface ScoringSubjectSelectorProps {
   recordStatus: string;
   statusTextCls: string;
   onOpenHistory: () => void;
-}
-
-function formatUnitName(unit: string, hiddenTopLevelUnit: string | null): string {
-  return hiddenTopLevelUnit && unit.startsWith(`${hiddenTopLevelUnit} / `)
-    ? unit.slice(hiddenTopLevelUnit.length + 3)
-    : unit;
 }
 
 export function ScoringSubjectSelector({
@@ -67,8 +62,8 @@ export function ScoringSubjectSelector({
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 text-on-surface font-body text-[14px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:outline-none"
           >
             <option value="all">Tất cả đơn vị</option>
-            {orgUnits.map((unit) => (
-              <option key={unit} value={unit}>{formatUnitName(unit, hiddenTopLevelUnit)}</option>
+            {getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit).map((unit) => (
+              <option key={unit} value={unit}>{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}</option>
             ))}
           </select>
         </label>
@@ -107,7 +102,7 @@ export function ScoringSubjectSelector({
                 >
                   <span className="min-w-0">
                     <span className={`block truncate font-body text-[13px] font-medium ${selected ? 'text-primary' : 'text-on-surface'}`}>{subject.name}</span>
-                    <span className="mt-0.5 block truncate font-body text-[11px] text-on-surface-variant">{subject.rank} · {formatUnitName(subject.group, hiddenTopLevelUnit)}</span>
+                    <span className="mt-0.5 block truncate font-body text-[11px] text-on-surface-variant">{subject.rank} · {formatOrgUnitFilterLabel(subject.group, hiddenTopLevelUnit)}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <span className={`rounded px-1.5 py-0.5 font-label text-[10px] font-bold ${groupCode === 'SQ' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'}`}>{groupCode}</span>
