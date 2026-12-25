@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { userHasScope } from '../utils/scopeUtils';
+import { unitScopeIncludes } from '../utils/scopeUtils';
 import type { ScoreEntry, SubjectRecord } from '../types/emulation';
 
 interface UseScoringSubjectSelectionArgs {
@@ -33,7 +33,7 @@ export function useScoringSubjectSelection({
 
   const unitSubjects = useMemo(() => {
     if (unitFilter === 'all') return activeSubjects;
-    return activeSubjects.filter((subject) => userHasScope(unitFilter, subject.group));
+    return activeSubjects.filter((subject) => unitScopeIncludes(unitFilter, subject.group));
   }, [activeSubjects, unitFilter]);
 
   const [subjectId, setSubjectId] = useState(() => initialSubject?.id ?? '');

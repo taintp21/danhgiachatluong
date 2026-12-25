@@ -29,7 +29,7 @@ import { useThemePreference } from './useThemePreference';
 import { useAppToast } from './useAppToast';
 import { useCrudLoading } from './useCrudLoading';
 import { useSessionMonitor } from './useSessionMonitor';
-import { hasSystemWideScope, userHasSuperiorScope } from '../utils/scopeUtils';
+import { hasSystemWideScope, userHasScope } from '../utils/scopeUtils';
 import { getInitials, getNowTimestamp } from './appDataFormatters';
 import { buildSystemLogEntry } from './appDataSystemLogs';
 import { useSubjectOperations } from './subjects/useSubjectOperations';
@@ -333,9 +333,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     role,
     currentUserName,
     isAccountAdmin,
-    canManageManualScores: (subject) => subject.group === 'Chỉ huy Trung đoàn'
+    canManageManualScores: (subject) => subject.scoringLocked
       ? Boolean(currentUser?.id && subject.manualScorerIds?.includes(currentUser.id))
-      : userHasSuperiorScope(currentUser?.scope, subject.group),
+      : userHasScope(currentUser?.scope, subject.group),
     appendSystemLog,
     canSyncApi,
     showToast,

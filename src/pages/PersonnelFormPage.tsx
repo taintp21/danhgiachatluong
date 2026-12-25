@@ -91,7 +91,7 @@ export function PersonnelFormPage() {
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
-      setFScoringLocked(Boolean(editingSubject.scoringLocked) || isTopLevelUnit(editingSubject.group));
+      setFScoringLocked(Boolean(editingSubject.scoringLocked));
       setFManualScorerIds(retainEligibleScorerIds(editingSubject.manualScorerIds ?? [], editingSubject.group));
     } else {
       setEditDiffPreview('');
@@ -121,7 +121,7 @@ export function PersonnelFormPage() {
     setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
-    setFScoringLocked(Boolean(editingSubject?.scoringLocked) || isTopLevelUnit(editingSubject?.group ?? ''));
+    setFScoringLocked(Boolean(editingSubject?.scoringLocked));
     setFManualScorerIds(retainEligibleScorerIds(editingSubject?.manualScorerIds ?? [], editingSubject?.group ?? ''));
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
@@ -165,8 +165,8 @@ export function PersonnelFormPage() {
       }
     }
 
-    if (isTopLevelGroup && fScoringLocked && selectedEligibleScorerIds.length === 0) {
-      setFormError('Vui lòng chỉ định ít nhất một tài khoản cấp ngang bằng hoặc cao hơn để chấm điểm quân nhân thuộc đơn vị cấp cao nhất.');
+    if (fScoringLocked && selectedEligibleScorerIds.length === 0) {
+      setFormError('Vui lòng chỉ định ít nhất một tài khoản thuộc đơn vị hoặc cấp quản lý cao hơn để chấm quân nhân đã khóa.');
       return;
     }
 
@@ -199,7 +199,7 @@ export function PersonnelFormPage() {
       status: fStatus,
       note: combinedNote,
       scoringLocked: fScoringLocked,
-      manualScorerIds: isTopLevelGroup ? selectedEligibleScorerIds : [],
+      manualScorerIds: fScoringLocked ? selectedEligibleScorerIds : [],
     };
 
     if (editingSubject) {
@@ -257,23 +257,6 @@ export function PersonnelFormPage() {
             fTransferDestRef={fTransferDestRef}
             fTransferReasonRef={fTransferReasonRef}
           />
-          {isAdmin && isTopLevelGroup && (
-            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
-              <div>
-                <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
-                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">Quân nhân thuộc Chỉ huy Trung đoàn chỉ được chấm bởi những tài khoản được chọn tại đây. Tài khoản khác vẫn nhìn thấy hồ sơ nhưng không thể nhập hoặc sửa điểm.</p>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {users.filter((user) => user.active && userHasSuperiorScope(user.scope, fGroup)).map((user) => (
-                  <label key={user.id} className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface">
-                    <input type="checkbox" checked={fManualScorerIds.includes(user.id)} onChange={(event) => setFManualScorerIds((prev) => event.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id))} className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
-                    <span className="min-w-0"><span className="block font-medium">{user.name}</span><span className="block text-[11px] text-on-surface-variant">{user.username} · {user.scope}</span></span>
-                  </label>
-                ))}
-              </div>
-              {selectedEligibleScorerIds.length === 0 && <p className="text-[12px] font-medium text-error">Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.</p>}
-            </div>
-          )}
           {isAdmin && (
             <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-2">
               <label className="inline-flex items-center gap-2 font-label text-[13px] font-semibold text-on-surface">
@@ -286,8 +269,25 @@ export function PersonnelFormPage() {
                 Khóa chấm điểm quân nhân
               </label>
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Quân nhân thuộc đơn vị cấp cao nhất mặc định được khóa chấm theo tiêu chí và chuyển sang hình thức nhập một điểm tổng kết. Chỉ tài khoản có phạm vi quản lý ngang cấp hoặc cao hơn mới được chỉ định chấm điểm.
+                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết; chỉ tài khoản được chỉ định tại đây mới được chấm. Quân nhân thuộc đơn vị cấp cao nhất mặc định bật khóa.
               </p>
+            </div>
+          )}
+          {isAdmin && fScoringLocked && (
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
+              <div>
+                <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
+                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">Chỉ những tài khoản được chọn tại đây mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã khóa chấm điểm. Có thể chọn tài khoản thuộc đơn vị này hoặc cấp quản lý cao hơn.</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {users.filter((user) => user.active && userHasSuperiorScope(user.scope, fGroup)).map((user) => (
+                  <label key={user.id} className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface">
+                    <input type="checkbox" checked={fManualScorerIds.includes(user.id)} onChange={(event) => setFManualScorerIds((prev) => event.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id))} className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
+                    <span className="min-w-0"><span className="block font-medium">{user.name}</span><span className="block text-[11px] text-on-surface-variant">{user.username} · {user.scope}</span></span>
+                  </label>
+                ))}
+              </div>
+              {selectedEligibleScorerIds.length === 0 && <p className="text-[12px] font-medium text-error">Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.</p>}
             </div>
           )}
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
