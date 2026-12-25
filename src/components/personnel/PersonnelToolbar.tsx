@@ -90,8 +90,8 @@ export function PersonnelToolbar({
           setGroupFilter={setGroupFilter}
           statusFilter={statusFilter}
           setStatusFilter={setStatusFilter}
-          orgUnits={orgUnits}
-          displayUnitPrefix={displayUnitPrefix}
+          orgUnits={filterOrgUnits}
+          displayUnitPrefix={hiddenTopLevelUnit ?? undefined}
         />
         <button
           type="button"
