@@ -1,4 +1,5 @@
 import { FileBarChart2 } from 'lucide-react';
+import { formatOrgUnitFilterLabel, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
 
 export interface ClassificationStats {
   savedCount: number;
@@ -215,12 +216,9 @@ export function ClassificationControlsPanel({
             className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="all">Tất cả đơn vị</option>
-            {orgUnits.map((unit) => {
-              const label = hiddenTopLevelUnit && unit.startsWith(`${hiddenTopLevelUnit} / `)
-                ? unit.slice(hiddenTopLevelUnit.length + 3)
-                : unit;
-              return <option key={unit} value={unit}>{label}</option>;
-            })}
+            {getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit).map((unit) => (
+              <option key={unit} value={unit}>{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}</option>
+            ))}
           </select>
         </div>
 
