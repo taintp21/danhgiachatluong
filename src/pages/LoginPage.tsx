@@ -8,6 +8,7 @@ import { useAppData } from '../context/AppDataContext';
 import { SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { LoginForm } from '../components/LoginForm';
 import { fetchPublicLoginSettings, fetchPublicOrgUnitHierarchy } from '../utils/apiClient';
+import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
 const DEFAULT_LOGIN_TITLE = 'PHẦN MỀM ĐÁNH GIÁ CHẤT LƯỢNG CÁN BỘ, ĐẢNG VIÊN';
 
 export function LoginPage() {
@@ -25,13 +26,11 @@ export function LoginPage() {
     }).catch(() => undefined);
     fetchPublicOrgUnitHierarchy().then((units) => {
       if (!active) return;
-      const topLevelUnits = units.filter((unit) => !unit.parentName);
-      const singleTopLevelUnit = topLevelUnits.length === 1 ? topLevelUnits[0] : undefined;
-      const visibleUnits = singleTopLevelUnit
-        ? units.filter((unit) => unit.name !== singleTopLevelUnit.name)
-        : units;
-      setOrgUnitDisplayPrefix(singleTopLevelUnit?.name);
-      setAvailableOrgUnits(visibleUnits.map((unit) => unit.name));
+      const unitNames = units.map((unit) => unit.name);
+      const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(unitNames, units);
+      const visibleUnits = getOrgUnitFilterOptions(unitNames, hiddenTopLevelUnit);
+      setOrgUnitDisplayPrefix(hiddenTopLevelUnit ?? undefined);
+      setAvailableOrgUnits(visibleUnits);
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);

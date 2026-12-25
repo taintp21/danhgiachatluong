@@ -10,6 +10,7 @@ import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { hasSystemWideScope, userHasSuperiorScope } from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
+import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { matchesSimpleQuery } from '../utils/searchText';
@@ -49,14 +50,10 @@ export function ScoringPage() {
     return () => { active = false; };
   }, [orgUnits]);
 
-  const hiddenTopLevelUnit = useMemo(() => {
-    const hasOnlySystemWideScope = currentUser?.scope.split(',').some((scope) => scope.trim().toLowerCase() === 'toàn hệ thống');
-    if (!hasOnlySystemWideScope) return null;
-    const hierarchy = new Map(unitHierarchy.map(({ name, parentName }) => [name, parentName]));
-    orgUnits.forEach((name) => { if (!hierarchy.has(name)) hierarchy.set(name, null); });
-    const roots = [...hierarchy.entries()].filter(([, parent]) => !parent || !hierarchy.has(parent));
-    return roots.length === 1 ? roots[0][0] : null;
-  }, [currentUser?.scope, unitHierarchy, orgUnits]);
+  const hiddenTopLevelUnit = useMemo(
+    () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
+    [unitHierarchy, orgUnits],
+  );
 
   const {
     unitFilter,
