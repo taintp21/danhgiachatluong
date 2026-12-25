@@ -47,7 +47,7 @@ export function OrgUnitManagementSection() {
   const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
   const appendChildren = (parentName: string | null, depth: number, visited: Set<string>) => { unitHierarchy.filter((item) => item.parentName === parentName).forEach((item) => { if (visited.has(item.name)) return; visited.add(item.name); orderedOrgUnits.push({ unit: item.name, depth }); appendChildren(item.name, depth + 1, visited); }); };
   appendChildren(null, 0, new Set());
-  const effectiveCollapsedOrgUnits = collapsedOrgUnits ?? new Set(unitHierarchy.filter(({ name }) => unitHierarchy.some((item) => item.parentName === name)).map(({ name }) => name));
+  const effectiveCollapsedOrgUnits = collapsedOrgUnits ?? new Set(unitHierarchy.filter(({ name, parentName }) => parentName !== null && unitHierarchy.some((item) => item.parentName === name)).map(({ name }) => name));
   const visibleOrgUnits = orderedOrgUnits.filter(({ unit }) => {
     let parentName = unitHierarchy.find((item) => item.name === unit)?.parentName ?? null;
     const seen = new Set<string>();
