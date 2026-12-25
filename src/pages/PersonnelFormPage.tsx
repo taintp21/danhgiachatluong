@@ -7,7 +7,7 @@ import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE } from '../data/initialData';
 import { getDisplayMilitaryCode } from '../utils/subjectUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
-import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
+import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
 import type { SubjectRecord, SubjectStatus } from '../types/emulation';
 
 function getMainSubjectCode(p: SubjectRecord): string {
@@ -103,7 +103,7 @@ export function PersonnelFormPage() {
     if (fTransferDateRef.current) fTransferDateRef.current.value = '2026-11-30';
     if (fTransferDestRef.current) fTransferDestRef.current.value = '';
     if (fTransferReasonRef.current) fTransferReasonRef.current.value = '';
-  }, [editingSubject, orgUnits]);
+  }, [editingSubject, orgUnits, unitHierarchy]);
 
   const handleCancelChanges = () => {
     setFormError('');
