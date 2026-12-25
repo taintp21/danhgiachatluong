@@ -95,7 +95,8 @@ export function ScoringSubjectSelector({
             {unitSubjects.map((subject) => {
               const selected = subject.id === subjectId;
               const saved = scoreStatusMap.get(subject.id) === 'Đã lưu';
-              const code = getDisplayMilitaryCode(subject) || getMainSubjectCode(subject);
+              const code = getDisplayMilitaryCode(subject);
+              const groupCode = getMainSubjectCode(subject);
               return (
                 <button
                   key={subject.id}
@@ -109,7 +110,8 @@ export function ScoringSubjectSelector({
                     <span className="mt-0.5 block truncate font-body text-[11px] text-on-surface-variant">{subject.rank} · {formatUnitName(subject.group, hiddenTopLevelUnit)}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
-                    <span className="font-mono text-[10px] text-on-surface-variant">{code}</span>
+                    <span className={`rounded px-1.5 py-0.5 font-label text-[10px] font-bold ${groupCode === 'SQ' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'}`}>{groupCode}</span>
+                    {code && <span className="font-mono text-[10px] text-on-surface-variant">{code}</span>}
                     {saved && <CheckCheck className="h-3.5 w-3.5 text-success" />}
                   </span>
                 </button>
