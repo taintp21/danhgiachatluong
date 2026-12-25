@@ -49,6 +49,7 @@ interface UseScoringOperationsInput {
   role: RoleType;
   currentUserName: string;
   isAccountAdmin: boolean;
+  canManageManualScores: boolean;
   appendSystemLog: AppendScoringLog;
   canSyncApi: () => boolean;
   showToast: (message: string, tone?: 'info' | 'success' | 'error') => void;
@@ -68,6 +69,7 @@ export function useScoringOperations({
   role,
   currentUserName,
   isAccountAdmin,
+  canManageManualScores,
   appendSystemLog,
   canSyncApi,
   showToast,
@@ -86,7 +88,7 @@ export function useScoringOperations({
       const existing = scores.find(
         (s) => s.subjectId === payload.subjectId && s.period === payload.period,
       );
-      const validation = validateScoreSave(existing, isAccountAdmin, payload.reason);
+      const validation = validateScoreSave(existing, isAccountAdmin || (Boolean(payload.manualScore) && canManageManualScores), payload.reason);
       if (!validation.ok) return { ok: false, error: validation.error };
 
       const subject = subjects.find((s) => s.id === payload.subjectId);
@@ -170,7 +172,7 @@ export function useScoringOperations({
       return { ok: true };
     },
     [
-      scores, subjects, currentUserName, isAccountAdmin, appendSystemLog,
+      scores, subjects, currentUserName, isAccountAdmin, canManageManualScores, appendSystemLog,
       canSyncApi, showToast, triggerCrudLoading, setScores, setAuditLogs,
       setNotifications,
     ],
