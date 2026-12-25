@@ -1,7 +1,7 @@
 import { Download, Search, Trash2, UserPlus } from 'lucide-react';
 import { PersonnelImportAction } from './PersonnelImportAction';
 import { PersonnelFilterControl } from './PersonnelFilterControl';
-import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../../utils/orgUnitDisplay';
+import { getHiddenSingleTopLevelUnit } from '../../utils/orgUnitDisplay';
 import type { SubjectRecord } from '../../types/emulation';
 
 interface PersonnelToolbarProps {
@@ -42,7 +42,7 @@ export function PersonnelToolbar({
   onAdd,
 }: PersonnelToolbarProps) {
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
-  const filterOrgUnits = getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit);
+
 
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4 shadow-xs">
@@ -90,7 +90,7 @@ export function PersonnelToolbar({
           setGroupFilter={setGroupFilter}
           statusFilter={statusFilter}
           setStatusFilter={setStatusFilter}
-          orgUnits={filterOrgUnits}
+          orgUnits={orgUnits}
           displayUnitPrefix={hiddenTopLevelUnit ?? undefined}
         />
         <button
