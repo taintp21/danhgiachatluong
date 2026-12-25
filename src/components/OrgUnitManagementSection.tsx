@@ -128,10 +128,52 @@ export function OrgUnitManagementSection() {
     if (!sourceUnit || sourceUnit === targetUnit) return;
     const source = unitHierarchy.find((item) => item.name === sourceUnit);
     const target = unitHierarchy.find((item) => item.name === targetUnit);
-    if (!source || !target || source.parentName !== target.parentName) {
-      showToast('Chỉ có thể kéo thả để sắp xếp các đơn vị cùng cấp.', 'error');
+    if (!source || !target) return;
+
+    // Thả lên một đơn vị khác cấp sẽ chuyển đơn vị đang kéo vào bên trong
+    // đơn vị đích; thả giữa các đơn vị cùng cấp vẫn dùng để đổi thứ tự.
+    if (source.parentName !== target.parentName) {
+      const descendants = new Set<string>();
+      const collect = (name: string) => {
+        if (descendants.has(name)) return;
+        descendants.add(name);
+        unitHierarchy.filter((item) => item.parentName === name).forEach((item) => collect(item.name));
+      };
+      collect(sourceUnit);
+      if (descendants.has(targetUnit)) {
+        showToast('Không thể chuyển đơn vị vào chính nó hoặc đơn vị cấp dưới.', 'error');
+        return;
+      }
+      const leafName = sourceUnit.split(' / ').pop() ?? sourceUnit;
+      const nextRoot = `${targetUnit} / ${leafName}`;
+      const remap = new Map([...descendants].map((name) => [
+        name,
+        name === sourceUnit ? nextRoot : nextRoot + name.slice(sourceUnit.length),
+      ]));
+      const nextHierarchy = unitHierarchy.map((item) => ({
+        name: remap.get(item.name) ?? item.name,
+        parentName: item.name === sourceUnit
+          ? targetUnit
+          : item.parentName
+            ? remap.get(item.parentName) ?? item.parentName
+            : null,
+      }));
+      const result = updateOrgUnit(sourceUnit, leafName, targetUnit);
+      if (!result.ok) {
+        showToast(result.error || 'Không thể chuyển đơn vị.', 'error');
+        return;
+      }
+      setUnitHierarchy(nextHierarchy);
+      setCollapsedOrgUnits((prev) => {
+        if (!prev) return prev;
+        const next = new Set(prev);
+        descendants.forEach((name) => { if (next.delete(name)) next.add(remap.get(name)!); });
+        return next;
+      });
+      showToast(`Đã chuyển "${leafName}" vào "${targetUnit.split(' / ').pop() ?? targetUnit}".`);
       return;
     }
+
     const siblings = unitHierarchy.filter((item) => item.parentName === source.parentName);
     const fromIndex = siblings.findIndex((item) => item.name === sourceUnit);
     const toIndex = siblings.findIndex((item) => item.name === targetUnit);
@@ -227,7 +269,7 @@ export function OrgUnitManagementSection() {
             >
               <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
                 <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Danh sách đơn vị đang được sử dụng trong hệ thống. Kéo biểu tượng ở đầu dòng để đổi thứ tự các đơn vị cùng cấp; thứ tự sẽ được lưu lại.
+                  Kéo biểu tượng ở đầu dòng để đổi thứ tự các đơn vị cùng cấp. Muốn chuyển đơn vị sang cấp khác, kéo và thả trực tiếp lên đơn vị cấp trên mới.
                 </p>
                 <button
                   type="button"
