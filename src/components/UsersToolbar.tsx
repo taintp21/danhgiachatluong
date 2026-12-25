@@ -58,7 +58,7 @@ export function UsersToolbar({
           className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
         >
           <option value="all">Tất cả đơn vị</option>
-          {isAdmin && hiddenTopLevelUnit !== SYSTEM_ADMIN_SCOPE && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
+          {isAdmin && hiddenTopLevelUnit !== SYSTEM_ADMIN_SCOPE && !visibleOrgUnits.includes(SYSTEM_ADMIN_SCOPE) && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
           {visibleOrgUnits.map((unit) => (
             <option key={unit} value={unit}>{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}</option>
           ))}
