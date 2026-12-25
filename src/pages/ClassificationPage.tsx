@@ -234,6 +234,7 @@ export function ClassificationPage() {
         orgFilter={orgFilter}
         setOrgFilter={setOrgFilter}
         orgUnits={orgUnits}
+        hiddenTopLevelUnit={hiddenTopLevelUnit}
         search={search}
         setSearch={setSearch}
         onFilterChange={() => setPage(1)}
