@@ -20,7 +20,7 @@ export function getCompletedSixMonthOptions(
   const startYears = new Set<number>([latestStartYear]);
 
   periods.forEach((period) => {
-    const match = /^(\\d{4})-(\\d{2})$/.exec(period);
+    const match = /^(\d{4})-(\d{2})$/.exec(period);
     if (!match) return;
     const year = Number(match[1]);
     const month = Number(match[2]);
