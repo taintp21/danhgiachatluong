@@ -53,7 +53,6 @@ export function LoginPage() {
   const selectedUnit = selectedUnits.join(', ');
   const handleUsernameChange = (value: string) => {
     setUsername(value);
-    setUnits([]);
   };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
