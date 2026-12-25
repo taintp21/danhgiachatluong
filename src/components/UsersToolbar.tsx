@@ -1,5 +1,6 @@
 import { UserPlus } from 'lucide-react';
 import { SYSTEM_ADMIN_SCOPE } from '../data/initialData';
+import { formatOrgUnitFilterLabel } from '../utils/orgUnitDisplay';
 
 interface UsersToolbarProps {
   search: string;
@@ -7,6 +8,7 @@ interface UsersToolbarProps {
   activeScopeFilter: string;
   statusFilter: 'all' | 'active' | 'inactive';
   visibleOrgUnits: string[];
+  hiddenTopLevelUnit: string | null;
   isAdmin: boolean;
   onSearchChange: (value: string) => void;
   onRoleFilterChange: (value: string) => void;
@@ -21,6 +23,7 @@ export function UsersToolbar({
   activeScopeFilter,
   statusFilter,
   visibleOrgUnits,
+  hiddenTopLevelUnit,
   isAdmin,
   onSearchChange,
   onRoleFilterChange,
@@ -55,9 +58,9 @@ export function UsersToolbar({
           className="w-full sm:w-auto rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2 px-3 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
         >
           <option value="all">Tất cả đơn vị</option>
-          {isAdmin && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
+          {isAdmin && hiddenTopLevelUnit !== SYSTEM_ADMIN_SCOPE && <option value={SYSTEM_ADMIN_SCOPE}>{SYSTEM_ADMIN_SCOPE}</option>}
           {visibleOrgUnits.map((unit) => (
-            <option key={unit} value={unit}>{unit}</option>
+            <option key={unit} value={unit}>{formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit)}</option>
           ))}
         </select>
         <select
