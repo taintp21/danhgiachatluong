@@ -359,18 +359,19 @@ export function createApiRouter(): Router {
       res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ quân nhân cần chấm điểm.' });
       return;
     }
-    const isRegimentalCommandSubject = subject.group === 'Chỉ huy Trung đoàn';
-    const canEnterManualScore = isRegimentalCommandSubject
-      ? Boolean(actor?.id && subject.manualScorerIds?.includes(actor.id))
-      : userHasSuperiorScope(actor?.scope, subject.group);
-    const requiresManualScoring = Boolean(subject.scoringLocked || isRegimentalCommandSubject || existingScore?.manualScore);
+    const isTopLevelSubject = readOrgUnitHierarchy().some(
+      (unit) => unit.name === subject.group && !unit.parentName,
+    );
+    const requiresManualScoring = Boolean(subject.scoringLocked && isTopLevelSubject);
+    const canEnterManualScore = requiresManualScoring &&
+      userHasSuperiorScope(actor?.scope, subject.group);
     if (requiresManualScoring) {
       if (!score.manualScore) {
-        res.status(403).json({ ok: false, error: isRegimentalCommandSubject ? 'Quân nhân thuộc Chỉ huy Trung đoàn phải được chấm bằng điểm tổng kết thủ công.' : 'Hồ sơ này đã khóa chấm theo tiêu chí; chỉ được nhập điểm tổng kết thủ công.' });
+        res.status(403).json({ ok: false, error: 'Quân nhân thuộc đơn vị cấp cao nhất đã khóa phải được chấm bằng một điểm tổng kết thủ công.' });
         return;
       }
       if (!canEnterManualScore) {
-        res.status(403).json({ ok: false, error: isRegimentalCommandSubject ? 'Tài khoản của bạn chưa được chỉ định chấm hồ sơ này.' : 'Chỉ tài khoản có phạm vi từ đơn vị cha trực tiếp trở lên mới được nhập điểm thủ công cho hồ sơ này.' });
+        res.status(403).json({ ok: false, error: 'Chỉ tài khoản có phạm vi quản lý phù hợp mới được nhập điểm tổng kết thủ công cho quân nhân thuộc đơn vị cấp cao nhất.' });
         return;
       }
       if (!Number.isFinite(score.finalScore) || score.finalScore < 0 || score.finalScore > 100) {
@@ -378,7 +379,7 @@ export function createApiRouter(): Router {
         return;
       }
     } else if (score.manualScore) {
-      res.status(400).json({ ok: false, error: 'Chỉ hồ sơ đã khóa chấm điểm mới được dùng hình thức nhập điểm thủ công.' });
+      res.status(400).json({ ok: false, error: 'Chỉ quân nhân thuộc đơn vị cấp cao nhất và đã bật Khóa quân nhân mới được dùng hình thức nhập điểm thủ công.' });
       return;
     }
     if (typeof requestId !== 'string' || requestId.trim().length < 8 || requestId.length > 128) {
