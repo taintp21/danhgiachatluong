@@ -333,7 +333,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     role,
     currentUserName,
     isAccountAdmin,
-    canManageManualScores: (subjectGroup) => isAccountAdmin || userHasSuperiorScope(currentUser?.scope, subjectGroup),
+    canManageManualScores: (subject) => subject.group === 'Chỉ huy Trung đoàn'
+      ? Boolean(currentUser?.id && subject.manualScorerIds?.includes(currentUser.id))
+      : userHasSuperiorScope(currentUser?.scope, subject.group),
     appendSystemLog,
     canSyncApi,
     showToast,

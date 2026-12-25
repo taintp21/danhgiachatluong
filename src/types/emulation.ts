@@ -41,6 +41,8 @@ export interface SubjectRecord {
   note: string;
   /** Hồ sơ được cấp trên chấm điểm tổng kết thủ công thay vì theo tiêu chí. */
   scoringLocked?: boolean;
+  /** Tài khoản được chỉ định chấm riêng quân nhân thuộc Chỉ huy Trung đoàn. */
+  manualScorerIds?: string[];
   changes: string[];
   version?: number;
 }

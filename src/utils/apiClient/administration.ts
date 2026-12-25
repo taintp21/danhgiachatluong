@@ -58,6 +58,14 @@ export async function apiGetOrgUnitHierarchy(): Promise<Array<{ name: string; pa
   return res.hierarchy ?? res.orgUnits?.map((name: string) => ({ name, parentName: null })) ?? [];
 }
 
+export async function apiUpdateOrgUnitOrder(names: string[]): Promise<Array<{ name: string; parentName: string | null }>> {
+  const res = await apiFetch<{ ok: boolean; hierarchy: Array<{ name: string; parentName: string | null }> }>('/api/org-units/order', {
+    method: 'PUT',
+    body: JSON.stringify({ names }),
+  });
+  return res.hierarchy;
+}
+
 export async function apiGetOrgUnitDescendants(name: string): Promise<string[]> {
   const res = await apiFetch<{ ok: boolean; units: string[] }>(`/api/org-units/${encodeURIComponent(name)}/descendants`);
   return res.units;

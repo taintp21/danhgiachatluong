@@ -23,6 +23,7 @@ function formatDateVN(iso: string): string {
 export function PersonnelFormPage() {
   const {
     subjects,
+    users,
     isAdmin,
     orgUnits,
     selectedSubjectId,
@@ -46,6 +47,7 @@ export function PersonnelFormPage() {
   const fCodeRef = useRef<HTMLInputElement>(null);
   const [fStatus, setFStatus] = useState<SubjectStatus>('Đang hoạt động');
   const [fScoringLocked, setFScoringLocked] = useState(false);
+  const [fManualScorerIds, setFManualScorerIds] = useState<string[]>([]);
   const fNameRef = useRef<HTMLInputElement>(null);
   const fRankRef = useRef<HTMLInputElement>(null);
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
@@ -68,12 +70,14 @@ export function PersonnelFormPage() {
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
       setFScoringLocked(Boolean(editingSubject.scoringLocked));
+      setFManualScorerIds(editingSubject.manualScorerIds ?? []);
     } else {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
       setFStatus('Đang hoạt động');
       setFGroup(orgUnits[0] ?? MAIN_ADMIN_SCOPE);
       setFScoringLocked(false);
+      setFManualScorerIds([]);
     }
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
@@ -95,6 +99,7 @@ export function PersonnelFormPage() {
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? orgUnits[0] ?? MAIN_ADMIN_SCOPE);
     setFScoringLocked(Boolean(editingSubject?.scoringLocked));
+    setFManualScorerIds(editingSubject?.manualScorerIds ?? []);
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
     if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
@@ -166,6 +171,7 @@ export function PersonnelFormPage() {
       status: fStatus,
       note: combinedNote,
       scoringLocked: fScoringLocked,
+      manualScorerIds: fGroup === 'Chỉ huy Trung đoàn' ? fManualScorerIds : [],
     };
 
     if (editingSubject) {
@@ -222,6 +228,23 @@ export function PersonnelFormPage() {
             fTransferDestRef={fTransferDestRef}
             fTransferReasonRef={fTransferReasonRef}
           />
+          {isAdmin && fGroup === 'Chỉ huy Trung đoàn' && (
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
+              <div>
+                <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
+                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">Quân nhân thuộc Chỉ huy Trung đoàn chỉ được chấm bởi những tài khoản được chọn tại đây. Tài khoản khác vẫn nhìn thấy hồ sơ nhưng không thể nhập hoặc sửa điểm.</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {users.filter((user) => user.active).map((user) => (
+                  <label key={user.id} className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface">
+                    <input type="checkbox" checked={fManualScorerIds.includes(user.id)} onChange={(event) => setFManualScorerIds((prev) => event.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id))} className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
+                    <span className="min-w-0"><span className="block font-medium">{user.name}</span><span className="block text-[11px] text-on-surface-variant">{user.username} · {user.scope}</span></span>
+                  </label>
+                ))}
+              </div>
+              {fManualScorerIds.length === 0 && <p className="text-[12px] font-medium text-error">Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.</p>}
+            </div>
+          )}
           {isAdmin && (
             <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-2">
               <label className="inline-flex items-center gap-2 font-label text-[13px] font-semibold text-on-surface">
@@ -234,7 +257,7 @@ export function PersonnelFormPage() {
                 Khóa chấm điểm theo tiêu chí
               </label>
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Khi bật, quân nhân vẫn hiển thị trong danh sách chấm điểm nhưng chỉ được nhập điểm tổng kết trực tiếp và ghi chú bởi người có phạm vi quản lý cấp trên.
+                Khi bật, quân nhân ở đơn vị cấp dưới vẫn hiển thị trong danh sách; chỉ tài khoản có phạm vi từ đơn vị cha trực tiếp trở lên mới được nhập hoặc sửa điểm tổng kết thủ công.
               </p>
             </div>
           )}
