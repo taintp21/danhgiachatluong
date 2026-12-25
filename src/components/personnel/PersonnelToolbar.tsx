@@ -40,6 +40,11 @@ export function PersonnelToolbar({
   setStatusFilter,
   onAdd,
 }: PersonnelToolbarProps) {
+  const rootUnits = unitHierarchy.filter(({ parentName }) => !parentName);
+  const filterOrgUnits = rootUnits.length === 1
+    ? orgUnits.filter((unit) => unit !== rootUnits[0].name)
+    : orgUnits;
+
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4 shadow-xs">
       <div className="flex-1 min-w-[220px] max-w-md w-full">
@@ -86,7 +91,7 @@ export function PersonnelToolbar({
           setGroupFilter={setGroupFilter}
           statusFilter={statusFilter}
           setStatusFilter={setStatusFilter}
-          orgUnits={orgUnits}
+          orgUnits={filterOrgUnits}
         />
         <button
           type="button"
