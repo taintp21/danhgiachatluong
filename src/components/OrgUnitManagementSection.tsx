@@ -227,7 +227,7 @@ export function OrgUnitManagementSection() {
             >
               <div className="p-4 sm:px-6 border-b border-outline-variant flex items-center justify-between gap-3">
                 <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Danh sách đơn vị đang được sử dụng trong hệ thống.
+                  Danh sách đơn vị đang được sử dụng trong hệ thống. Kéo biểu tượng ở đầu dòng để đổi thứ tự các đơn vị cùng cấp; thứ tự sẽ được lưu lại.
                 </p>
                 <button
                   type="button"
