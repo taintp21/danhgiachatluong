@@ -96,6 +96,8 @@ export function ScoringPage() {
 
   const [criteriaValues, setCriteriaValues] =
     useState<CriteriaScoreBreakdown>(defaultBreakdown);
+  const [selfCriteriaValues, setSelfCriteriaValues] =
+    useState<CriteriaScoreBreakdown>(defaultBreakdown);
   const [criterionNotes, setCriterionNotes] = useState<Record<string, string>>({});
   const [events, setEvents] = useState<ScoreEvent[]>([]);
   const [reason, setReason] = useState<string>('');
@@ -118,8 +120,8 @@ export function ScoringPage() {
     setBaselineReadyFor('');
   }
   const currentSnapshot = useMemo(
-    () => createScoringSnapshot(criteriaValues, events, article14Checked, article14Items, criteria, criterionNotes),
-    [criteriaValues, criterionNotes, events, article14Checked, article14Items, criteria],
+    () => createScoringSnapshot(criteriaValues, events, article14Checked, article14Items, criteria, criterionNotes, selfCriteriaValues),
+    [criteriaValues, selfCriteriaValues, criterionNotes, events, article14Checked, article14Items, criteria],
   );
   const hasChanges = hasScoringChanges({
     hasSubject: Boolean(currentSubject),
@@ -155,6 +157,7 @@ export function ScoringPage() {
         }
       });
       setCriteriaValues(mergedCriteria);
+      setSelfCriteriaValues(existingRecord.selfCriteria ?? mergedCriteria);
       setCriterionNotes(existingRecord.criterionNotes ?? {});
       setEvents(existingRecord.events);
       // Khôi phục đầy đủ trạng thái Điều 14 từ bản ghi đã lưu để có thể chỉnh sửa.
@@ -169,6 +172,7 @@ export function ScoringPage() {
       setRecordStatus(existingRecord.status);
     } else {
       setCriteriaValues(defaultBreakdown);
+      setSelfCriteriaValues(defaultBreakdown);
       setCriterionNotes({});
       setEvents([]);
       setArticle14Checked(false);
@@ -186,6 +190,14 @@ export function ScoringPage() {
     if (val > max) val = max;
     if (val < 0) val = 0;
     setCriteriaValues((prev) => ({ ...prev, [code]: val }));
+  };
+
+  const updateSelfCriterionValue = (code: string, raw: string, max: number) => {
+    let val = parseFloat(raw);
+    if (Number.isNaN(val)) val = 0;
+    if (val > max) val = max;
+    if (val < 0) val = 0;
+    setSelfCriteriaValues((prev) => ({ ...prev, [code]: val }));
   };
 
   const allChecked =
@@ -281,6 +293,7 @@ export function ScoringPage() {
       subjectId: currentSubject.id,
       period: selectedMonth,
       criteria: criteriaValues,
+      selfCriteria: selfCriteriaValues,
       criterionNotes,
       article14Violation: isArticle14Violated,
       article14Items: article14Items.map(String),
@@ -431,12 +444,14 @@ export function ScoringPage() {
             visibleSections={visibleSections}
             expandedSections={expandedSections}
             criteriaValues={criteriaValues}
+            selfCriteriaValues={selfCriteriaValues}
             criterionNotes={criterionNotes}
             allChecked={allChecked}
             onFillAllMax={fillAllMax}
             onToggleSection={toggleSection}
             onFillMaxSection={fillMaxSection}
             onUpdateCriterionValue={updateCriterionValue}
+            onUpdateSelfCriterionValue={updateSelfCriterionValue}
             onUpdateCriterionNote={(code, note) => setCriterionNotes((previous) => ({ ...previous, [code]: note }))}
           />
 
@@ -477,6 +492,7 @@ export function ScoringPage() {
             try {
               const parsed = JSON.parse(savedSnapshot);
               setCriteriaValues(parsed.criteriaValues ?? {});
+              setSelfCriteriaValues(parsed.selfCriteriaValues ?? parsed.criteriaValues ?? {});
               setCriterionNotes(parsed.criterionNotes ?? {});
               setEvents(parsed.events ?? []);
               setArticle14Checked(Boolean(parsed.article14Checked));

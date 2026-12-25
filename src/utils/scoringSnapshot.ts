@@ -17,9 +17,11 @@ export function createScoringSnapshot(
   article14Items: number[],
   criteria: CriterionItem[],
   criterionNotes: Record<string, string> = {},
+  selfCriteriaValues: CriteriaScoreBreakdown = {},
 ): string {
   return JSON.stringify({
     criteriaValues,
+    selfCriteriaValues,
     criterionNotes,
     events,
     article14Checked,
