@@ -12,6 +12,3 @@ dist/
 # Tauri bundled Node runtime and generated local API bundle
 dist-server/
 src-tauri/binaries/node.exe
-
-# Graphify generated knowledge graph (local development output)
-/graphify-out/
