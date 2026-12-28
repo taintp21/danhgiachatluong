@@ -59,14 +59,10 @@ export function ScoringPage() {
     subjects.forEach((subject) => {
       if (subject.scoringLocked && currentUser?.id) {
         const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
-        const canScore = isTopLevel
-          ? Boolean(subject.manualScorerIds?.includes(currentUser.id))
-          : parseUserScopes(currentUser.scope).some((scope) => {
-              const parent = normalizeUnit(scope);
-              const target = normalizeUnit(subject.group);
-              return parent === 'toàn hệ thống' || Boolean(parent && target.startsWith(`${parent} / `));
-            });
-        if (canScore) linkedUnits.add(normalizeUnit(subject.group));
+        const canView = isTopLevel
+          ? Boolean(subject.manualScorerIds?.includes(currentUser.id)) || userHasScope(currentUser.scope, subject.group)
+          : userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
+        if (canView) linkedUnits.add(normalizeUnit(subject.group));
       }
     });
     return orgUnits.filter((unit) => linkedUnits.has(normalizeUnit(unit)));
@@ -77,14 +73,24 @@ export function ScoringPage() {
     [unitHierarchy, scoringOrgUnits],
   );
 
-  const scorableSubjects = useMemo(() => subjects.filter((subject) => {
+  const visibleScoringSubjects = useMemo(() => subjects.filter((subject) => {
     if (!currentUser) return false;
     if (!subject.scoringLocked) return isAdmin || userHasScope(currentUser.scope, subject.group);
     const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
     return isTopLevel
-      ? Boolean(subject.manualScorerIds?.includes(currentUser.id))
-      : userHasStrictlyHigherScope(currentUser.scope, subject.group);
+      ? Boolean(subject.manualScorerIds?.includes(currentUser.id)) || userHasScope(currentUser.scope, subject.group)
+      : userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
   }), [subjects, currentUser, isAdmin, unitHierarchy]);
+
+  const unscorableLockedSubjectIds = useMemo(() => new Set(
+    visibleScoringSubjects
+      .filter((subject) => subject.scoringLocked && !(
+        unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName)
+          ? Boolean(currentUser?.id && subject.manualScorerIds?.includes(currentUser.id))
+          : Boolean(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group))
+      ))
+      .map((subject) => subject.id),
+  ), [visibleScoringSubjects, currentUser, unitHierarchy]);
 
   const {
     unitFilter,
@@ -95,7 +101,7 @@ export function ScoringPage() {
     currentSubject,
     scoreStatusMap,
   } = useScoringSubjectSelection({
-    subjects: scorableSubjects,
+    subjects: visibleScoringSubjects,
     scores,
     selectedMonth,
     selectedSubjectId,
@@ -398,6 +404,7 @@ export function ScoringPage() {
         subjectId={subjectId}
         setSubjectId={setSubjectId}
         unitSubjects={unitSubjects}
+        unscorableSubjectIds={unscorableLockedSubjectIds}
         currentSubject={currentSubject}
         scoreStatusMap={scoreStatusMap}
         recordStatus={recordStatus}
