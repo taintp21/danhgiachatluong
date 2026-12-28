@@ -147,10 +147,6 @@ export function createApiRouter(): Router {
     const authUser = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(authUser?.isSuperAdmin || authUser?.roleKey === 'reviewer' || authUser?.role === 'Quản lý hệ thống');
     if (!admin && authUser) {
-      state.subjects = state.subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(authUser, subject) : userHasScope(authUser.scope, subject.group)));
-      const ids = new Set(state.subjects.map((subject) => subject.id));
-      state.scores = state.scores.filter((score) => ids.has(score.subjectId));
-      state.auditLogs = state.auditLogs.filter((log) => ids.has(log.subjectId));
       state.users = state.users.filter((candidate) => scopesOverlap(candidate.scope, authUser.scope));
     }
     res.json({
@@ -174,9 +170,6 @@ export function createApiRouter(): Router {
 
   router.get('/subjects', requireAuth, (req: AuthenticatedRequest, res) => {
     let { subjects } = readFullState();
-    const user = readUsers(false).find((u) => u.id === req.auth?.userId);
-    const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) subjects = subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(user, subject) : userHasScope(user.scope, subject.group)));
     res.json({ ok: true, subjects });
   });
 
@@ -351,9 +344,6 @@ export function createApiRouter(): Router {
     const period = typeof req.query.period === 'string' ? req.query.period : '';
     const state = readFullState();
     let scores = state.scores;
-    const user = readUsers(false).find((u) => u.id === req.auth?.userId);
-    const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) { const ids = new Set(state.subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(user, subject) : userHasScope(user.scope, subject.group))).map((subject) => subject.id)); scores = scores.filter((score) => ids.has(score.subjectId)); }
     res.json({
       ok: true,
       scores: period ? scores.filter((s) => s.period === period) : scores,
