@@ -97,7 +97,7 @@ export function BackgroundSettings() {
           <div className="p-4 sm:p-6 space-y-4">
             <div className="max-w-3xl rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Ảnh nền chỉ được áp dụng sau khi nhấn Lưu.</p></div>
+                <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Khuyến nghị ảnh ngang kích thước (1920x1080) để phủ kín màn hình. Ảnh sẽ giữ nguyên tỷ lệ; phần dư có thể được cắt tùy kích thước màn hình. Ảnh nền chỉ được áp dụng sau khi nhấn Lưu.</p></div>
                 <ImagePlus className="w-5 h-5 text-primary shrink-0" />
               </div>
               <div className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-2">
