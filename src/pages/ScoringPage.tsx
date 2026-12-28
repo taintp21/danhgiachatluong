@@ -57,12 +57,20 @@ export function ScoringPage() {
     const normalizeUnit = (value: string) => value.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
     const linkedUnits = new Set(parseUserScopes(currentUser?.scope).map(normalizeUnit));
     subjects.forEach((subject) => {
-      if (subject.scoringLocked && currentUser?.id && subject.manualScorerIds?.includes(currentUser.id)) {
-        linkedUnits.add(normalizeUnit(subject.group));
+      if (subject.scoringLocked && currentUser?.id) {
+        const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
+        const canScore = isTopLevel
+          ? Boolean(subject.manualScorerIds?.includes(currentUser.id))
+          : parseUserScopes(currentUser.scope).some((scope) => {
+              const parent = normalizeUnit(scope);
+              const target = normalizeUnit(subject.group);
+              return parent === 'toàn hệ thống' || Boolean(parent && target.startsWith(`${parent} / `));
+            });
+        if (canScore) linkedUnits.add(normalizeUnit(subject.group));
       }
     });
     return orgUnits.filter((unit) => linkedUnits.has(normalizeUnit(unit)));
-  }, [isAdmin, currentUser, orgUnits, subjects]);
+  }, [isAdmin, currentUser, orgUnits, subjects, unitHierarchy]);
 
   const hiddenTopLevelUnit = useMemo(
     () => getHiddenSingleTopLevelUnit(scoringOrgUnits, unitHierarchy),
@@ -90,10 +98,17 @@ export function ScoringPage() {
     }
   }, [unitFilter, scoringOrgUnits, setUnitFilter]);
 
+  const currentSubjectIsTopLevel = Boolean(currentSubject && unitHierarchy.some((unit) => unit.name === currentSubject.group && !unit.parentName));
   const canManageManualScore = Boolean(
-    currentSubject?.scoringLocked &&
-    currentUser?.id &&
-    currentSubject.manualScorerIds?.includes(currentUser.id),
+    currentSubject?.scoringLocked && currentUser && (
+      currentSubjectIsTopLevel
+        ? currentSubject.manualScorerIds?.includes(currentUser.id)
+        : parseUserScopes(currentUser.scope).some((scope) => {
+            const parent = scope.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
+            const target = currentSubject.group.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
+            return parent === 'toàn hệ thống' || Boolean(parent && target.startsWith(`${parent} / `));
+          })
+    ),
   );
 
   const {
