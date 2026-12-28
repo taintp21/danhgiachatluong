@@ -48,9 +48,18 @@ import type {
 /** Tên đăng nhập luôn được lưu ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
 const normalizeUsername = (value: unknown): string => String(value ?? '').trim().toLowerCase();
 
+function isTopLevelOrgUnit(targetUnit: string): boolean {
+  return readOrgUnitHierarchy().some((unit) => unit.name === targetUnit && !unit.parentName);
+}
+
+function canScoreLockedSubject(user: Pick<SystemUser, 'id' | 'scope'>, subject: SubjectRecord): boolean {
+  return isTopLevelOrgUnit(subject.group)
+    ? Boolean(subject.manualScorerIds?.includes(user.id))
+    : userHasStrictlyHigherScope(user.scope, subject.group);
+}
+
 function isEligibleLockedScorer(userScope: string | undefined | null, targetUnit: string): boolean {
-  const isTopLevel = readOrgUnitHierarchy().some((unit) => unit.name === targetUnit && !unit.parentName);
-  return isTopLevel
+  return isTopLevelOrgUnit(targetUnit)
     ? userHasSuperiorScope(userScope, targetUnit)
     : userHasStrictlyHigherScope(userScope, targetUnit);
 }
@@ -138,7 +147,7 @@ export function createApiRouter(): Router {
     const authUser = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(authUser?.isSuperAdmin || authUser?.roleKey === 'reviewer' || authUser?.role === 'Quản lý hệ thống');
     if (!admin && authUser) {
-      state.subjects = state.subjects.filter((subject) => (subject.scoringLocked ? Boolean(subject.manualScorerIds?.includes(authUser.id)) : userHasScope(authUser.scope, subject.group)));
+      state.subjects = state.subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(authUser, subject) : userHasScope(authUser.scope, subject.group)));
       const ids = new Set(state.subjects.map((subject) => subject.id));
       state.scores = state.scores.filter((score) => ids.has(score.subjectId));
       state.auditLogs = state.auditLogs.filter((log) => ids.has(log.subjectId));
@@ -167,7 +176,7 @@ export function createApiRouter(): Router {
     let { subjects } = readFullState();
     const user = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) subjects = subjects.filter((subject) => (subject.scoringLocked ? Boolean(subject.manualScorerIds?.includes(user.id)) : userHasScope(user.scope, subject.group)));
+    if (!admin && user) subjects = subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(user, subject) : userHasScope(user.scope, subject.group)));
     res.json({ ok: true, subjects });
   });
 
@@ -185,14 +194,16 @@ export function createApiRouter(): Router {
       res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được cấu hình hồ sơ chấm điểm đặc biệt.' });
       return;
     }
-    if (subject.scoringLocked) {
+    if (subject.scoringLocked && isTopLevelOrgUnit(subject.group)) {
       const activeUsers = readUsers(false).filter((item) => item.active);
       const scorerIds = Array.isArray(subject.manualScorerIds) ? [...new Set(subject.manualScorerIds)] : [];
       const eligibleIds = new Set(activeUsers.filter((item) => isEligibleLockedScorer(item.scope, subject.group)).map((item) => item.id));
       if (!scorerIds.length || scorerIds.some((id) => !eligibleIds.has(id))) {
-        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động thuộc cấp trên để chấm quân nhân đã khóa.' });
+        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động cho quân nhân thuộc đơn vị cấp cao nhất.' });
         return;
       }
+    } else if (subject.scoringLocked) {
+      subject.manualScorerIds = [];
     }
     const createdSubject = createSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: createdSubject, version: createdSubject.version });
@@ -216,14 +227,16 @@ export function createApiRouter(): Router {
       res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được thay đổi khóa chấm hoặc tài khoản được chỉ định.' });
       return;
     }
-    if (subject.scoringLocked) {
+    if (subject.scoringLocked && isTopLevelOrgUnit(subject.group)) {
       const activeUsers = readUsers(false).filter((item) => item.active);
       const scorerIds = Array.isArray(subject.manualScorerIds) ? [...new Set(subject.manualScorerIds)] : [];
       const eligibleIds = new Set(activeUsers.filter((item) => isEligibleLockedScorer(item.scope, subject.group)).map((item) => item.id));
       if (!scorerIds.length || scorerIds.some((id) => !eligibleIds.has(id))) {
-        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động thuộc cấp trên để chấm quân nhân đã khóa.' });
+        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động cho quân nhân thuộc đơn vị cấp cao nhất.' });
         return;
       }
+    } else if (subject.scoringLocked) {
+      subject.manualScorerIds = [];
     }
     const version = upsertSubjectDb(subject, systemLog);
     res.json({ ok: true, subject: { ...subject, version }, version });
@@ -340,7 +353,7 @@ export function createApiRouter(): Router {
     let scores = state.scores;
     const user = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) { const ids = new Set(state.subjects.filter((subject) => (subject.scoringLocked ? Boolean(subject.manualScorerIds?.includes(user.id)) : userHasScope(user.scope, subject.group))).map((subject) => subject.id)); scores = scores.filter((score) => ids.has(score.subjectId)); }
+    if (!admin && user) { const ids = new Set(state.subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(user, subject) : userHasScope(user.scope, subject.group))).map((subject) => subject.id)); scores = scores.filter((score) => ids.has(score.subjectId)); }
     res.json({
       ok: true,
       scores: period ? scores.filter((s) => s.period === period) : scores,
@@ -369,8 +382,7 @@ export function createApiRouter(): Router {
       return;
     }
     const requiresManualScoring = Boolean(subject.scoringLocked);
-    const canEnterManualScore = requiresManualScoring &&
-      Boolean(actor?.id && subject.manualScorerIds?.includes(actor.id));
+    const canEnterManualScore = requiresManualScoring && Boolean(actor && canScoreLockedSubject(actor, subject));
     if (!requiresManualScoring && !actorIsAdmin && !userHasScope(actor?.scope, subject.group)) {
       res.status(403).json({ ok: false, error: 'Tài khoản chỉ được chấm điểm quân nhân thuộc đúng đơn vị được phân quyền.' });
       return;

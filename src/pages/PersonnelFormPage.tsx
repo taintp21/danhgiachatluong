@@ -171,8 +171,8 @@ export function PersonnelFormPage() {
       }
     }
 
-    if (fScoringLocked && selectedEligibleScorerIds.length === 0) {
-      setFormError('Vui lòng chỉ định ít nhất một tài khoản thuộc đơn vị hoặc cấp quản lý cao hơn để chấm quân nhân đã khóa.');
+    if (fScoringLocked && isTopLevelGroup && selectedEligibleScorerIds.length === 0) {
+      setFormError('Vui lòng chỉ định ít nhất một tài khoản được phép chấm quân nhân thuộc đơn vị cấp cao nhất.');
       return;
     }
 
@@ -205,7 +205,7 @@ export function PersonnelFormPage() {
       status: fStatus,
       note: combinedNote,
       scoringLocked: fScoringLocked,
-      manualScorerIds: fScoringLocked ? selectedEligibleScorerIds : [],
+      manualScorerIds: fScoringLocked && isTopLevelGroup ? selectedEligibleScorerIds : [],
     };
 
     if (editingSubject) {
@@ -275,15 +275,15 @@ export function PersonnelFormPage() {
                 Khóa chấm điểm quân nhân
               </label>
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết; chỉ tài khoản được chỉ định tại đây mới được chấm. Việc khóa chấm điểm là tùy chọn, kể cả với quân nhân thuộc đơn vị cấp cao nhất.
+                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết. Với đơn vị cấp dưới, mọi tài khoản có phạm vi phụ trách cấp trên đều được chấm; riêng đơn vị cấp cao nhất phải chỉ định tài khoản được chấm.
               </p>
             </div>
           )}
-          {isAdmin && fScoringLocked && (
+          {isAdmin && fScoringLocked && isTopLevelGroup && (
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
               <div>
                 <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
-                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">{isTopLevelGroup ? 'Chỉ tài khoản thuộc đơn vị này hoặc cấp quản lý cao hơn mới được chọn.' : 'Chỉ tài khoản thuộc đơn vị cấp trên mới được chọn; tài khoản cùng cấp không được chấm.'} Những tài khoản được chọn mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã khóa.</p>
+                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">{isTopLevelGroup ? 'Chỉ tài khoản thuộc đơn vị cấp cao nhất này hoặc cấp quản lý cao hơn mới được chọn.' : 'Chỉ tài khoản thuộc đơn vị cấp trên mới được chọn; tài khoản cùng cấp không được chấm.'} Những tài khoản được chọn mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã khóa.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {users.filter((user) => user.active && isEligibleManualScorer(user.scope, fGroup)).map((user) => (
