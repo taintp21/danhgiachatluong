@@ -8,7 +8,7 @@ import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSec
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { hasSystemWideScope, parseUserScopes } from '../utils/scopeUtils';
+import { hasSystemWideScope, parseUserScopes, userHasScope, userHasStrictlyHigherScope } from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
@@ -77,6 +77,15 @@ export function ScoringPage() {
     [unitHierarchy, scoringOrgUnits],
   );
 
+  const scorableSubjects = useMemo(() => subjects.filter((subject) => {
+    if (!currentUser) return false;
+    if (!subject.scoringLocked) return isAdmin || userHasScope(currentUser.scope, subject.group);
+    const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
+    return isTopLevel
+      ? Boolean(subject.manualScorerIds?.includes(currentUser.id))
+      : userHasStrictlyHigherScope(currentUser.scope, subject.group);
+  }), [subjects, currentUser, isAdmin, unitHierarchy]);
+
   const {
     unitFilter,
     setUnitFilter,
@@ -86,7 +95,7 @@ export function ScoringPage() {
     currentSubject,
     scoreStatusMap,
   } = useScoringSubjectSelection({
-    subjects,
+    subjects: scorableSubjects,
     scores,
     selectedMonth,
     selectedSubjectId,
@@ -103,11 +112,7 @@ export function ScoringPage() {
     currentSubject?.scoringLocked && currentUser && (
       currentSubjectIsTopLevel
         ? currentSubject.manualScorerIds?.includes(currentUser.id)
-        : parseUserScopes(currentUser.scope).some((scope) => {
-            const parent = scope.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
-            const target = currentSubject.group.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
-            return parent === 'toàn hệ thống' || Boolean(parent && target.startsWith(`${parent} / `));
-          })
+        : userHasStrictlyHigherScope(currentUser.scope, currentSubject.group)
     ),
   );
 
