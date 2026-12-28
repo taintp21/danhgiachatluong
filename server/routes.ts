@@ -353,7 +353,7 @@ export function createApiRouter(): Router {
     let scores = state.scores;
     const user = readUsers(false).find((u) => u.id === req.auth?.userId);
     const admin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
-    if (!admin && user) { const ids = new Set(state.subjects.filter((subject) => (subject.scoringLocked ? Boolean(subject.manualScorerIds?.includes(user.id)) : userHasScope(user.scope, subject.group))).map((subject) => subject.id)); scores = scores.filter((score) => ids.has(score.subjectId)); }
+    if (!admin && user) { const ids = new Set(state.subjects.filter((subject) => (subject.scoringLocked ? canScoreLockedSubject(user, subject) : userHasScope(user.scope, subject.group))).map((subject) => subject.id)); scores = scores.filter((score) => ids.has(score.subjectId)); }
     res.json({
       ok: true,
       scores: period ? scores.filter((s) => s.period === period) : scores,
