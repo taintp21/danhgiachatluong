@@ -1,4 +1,4 @@
-import { CheckCheck, History } from 'lucide-react';
+import { CheckCheck, History, Lock } from 'lucide-react';
 import { AVAILABLE_MONTHS } from '../../data/initialData';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../../utils/subjectUtils';
 import type { SubjectRecord } from '../../types/emulation';
@@ -15,6 +15,7 @@ interface ScoringSubjectSelectorProps {
   subjectId: string;
   setSubjectId: (id: string) => void;
   unitSubjects: SubjectRecord[];
+  unscorableSubjectIds: Set<string>;
   currentSubject?: SubjectRecord;
   scoreStatusMap: Map<string, 'Đã lưu'>;
   recordStatus: string;
@@ -32,6 +33,7 @@ export function ScoringSubjectSelector({
   subjectId,
   setSubjectId,
   unitSubjects,
+  unscorableSubjectIds,
   currentSubject,
   scoreStatusMap,
   recordStatus,
@@ -89,6 +91,7 @@ export function ScoringSubjectSelector({
             {unitSubjects.map((subject) => {
               const selected = subject.id === subjectId;
               const saved = scoreStatusMap.get(subject.id) === 'Đã lưu';
+              const blocked = unscorableSubjectIds.has(subject.id);
               const code = getDisplayMilitaryCode(subject);
               const groupCode = getMainSubjectCode(subject);
               return (
@@ -96,8 +99,10 @@ export function ScoringSubjectSelector({
                   key={subject.id}
                   type="button"
                   aria-pressed={selected}
+                  disabled={blocked}
+                  title={blocked ? 'Quân nhân đã khóa chấm điểm; chỉ tài khoản cấp trên mới được chấm.' : undefined}
                   onClick={() => setSubjectId(subject.id)}
-                  className={`flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left transition-colors ${selected ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-surface-container'}`}
+                  className={`flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${selected ? 'bg-primary/10 ring-1 ring-primary/30' : blocked ? 'bg-surface-container-low' : 'hover:bg-surface-container'}`}
                 >
                   <span className="min-w-0">
                     <span className={`block truncate font-body text-[13px] font-medium ${selected ? 'text-primary' : 'text-on-surface'}`}>{subject.name}</span>
@@ -106,6 +111,7 @@ export function ScoringSubjectSelector({
                   <span className="flex shrink-0 items-center gap-1.5">
                     <span className={`rounded px-1.5 py-0.5 font-label text-[10px] font-bold ${groupCode === 'SQ' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'}`}>{groupCode}</span>
                     {code && <span className="font-mono text-[10px] text-on-surface-variant">{code}</span>}
+                    {blocked && <span className="inline-flex items-center gap-1 rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-medium text-on-surface-variant"><Lock className="h-3 w-3" /> Đã khóa</span>}
                     {saved && <CheckCheck className="h-3.5 w-3.5 text-success" />}
                   </span>
                 </button>
