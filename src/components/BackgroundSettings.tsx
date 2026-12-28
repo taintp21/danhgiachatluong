@@ -32,7 +32,6 @@ export function BackgroundSettings() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState('');
-  const [imageDimensions, setImageDimensions] = useState<{ width: number; height: number } | null>(null);
   const hasChanges = background !== savedBackground;
 
   useEffect(() => {
@@ -97,29 +96,16 @@ export function BackgroundSettings() {
           <div className="p-4 sm:p-6 space-y-4">
             <div className="max-w-3xl rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Khuyến nghị ảnh ngang kích thước (1920x1080) để phủ kín màn hình. Ảnh sẽ giữ nguyên tỷ lệ; phần dư có thể được cắt tùy kích thước màn hình. Ảnh nền chỉ được áp dụng sau khi nhấn Lưu.</p></div>
+                <div><h3 className="font-label text-[14px] font-semibold text-on-surface">Ảnh nền trang đăng nhập</h3><p className="mt-1 text-[12.5px] text-on-surface-variant">Ảnh nền chỉ được áp dụng sau khi nhấn Lưu.</p></div>
                 <ImagePlus className="w-5 h-5 text-primary shrink-0" />
               </div>
               <div className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-2">
                 <div className="relative w-full overflow-hidden rounded-md">
-                  <img
-                    src={background}
-                    alt="Xem trước toàn bộ ảnh nền đăng nhập"
-                    className="block w-full h-auto object-contain"
-                    onLoad={(event) => setImageDimensions({
-                      width: event.currentTarget.naturalWidth,
-                      height: event.currentTarget.naturalHeight,
-                    })}
-                  />
+                  <img src={background} alt="Xem trước toàn bộ ảnh nền đăng nhập" className="block w-full h-auto object-contain" />
                   <div className="absolute left-1/2 -translate-x-1/2 w-[72%] text-center font-banner font-bold uppercase tracking-wide text-white leading-tight drop-shadow-[0_1px_3px_rgba(60,10,5,0.95)]" style={{ top: '3.2%', fontSize: 'clamp(7px, 1.35vw, 18px)' }}>
                   </div>
                 </div>
               </div>
-              {imageDimensions && (
-                <p className="text-[12px] text-on-surface-variant">
-                  Kích thước ảnh: ({imageDimensions.width}x{imageDimensions.height})
-                </p>
-              )}
               <div className="flex flex-wrap gap-2">
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-[12.5px] font-semibold cursor-pointer hover:opacity-90">
                   <Upload className="w-4 h-4" /> {busy ? 'Đang xử lý…' : 'Chọn ảnh'}
