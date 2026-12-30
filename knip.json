@@ -1,17 +1,14 @@
 {
   "$schema": "https://unpkg.com",
   "entry": [
-    "src/main.tsx",
-    "vite.config.ts"
+    "src/main.tsx"
   ],
   "project": [
-    "src/**/*.{ts,tsx}"
-  ],
-  "ignore": [
-    "src/vite-env.d.ts",
-    "**/*.d.ts"
+    "src/**/*.{ts,tsx,css}"
   ],
   "ignoreDependencies": [
-    "@types/*"
+    "@biomejs/biome",
+    "tailwindcss",
+    "autoprefixer"
   ]
 }
