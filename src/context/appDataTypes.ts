@@ -94,6 +94,7 @@ export interface AppDataContextValue {
     events: ScoreEvent[];
     reason: string;
     finalScore: number;
+    finalized?: boolean;
     manualScore?: boolean;
     manualNote?: string;
   }) => { ok: boolean; error?: string };

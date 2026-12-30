@@ -12,10 +12,7 @@ interface CriteriaScoringSectionProps {
   criteriaValues: CriteriaScoreBreakdown;
   selfCriteriaValues: CriteriaScoreBreakdown;
   criterionNotes: Record<string, string>;
-  allChecked: boolean;
-  onFillAllMax: () => void;
   onToggleSection: (code: string) => void;
-  onFillMaxSection: (section: CriteriaSection) => void;
   onUpdateCriterionValue: (code: string, raw: string, max: number) => void;
   onUpdateSelfCriterionValue: (code: string, raw: string, max: number) => void;
   onUpdateCriterionNote: (code: string, note: string) => void;
@@ -31,10 +28,7 @@ export function CriteriaScoringSection({
   criteriaValues,
   selfCriteriaValues,
   criterionNotes,
-  allChecked,
-  onFillAllMax,
   onToggleSection,
-  onFillMaxSection,
   onUpdateCriterionValue,
   onUpdateSelfCriterionValue,
   onUpdateCriterionNote,
@@ -71,25 +65,6 @@ export function CriteriaScoringSection({
                   </p>
                 </div>
               </button>
-              <div className="shrink-0 flex items-center gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onFillAllMax}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-label text-[12px] font-medium hover:bg-primary/15 transition-colors whitespace-nowrap"
-                  >
-                    <input
-                      type="checkbox"
-                      readOnly
-                      checked={allChecked}
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      className="w-3.5 h-3.5 rounded border-outline-variant text-primary pointer-events-none accent-primary"
-                    />
-                    <span>{allChecked ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</span>
-                  </button>
-                </div>
-              </div>
             </header>
 
             {isCriteriaExpanded && (
@@ -134,30 +109,6 @@ export function CriteriaScoringSection({
                           </span>
                         </button>
 
-                        <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 shrink-0 ml-auto">
-                          {(() => {
-                            const secAllChecked =
-                              sec.items.length > 0 &&
-                              sec.items.every((item) => (criteriaValues[item.code] ?? 0) > 0);
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => onFillMaxSection(sec)}
-                                className="inline-flex items-center gap-1.5 font-label text-[12px] font-medium text-primary hover:underline whitespace-nowrap"
-                              >
-                                <input
-                                  type="checkbox"
-                                  readOnly
-                                  checked={secAllChecked}
-                                  tabIndex={-1}
-                                  aria-hidden="true"
-                                  className="w-3.5 h-3.5 rounded border-outline-variant text-primary pointer-events-none accent-primary"
-                                />
-                                <span>{secAllChecked ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</span>
-                              </button>
-                            );
-                          })()}
-                        </div>
                       </div>
 
                       {!isCollapsed && (

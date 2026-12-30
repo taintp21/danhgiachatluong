@@ -74,6 +74,8 @@ export interface ScoreEntry {
   status: 'Đã lưu';
   updated: string;
   updatedBy: string;
+  /** Whether a final score has been saved or automatically finalized for this period. */
+  finalized?: boolean;
   /** Server-side optimistic concurrency version; 0 means not saved yet. */
   version?: number;
   /** Identifies a generated demo-data batch; absent for real scores. */

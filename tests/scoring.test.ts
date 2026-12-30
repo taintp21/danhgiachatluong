@@ -19,6 +19,11 @@ test('rejects editing a saved score without account-admin permission', () => {
   assert.equal(result.ok, false);
 });
 
+test('allows a scorer to update a self-scoring draft before finalization', () => {
+  const draft = { subjectId: 's1', finalized: false } as never;
+  assert.deepEqual(validateScoreSave(draft, false, ''), { ok: true });
+});
+
 test('requires a reason when editing a saved score', () => {
   const result = validateScoreSave({ subjectId: 's1' } as never, true, '   ');
   assert.equal(result.ok, false);

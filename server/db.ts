@@ -158,6 +158,7 @@ export async function initDatabase(): Promise<void> {
       final_score REAL NOT NULL DEFAULT 0,
       manual_score INTEGER NOT NULL DEFAULT 0,
       manual_note TEXT NOT NULL DEFAULT '',
+      finalized INTEGER NOT NULL DEFAULT 1,
       status TEXT NOT NULL,
       updated TEXT NOT NULL,
       updated_by TEXT NOT NULL,
@@ -240,6 +241,7 @@ export async function initDatabase(): Promise<void> {
   const scoreManualColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
   if (!scoreManualColumns.some((column) => column.name === 'manual_score')) db.exec('ALTER TABLE scores ADD COLUMN manual_score INTEGER NOT NULL DEFAULT 0');
   if (!scoreManualColumns.some((column) => column.name === 'manual_note')) db.exec("ALTER TABLE scores ADD COLUMN manual_note TEXT NOT NULL DEFAULT ''");
+  ensureColumn('scores', 'finalized');
   ensureColumn('criteria', 'version');
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
@@ -582,6 +584,7 @@ export function readFullState(): BackendStatePayload {
     final_score: number;
     manual_score: number;
     manual_note: string;
+    finalized: number;
     status: ScoreEntry['status'];
     updated: string;
     updated_by: string;
@@ -607,6 +610,7 @@ export function readFullState(): BackendStatePayload {
     reason: r.reason,
     finalScore: r.final_score,
     ...(r.manual_score === 1 ? { manualScore: true, manualNote: r.manual_note ?? '' } : {}),
+    finalized: r.finalized === 1,
     status: r.status,
     updated: r.updated,
     updatedBy: r.updated_by,
@@ -947,8 +951,8 @@ export function upsertScoreDb(
       `INSERT OR REPLACE INTO scores (
         subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
         article14_violation, article14_items_json, events_json, manual_adjust,
-        reason, final_score, manual_score, manual_note, status, updated, updated_by, version, demo_batch_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        reason, final_score, manual_score, manual_note, finalized, status, updated, updated_by, version, demo_batch_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       sc.subjectId,
       sc.period,
@@ -963,6 +967,7 @@ export function upsertScoreDb(
       sc.finalScore ?? 0,
       sc.manualScore ? 1 : 0,
       sc.manualNote ?? '',
+      sc.finalized === false ? 0 : 1,
       sc.status,
       sc.updated,
       sc.updatedBy,
@@ -1542,26 +1547,28 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
     const criteriaBreakdown = Object.fromEntries(
       selectedCriteria.map((item) => [item.code, item.max_score]),
     );
-    const finalScore = Math.round(
-      selectedCriteria.reduce((sum, item) => sum + item.max_score, 0) * 10,
-    ) / 10;
-
     const subjects = db.prepare(
       "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NOT NULL))",
     ).all() as Array<{ id: string; name: string }>;
     const existingScore = db.prepare(
-      'SELECT 1 AS found FROM scores WHERE subject_id = ? AND period = ?',
+      'SELECT finalized, self_criteria_json, events_json, article14_violation, final_score FROM scores WHERE subject_id = ? AND period = ?',
     );
     const insertScore = db.prepare(`
       INSERT INTO scores (
         subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
         article14_violation, article14_items_json, events_json, manual_adjust,
-        reason, final_score, status, updated, updated_by, version
-      ) VALUES (?, ?, ?, NULL, NULL, 0, NULL, '[]', 0, ?, ?, 'Đã lưu', ?, 'Hệ thống tự động', 1)
+        reason, final_score, finalized, status, updated, updated_by, version
+      ) VALUES (?, ?, ?, ?, NULL, 0, NULL, '[]', 0, ?, ?, 1, 'Đã lưu', ?, 'Hệ thống tự động', 1)
+    `);
+    const finalizeDraft = db.prepare(`
+      UPDATE scores
+      SET criteria_json = ?, final_score = ?, finalized = 1, reason = ?,
+          updated = ?, updated_by = 'Hệ thống tự động', version = version + 1
+      WHERE subject_id = ? AND period = ? AND finalized = 0
     `);
     const insertAudit = db.prepare(`
       INSERT INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status)
-      VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'Hệ thống tự động', 'Đã lưu')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Hệ thống tự động', 'Đã lưu')
     `);
     const insertNotification = db.prepare(
       'INSERT INTO notifications (id, message, time, read) VALUES (?, ?, ?, 0)',
@@ -1577,14 +1584,58 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
     const monthText = `${period.slice(5, 7)}/${period.slice(0, 4)}`;
     let saved = 0;
 
+    const calculateBreakdownFinalScore = (
+      breakdown: Record<string, number>,
+      eventsJson: string,
+      article14Violation: boolean,
+    ): number => {
+      if (article14Violation) return 0;
+      const criteriaTotal = Object.values(breakdown).reduce(
+        (sum, value) => sum + (Number.isFinite(value) ? value : 0),
+        0,
+      );
+      const events = JSON.parse(eventsJson) as Array<{ points: number }>;
+      const bonus = Math.min(5, events.filter((event) => event.points >= 0).reduce((sum, event) => sum + event.points, 0));
+      const penalty = events.filter((event) => event.points < 0).reduce((sum, event) => sum + Math.abs(event.points), 0);
+      return Math.round(Math.max(0, criteriaTotal + bonus - penalty) * 10) / 10;
+    };
+
     for (const subject of subjects) {
-      if (existingScore.get(subject.id, period)) continue;
+      const existing = existingScore.get(subject.id, period) as
+        | { finalized: number; self_criteria_json: string | null; events_json: string; article14_violation: number; final_score: number }
+        | undefined;
+      if (existing && existing.finalized !== 0) continue;
+
       const reason = 'Tự động chốt điểm cuối tháng';
-      insertScore.run(subject.id, period, JSON.stringify(criteriaBreakdown), reason, finalScore, dateText);
-      insertAudit.run(crypto.randomUUID(), timeText, monthText, subject.id, subject.name, finalScore, reason);
+      let finalBreakdown = criteriaBreakdown;
+      let eventsJson = '[]';
+      let article14Violation = false;
+      let previousScore = 0;
+
+      if (existing) {
+        try {
+          const parsedSelf = existing.self_criteria_json
+            ? JSON.parse(existing.self_criteria_json) as Record<string, number>
+            : null;
+          if (parsedSelf && typeof parsedSelf === 'object' && !Array.isArray(parsedSelf)) finalBreakdown = parsedSelf;
+        } catch {
+          finalBreakdown = criteriaBreakdown;
+        }
+        eventsJson = existing.events_json || '[]';
+        article14Violation = existing.article14_violation === 1;
+        previousScore = existing.final_score;
+      }
+
+      const finalScore = calculateBreakdownFinalScore(finalBreakdown, eventsJson, article14Violation);
+      if (existing) {
+        finalizeDraft.run(JSON.stringify(finalBreakdown), finalScore, reason, dateText, subject.id, period);
+      } else {
+        insertScore.run(subject.id, period, JSON.stringify(finalBreakdown), JSON.stringify(finalBreakdown), reason, finalScore, dateText);
+      }
+      insertAudit.run(crypto.randomUUID(), timeText, monthText, subject.id, subject.name, previousScore, finalScore, reason);
       insertNotification.run(
         crypto.randomUUID(),
-        `Hệ thống đã tự động lưu điểm thi đua ${subject.name} (${finalScore.toFixed(1)}) cho tháng ${monthText}.`,
+        `Hệ thống đã tự động chốt điểm thi đua ${subject.name} (${finalScore.toFixed(1)}) cho tháng ${monthText}.`,
         'Vừa xong',
       );
       saved += 1;
