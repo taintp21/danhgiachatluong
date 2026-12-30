@@ -254,7 +254,7 @@ export function UserFormPage() {
           </h2>
           <p className="font-body text-[13.5px] text-on-surface-variant max-w-md">
             {blockedMainAdminEdit
-              ? 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ tài khoản đó chỉnh sửa.'
+              ? 'Tài khoản Hệ thống chỉ cho phép chính chủ tài khoản đó chỉnh sửa.'
               : 'Chỉ Quản lý hệ thống mới được phép tạo hoặc chỉnh sửa thông tin tài khoản.'}
           </p>
           <button

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, CornerDownRight, Plus, X } from 'lucide-react';
 import { Modal } from './Modal';
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react';
+import type { SubjectRecord, SystemUser } from '../types/emulation';
 
 interface OrgUnitManagementModalsProps {
   unitModalMode: 'add' | 'edit' | null;
@@ -17,6 +18,8 @@ interface OrgUnitManagementModalsProps {
   setConfirmDeleteUnit: Dispatch<SetStateAction<string | null>>;
   loadingDeletePreview: boolean;
   deletePreview: string[];
+  deletePreviewSubjects: SubjectRecord[];
+  deletePreviewUsers: Array<{ user: SystemUser; scopes: string[] }>;
   setDeletePreview: Dispatch<SetStateAction<string[]>>;
   handleDelete: (unit: string) => void;
   unitHierarchy: Array<{ name: string; parentName: string | null }>;
@@ -36,6 +39,8 @@ export function OrgUnitManagementModals({
   setConfirmDeleteUnit,
   loadingDeletePreview,
   deletePreview,
+  deletePreviewSubjects,
+  deletePreviewUsers,
   setDeletePreview,
   handleDelete,
   unitHierarchy,
@@ -161,22 +166,50 @@ export function OrgUnitManagementModals({
         onClose={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }}
         title="Xác nhận xóa đơn vị"
         subtitle="Thao tác này sẽ xóa đơn vị được chọn cùng toàn bộ đơn vị cấp dưới."
-        maxWidthClass="max-w-xl"
+        maxWidthClass="max-w-2xl"
         dismissible={!loadingDeletePreview}
         footer={<>
           <button type="button" onClick={() => { setConfirmDeleteUnit(null); setDeletePreview([]); }} className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label text-[13px]">Hủy</button>
           <button type="button" disabled={loadingDeletePreview || deletePreview.length === 0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); }} onClick={(e) => { if (e.detail === 0 || !confirmDeleteUnit) return; handleDelete(confirmDeleteUnit); }} className="px-4 py-2 rounded-lg bg-error text-on-error font-label text-[13px] font-semibold disabled:opacity-50">Xác nhận xóa</button>
         </>}
       >
-        {loadingDeletePreview ? <p className="text-sm text-on-surface-variant">Đang tải cây đơn vị...</p> : <>
-          <p className="text-sm text-on-surface mb-3">Danh sách đơn vị sẽ bị xóa:</p>
-          <ul className="space-y-1 max-h-64 overflow-y-auto">
-            {deletePreview.map((item) => {
-              const depth = (() => { let count = 0; let current = unitHierarchy.find((entry) => entry.name === item); const seen = new Set<string>(); while (current?.parentName && !seen.has(current.name)) { seen.add(current.name); count += 1; current = unitHierarchy.find((entry) => entry.name === current?.parentName); } return count; })();
-              return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : '• '}{item.split(' / ').pop() ?? item}</li>;
-            })}
-          </ul>
-          <p className="mt-4 rounded-lg bg-error/5 border border-error/20 p-3 text-xs text-on-surface-variant">Hồ sơ thuộc các đơn vị trong nhánh và phạm vi phụ trách của tài khoản cũng sẽ được gỡ. Không thể hoàn tác thao tác này.</p>
+        {loadingDeletePreview ? <p className="text-sm text-on-surface-variant">Đang tải cây đơn vị và danh sách quân nhân, tài khoản liên quan...</p> : <>
+          <section>
+            <p className="text-sm font-semibold text-on-surface mb-2">Đơn vị sẽ bị xóa ({deletePreview.length})</p>
+            <ul className="space-y-1 max-h-40 overflow-y-auto rounded-lg border border-outline-variant p-3">
+              {deletePreview.map((item) => {
+                const depth = (() => { let count = 0; let current = unitHierarchy.find((entry) => entry.name === item); const seen = new Set<string>(); while (current?.parentName && !seen.has(current.name)) { seen.add(current.name); count += 1; current = unitHierarchy.find((entry) => entry.name === current?.parentName); } return count; })();
+                return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : '• '}{item.split(' / ').pop() ?? item}</li>;
+              })}
+            </ul>
+          </section>
+          <section className="mt-4">
+            <p className="text-sm font-semibold text-on-surface mb-2">Quân nhân thuộc các đơn vị này ({deletePreviewSubjects.length})</p>
+            {deletePreviewSubjects.length ? (
+              <ul className="space-y-1.5 max-h-56 overflow-y-auto rounded-lg border border-outline-variant p-3">
+                {deletePreviewSubjects.map((subject) => (
+                  <li key={subject.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
+                    <span className="font-medium text-on-surface">{subject.name}</span>
+                    <span className="text-[11.5px] text-on-surface-variant">{[subject.rank, subject.position, subject.group].filter(Boolean).join(' · ')}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant">Không có quân nhân nào đang gắn với các đơn vị này.</p>}
+          </section>
+          <section className="mt-4">
+            <p className="text-sm font-semibold text-on-surface mb-2">Tài khoản có phạm vi phụ trách tại các đơn vị này ({deletePreviewUsers.length})</p>
+            {deletePreviewUsers.length ? (
+              <ul className="space-y-1.5 max-h-56 overflow-y-auto rounded-lg border border-outline-variant p-3">
+                {deletePreviewUsers.map(({ user, scopes }) => (
+                  <li key={user.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
+                    <span className="font-medium text-on-surface">{user.name} <span className="font-mono text-on-surface-variant">(@{user.username})</span> <span className="text-on-surface-variant">· {user.role}</span></span>
+                    <span className="text-[11.5px] text-on-surface-variant">{scopes.join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant">Không có tài khoản nào đang được phân công phạm vi tại các đơn vị này.</p>}
+          </section>
+          <p className="mt-4 rounded-lg bg-error/5 border border-error/20 p-3 text-xs text-on-surface-variant">Quân nhân trong danh sách sẽ bị xóa khỏi dữ liệu; phạm vi phụ trách của tài khoản trong danh sách sẽ được gỡ bỏ. Không thể hoàn tác thao tác này.</p>
         </>}
       </Modal>
     </>

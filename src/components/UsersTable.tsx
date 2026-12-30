@@ -47,7 +47,7 @@ export function UsersTable({
           user.username.trim().toLowerCase() === currentUser.username.trim().toLowerCase()),
     );
     if (targetIsMainAdmin && !isEditingSelf) {
-      showToast('Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa.', 'error');
+      showToast('Tài khoản Hệ thống chỉ cho phép chính chủ chỉnh sửa.', 'error');
       return;
     }
     const targetIsSuperAdmin = Boolean(user.isSuperAdmin || user.id === 'usr-super-admin');
@@ -125,8 +125,8 @@ export function UsersTable({
                     <span>{u.role === 'Quản lý hệ thống' ? 'Quản lý hệ thống' : 'Người chấm'}</span>
                   </td>
                   <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant">
-                    {u.scope === MAIN_ADMIN_SCOPE ? (
-                      <span className="font-semibold text-primary">{MAIN_ADMIN_SCOPE}</span>
+                    {targetIsMainAdmin ? (
+                      <span className="font-semibold text-primary">Hệ thống</span>
                     ) : (
                       (() => {
                         const scopes = parseUserScopes(u.scope);
