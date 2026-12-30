@@ -58,7 +58,7 @@ export async function parsePersonnelExcelFile(
     'Ngừng quản lý',
   ];
   const normalizePersonnelGroup = (value: string): string => {
-    const normalized = value.normalize('NFC').trim().replace(/\\s+/g, ' ').toLocaleUpperCase('vi-VN');
+    const normalized = value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('vi-VN');
     if (
       normalized.includes('QUÂN NHÂN CHUYÊN NGHIỆP')
       || /(?:^|[^A-Z0-9])QNCN(?:$|[^A-Z0-9])/.test(normalized)
@@ -79,8 +79,7 @@ export async function parsePersonnelExcelFile(
     if (cells.every((value) => !value)) return;
 
     const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-    const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
-    const subjectCode = codeMap[codeRaw] || '';
+    const subjectCode = normalizePersonnelGroup(codeValue);
     const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
     const rowErrors: string[] = [];
 
