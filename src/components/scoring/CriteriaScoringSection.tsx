@@ -104,15 +104,11 @@ export function CriteriaScoringSection({
                           <span className="font-title text-[14px] leading-snug font-semibold text-on-surface">
                             {sec.section.name}
                           </span>
-                          <span className="shrink-0 font-mono text-[12px] font-semibold text-on-surface-variant tabular-nums">
-                            {sec.section.max} điểm
-                          </span>
                         </button>
                         <div className="shrink-0 text-right pl-3">
                           <p className="font-mono text-[14px] font-bold text-primary tabular-nums">
                             {secScore.toFixed(1)} <span className="text-on-surface-variant font-medium">/ {sec.section.max}</span>
                           </p>
-                          <p className="font-label text-[10px] text-on-surface-variant">Điểm nhóm</p>
                         </div>
                       </div>
 
