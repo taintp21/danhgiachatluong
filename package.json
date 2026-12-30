@@ -57,7 +57,10 @@
     "exceljs": {
       "archiver": "^7.0.1",
       "unzipper": "0.12.5",
-      "uuid": "11.1.1"
+      "uuid": "11.1.1",
+      "archiver-utils": {
+        "glob": "14.0.8"
+      }
     }
   }
 }
