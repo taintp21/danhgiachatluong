@@ -189,7 +189,7 @@ export function OrgUnitManagementModals({
               <ul className="space-y-1.5 max-h-56 overflow-y-auto rounded-lg border border-outline-variant p-3">
                 {deletePreviewSubjects.map((subject) => (
                   <li key={subject.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
-                    <span className="font-medium text-on-surface">{subject.name} <span className="text-on-surface-variant">({subject.group === 'SQ' || subject.group.toLocaleUpperCase('vi') === 'SQ' ? 'SQ' : subject.group === 'QNCN' || subject.group.toLocaleUpperCase('vi') === 'QNCN' ? 'QNCN' : subject.group})</span></span>
+                    <span className="font-medium text-on-surface">{subject.name}</span>
                     <span className="text-[11.5px] text-on-surface-variant">{[subject.rank, subject.position, subject.group].filter(Boolean).join(' · ')}</span>
                   </li>
                 ))}
