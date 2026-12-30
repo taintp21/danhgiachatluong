@@ -202,7 +202,7 @@ export function OrgUnitManagementModals({
               <ul className="space-y-1.5 max-h-56 overflow-y-auto rounded-lg border border-outline-variant p-3">
                 {deletePreviewUsers.map(({ user, scopes }) => (
                   <li key={user.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
-                    <span className="font-medium text-on-surface">{user.name} <span className="font-mono text-on-surface-variant">(@{user.username})</span></span>
+                    <span className="font-medium text-on-surface">{user.name} <span className="font-mono text-on-surface-variant">(@{user.username})</span> <span className="text-on-surface-variant">· {user.role}</span></span>
                     <span className="text-[11.5px] text-on-surface-variant">{scopes.join(', ')}</span>
                   </li>
                 ))}
