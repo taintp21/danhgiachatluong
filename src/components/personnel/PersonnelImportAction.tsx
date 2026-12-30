@@ -6,7 +6,7 @@ import { usePersonnelImport } from '../../hooks/usePersonnelImport';
 import type { SubjectRecord } from '../../types/emulation';
 
 function getCompactOrgUnitLabels(orgUnits: string[]): string {
-  const paths = orgUnits.map((unit) => unit.split(/\\s*\\/\\s*/).map((part) => part.trim()).filter(Boolean));
+  const paths = orgUnits.map((unit) => unit.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean));
   const leafCounts = new Map<string, number>();
   paths.forEach((parts) => {
     const leaf = parts[parts.length - 1] ?? '';
