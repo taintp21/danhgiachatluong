@@ -52,7 +52,7 @@ export function Article14ScoringSection({
               Vi phạm nghiêm trọng một trong các nội dung thuộc Điều 14 Bộ Quy tắc
             </h2>
             <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
-              Nếu tích chọn, trường hợp này không đánh giá chấm điểm khen thưởng và tự động xếp loại Không đạt.
+              Chỉ cần vi phạm một nội dung sẽ bị trừ cố định 50 điểm; xếp loại căn cứ theo tổng điểm sau khi trừ.
             </p>
           </div>
         </button>
