@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions, type OrgUnitHierarchyItem } from '../utils/orgUnitDisplay';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions, type OrgUnitHierarchyItem } from '../utils/orgUnitDisplay';
 
 export interface OrgUnitSelectOption {
   value: string;
