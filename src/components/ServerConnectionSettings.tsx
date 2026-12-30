@@ -148,6 +148,13 @@ export function ServerConnectionSettings() {
 						>
 							<Save className="w-3.5 h-3.5" /> Lưu và kết nối
 						</button>
+						<button
+							type="button"
+							onClick={() => { setApiBase(null); window.location.reload(); }}
+							className="rounded-lg px-3 py-2 text-[12px] font-medium text-on-surface-variant hover:bg-surface-container-low"
+						>
+							Dùng máy chủ mặc định
+						</button>
 					</div>
 					{message && (
 						<p role="status" className={`flex items-start gap-1.5 text-[11.5px] ${connected ? "text-emerald-700 dark:text-emerald-400" : "text-on-surface-variant"}`}>
