@@ -3,7 +3,7 @@ import { useAppData } from '../../context/AppDataContext';
 import type { SubjectRecord } from '../../types/emulation';
 import type { Dispatch, SetStateAction } from 'react';
 import { OrgUnitSelect } from '../OrgUnitSelect';
-import { formatOrgUnitDisplayName } from '../../utils/orgUnitDisplay';
+import { formatOrgUnitLeafLabel, formatOrgUnitDisplayName } from '../../utils/orgUnitDisplay';
 
 interface PersonnelActionModalsProps {
   orgUnits: string[];
@@ -88,7 +88,7 @@ export function PersonnelActionModals({
                 Quân nhân thực hiện
               </p>
               <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
-                {transferTarget.name} — Hiện tại: {transferTarget.group ? formatOrgUnitDisplayName(transferTarget.group, hiddenTopLevelUnit) : '—'}
+                {transferTarget.name} — Hiện tại: {transferTarget.group ? formatOrgUnitLeafLabel(transferTarget.group, hiddenTopLevelUnit) : '—'}
               </p>
             </div>
             <div>
