@@ -103,18 +103,17 @@ export function normalizeApiBase(input: string): string {
  * hoặc `npm run dev` qua proxy của Vite).
  */
 export function getApiBase(): string {
-	// A deployment-time value is authoritative and cannot be overridden in the UI.
-	const configuredBase = normalizeApiBase(import.meta.env.VITE_API_BASE ?? "");
-	if (configuredBase) return configuredBase;
-
-	// Each workstation may point to a different LAN server. This setting is
-	// intentionally stored locally and never written to the shared database.
+	// Each workstation may point to a different LAN server. A saved local
+	// address takes precedence over the optional build-time default.
 	try {
 		const saved = localStorage.getItem(API_BASE_KEY);
 		if (saved) return normalizeApiBase(saved);
 	} catch {
 		// ignore storage errors
 	}
+
+	const configuredBase = normalizeApiBase(import.meta.env.VITE_API_BASE ?? "");
+	if (configuredBase) return configuredBase;
 
 	// Tauri keeps its local backend as the safe first-run default.
 	return IS_TAURI ? "http://127.0.0.1:3001" : "";
