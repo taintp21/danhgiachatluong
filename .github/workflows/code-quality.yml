@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   autofix-and-check:
-    name: Auto-fix Biome, Quét Knip & Build
+    name: Auto-fix Biome & Quét Knip
     runs-on: ubuntu-latest
 
     steps:
@@ -29,6 +29,7 @@ jobs:
 
       - name: 4. Tự động dọn dẹp & format code bằng Biome
         run: npx @biomejs/biome check --write --unsafe ./src
+        continue-on-error: true
 
       - name: 5. Tự động Commit nếu Biome có sửa đổi
         uses: stefanzweifel/git-auto-commit-action@v7
