@@ -45,11 +45,10 @@ export function PersonnelIdentityCard({
                 ) : (
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span>{person.status === 'Đang hoạt động' ? 'Đang công tác' : person.status}</span>
+                <span>{person.status}</span>
               </span>
             </div>
             <p className="font-body text-[13px] sm:text-[14px] text-on-surface-variant mt-0.5">
-              {person.militaryCode ? `Mã số: ${person.militaryCode} · ` : ''}
               {person.rank} · {person.position} {person.group}
             </p>
           </div>
