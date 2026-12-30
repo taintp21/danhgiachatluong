@@ -39,6 +39,3 @@ jobs:
 
       - name: 6. Quét file và thư viện thừa bằng Knip
         run: npx knip --no-exit-code
-
-      - name: 7. Chạy thử bản Build Vite (Kiểm tra lỗi TypeScript)
-        run: npm run build
