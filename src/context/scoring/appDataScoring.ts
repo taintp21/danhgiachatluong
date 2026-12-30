@@ -1,6 +1,14 @@
-import type { ClassificationResult, ScoreEntry, ThresholdConfig } from '../../types/emulation';
+import type { ClassificationResult, ScoreEntry, ScoreEvent, ThresholdConfig } from '../../types/emulation';
 import { capitalizeSentence } from '../../utils/textFormat';
 import { getNormalizedTiers, toneToClassificationKey } from '../../utils/thresholdUtils';
+
+export const ARTICLE_14_PENALTY_POINTS = 50;
+
+export function calculatePenaltyTotal(events: ScoreEvent[]): number {
+  return events
+    .filter((event) => event.points < 0)
+    .reduce((total, event) => total + Math.abs(event.points) * Math.max(1, Math.floor(event.count ?? 1)), 0);
+}
 
 export function calculateFinalScore(criteriaSum: number, bonus: number, penalty: number): number {
   const cappedBonus = Math.min(5, Math.max(0, bonus));
