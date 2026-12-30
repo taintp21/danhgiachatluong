@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, CornerDownRight, Plus, X } from 'lucide-react';
 import { Modal } from './Modal';
-import { formatOrgUnitLeafLabel, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
+import { formatOrgUnitDisplayName, formatOrgUnitLeafLabel, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react';
 import type { SubjectRecord, SystemUser } from '../types/emulation';
 
@@ -196,7 +196,7 @@ export function OrgUnitManagementModals({
                 {deletePreviewSubjects.map((subject) => (
                   <li key={subject.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
                     <span className="font-medium text-on-surface">{subject.name}</span>
-                    <span className="text-[11.5px] text-on-surface-variant">{[subject.rank, subject.position, subject.group].filter(Boolean).join(' · ')}</span>
+                    <span className="text-[11.5px] text-on-surface-variant">{[subject.rank, subject.position, subject.group ? formatOrgUnitDisplayName(subject.group, hiddenTopLevelUnit) : ''].filter(Boolean).join(' · ')}</span>
                   </li>
                 ))}
               </ul>
@@ -209,7 +209,7 @@ export function OrgUnitManagementModals({
                 {deletePreviewUsers.map(({ user, scopes }) => (
                   <li key={user.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
                     <span className="font-medium text-on-surface">{user.name} <span className="font-mono text-on-surface-variant">(@{user.username})</span> <span className="text-on-surface-variant">· {user.role}</span></span>
-                    <span className="text-[11.5px] text-on-surface-variant">{scopes.join(', ')}</span>
+                    <span className="text-[11.5px] text-on-surface-variant">{scopes.map((scope) => formatOrgUnitDisplayName(scope, hiddenTopLevelUnit)).join(', ')}</span>
                   </li>
                 ))}
               </ul>
