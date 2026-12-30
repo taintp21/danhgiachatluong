@@ -17,6 +17,8 @@ interface ScoringPresetCategoryPanelProps {
   findEventForPreset: (mode: ScoringEventMode, title: string) => ScoreEvent | undefined;
   onTogglePresetEvent: (mode: ScoringEventMode, preset: EventPresetOption) => void;
   onUpdatePresetPoints: (mode: ScoringEventMode, preset: EventPresetOption, value: string) => void;
+  onUpdatePresetCount: (mode: ScoringEventMode, preset: EventPresetOption, value: string) => void;
+  onUpdateEventCount: (eventId: string, value: string) => void;
   onEditPreset: (mode: ScoringEventMode, preset: EventPresetOption) => void;
   onDeletePreset: (mode: ScoringEventMode, preset: EventPresetOption) => void;
   onOpenAdd: (mode: ScoringEventMode) => void;
@@ -39,6 +41,8 @@ export function ScoringPresetCategoryPanel({
   findEventForPreset,
   onTogglePresetEvent,
   onUpdatePresetPoints,
+  onUpdatePresetCount,
+  onUpdateEventCount,
   onEditPreset,
   onDeletePreset,
   onOpenAdd,
@@ -104,9 +108,11 @@ export function ScoringPresetCategoryPanel({
                     preset={preset}
                     checked={Boolean(matched)}
                     currentPoints={matched ? Math.abs(matched.points) : preset.points}
+                    occurrenceCount={Math.max(1, Math.floor(matched?.count ?? 1))}
                     canManageCriteria={canManageCriteria}
                     onToggle={() => onTogglePresetEvent(mode, preset)}
                     onPointsChange={(value) => onUpdatePresetPoints(mode, preset, value)}
+                    onCountChange={(value) => onUpdatePresetCount(mode, preset, value)}
                     onEdit={() => onEditPreset(mode, preset)}
                     onDelete={() => onDeletePreset(mode, preset)}
                   />
@@ -127,9 +133,26 @@ export function ScoringPresetCategoryPanel({
                     />
                     <span className="font-body text-[13px] leading-[18px]">{event.title}</span>
                   </label>
-                  <span className={`font-mono text-[12px] font-semibold ${styles.value} shrink-0 tabular-nums pt-0.5`}>
-                    {sign}{Math.abs(event.points)}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!isBonus && (
+                      <label className="flex items-center gap-1 text-[10px] text-on-surface-variant">
+                        <span>Lần</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={999}
+                          step={1}
+                          aria-label={`Số lần vi phạm ${event.title}`}
+                          value={Math.max(1, Math.floor(event.count ?? 1))}
+                          onChange={(inputEvent) => onUpdateEventCount(event.id, inputEvent.target.value)}
+                          className="w-12 rounded border border-error/40 bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5"
+                        />
+                      </label>
+                    )}
+                    <span className={`font-mono text-[12px] font-semibold ${styles.value} tabular-nums pt-0.5`}>
+                      {sign}{Math.abs(event.points)}
+                    </span>
+                  </div>
                 </div>
               ))}
             </>
