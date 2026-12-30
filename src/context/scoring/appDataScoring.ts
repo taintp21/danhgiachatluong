@@ -8,10 +8,7 @@ export function calculateFinalScore(criteriaSum: number, bonus: number, penalty:
   return Math.round(raw * 10) / 10;
 }
 
-export function classifyScore(score: number, thresholds: ThresholdConfig, article14Violation = false): ClassificationResult {
-  if (article14Violation) {
-    return { key: 'kht', label: 'Không đạt (Vi phạm Điều 14)', tone: 'neutral' };
-  }
+export function classifyScore(score: number, thresholds: ThresholdConfig, _article14Violation = false): ClassificationResult {
   const tiersDesc = getNormalizedTiers(thresholds.individual);
   const matched = tiersDesc.find((tier) => score >= tier.minScore) ?? tiersDesc[tiersDesc.length - 1];
   return {
