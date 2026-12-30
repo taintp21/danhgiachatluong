@@ -293,11 +293,14 @@ export function ScoringPage() {
 
   const penaltyTotal = events
     .filter((e) => e.points < 0)
-    .reduce((acc, e) => acc + Math.abs(e.points), 0);
+    .reduce((acc, e) => acc + Math.abs(e.points) * Math.max(1, Math.floor(e.count ?? 1)), 0);
+  const article14Penalty = isArticle14Violated ? 50 : 0;
 
-  const finalScore = isArticle14Violated
-    ? 0
-    : computeFinalScore(scoreCriteriaSum, appliedBonus, penaltyTotal);
+  const finalScore = computeFinalScore(
+    scoreCriteriaSum,
+    appliedBonus,
+    penaltyTotal + article14Penalty,
+  );
 
   const handleSave = () => {
     if (!currentSubject) {
@@ -507,6 +510,7 @@ export function ScoringPage() {
           maxCriteriaTotal={maxCriteriaTotal}
           appliedBonus={appliedBonus}
           penaltyTotal={penaltyTotal}
+          article14Penalty={article14Penalty}
           finalScore={finalScore}
           requiresAdjustmentReason={requiresAdjustmentReason}
           reason={reason}
