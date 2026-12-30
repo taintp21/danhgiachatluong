@@ -35,12 +35,14 @@ export function ProfilePage() {
           return valid.length > 0 ? formatUserScopes(valid) : (orgUnits[0] ?? MAIN_ADMIN_SCOPE);
         })();
 
-  const displayCurrentScope = parseUserScopes(resolvedCurrentScope)
-    .map((scope) => {
-      const prefix = `${SYSTEM_ADMIN_SCOPE} / `;
-      return scope.startsWith(prefix) ? scope.slice(prefix.length) : scope;
-    })
-    .join(', ');
+  const displayCurrentScope = isMainAdminAccount
+    ? 'Hệ thống'
+    : parseUserScopes(resolvedCurrentScope)
+        .map((scope) => {
+          const prefix = `${SYSTEM_ADMIN_SCOPE} / `;
+          return scope.startsWith(prefix) ? scope.slice(prefix.length) : scope;
+        })
+        .join(', ');
 
   const currentUsername = currentUser?.username ?? '';
   const [name, setName] = useState(currentUser?.name ?? currentUserName);
