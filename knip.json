@@ -5,13 +5,16 @@
     "vite.config.ts"
   ],
   "project": [
-    "src/**/*.{ts,tsx}"
+    "src/**/*.{ts,tsx,css}"
   ],
   "ignore": [
     "src/vite-env.d.ts",
     "**/*.d.ts"
   ],
   "ignoreDependencies": [
-    "@types/*"
+    "@types/*",
+    "@biomejs/biome",
+    "tailwindcss",
+    "autoprefixer"
   ]
 }
