@@ -15,6 +15,7 @@ import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection'
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { matchesSimpleQuery } from '../utils/searchText';
 import { createScoringSnapshot, hasScoringChanges } from '../utils/scoringSnapshot';
+import { ARTICLE_14_PENALTY_POINTS, calculatePenaltyTotal } from '../context/scoring/appDataScoring';
 import type {
   CriteriaScoreBreakdown,
   ScoreEvent,
@@ -291,10 +292,8 @@ export function ScoringPage() {
     .reduce((acc, e) => acc + e.points, 0);
   const appliedBonus = Math.min(5, rawBonusTotal);
 
-  const penaltyTotal = events
-    .filter((e) => e.points < 0)
-    .reduce((acc, e) => acc + Math.abs(e.points) * Math.max(1, Math.floor(e.count ?? 1)), 0);
-  const article14Penalty = isArticle14Violated ? 50 : 0;
+  const penaltyTotal = calculatePenaltyTotal(events);
+  const article14Penalty = isArticle14Violated ? ARTICLE_14_PENALTY_POINTS : 0;
 
   const finalScore = computeFinalScore(
     scoreCriteriaSum,
