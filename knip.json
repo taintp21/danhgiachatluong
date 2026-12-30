@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com",
+  "entry": [
+    "src/main.tsx"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,css}"
+  ],
+  "ignoreDependencies": [
+    "@biomejs/biome",
+    "tailwindcss",
+    "autoprefixer"
+  ]
+}
