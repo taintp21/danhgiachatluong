@@ -41,7 +41,7 @@ export function getOrgUnitFilterOptions(
   return orgUnits;
 }
 
-export function formatOrgUnitFilterLabel(
+export function formatOrgUnitDisplayName(
   unit: string,
   hiddenTopLevelUnit: string | null,
 ): string {
@@ -49,3 +49,6 @@ export function formatOrgUnitFilterLabel(
     ? unit.slice(hiddenTopLevelUnit.length + 3)
     : unit;
 }
+
+/** Backward-compatible name for filter controls; all display surfaces should use the shared formatter. */
+export const formatOrgUnitFilterLabel = formatOrgUnitDisplayName;
