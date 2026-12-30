@@ -13,6 +13,7 @@ import { Layout } from '../components/Layout';
 import { ReportComparisonSections } from '../components/ReportComparisonSections';
 import { getRouteLabel, useAppData } from '../context/AppDataContext';
 import { AVAILABLE_MONTHS } from '../data/initialData';
+import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import { calculateSixMonthScore, getCompletedSixMonthOptions } from '../utils/sixMonthScoring';
