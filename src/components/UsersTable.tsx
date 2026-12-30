@@ -125,7 +125,7 @@ export function UsersTable({
                     <span>{u.role === 'Quản lý hệ thống' ? 'Quản lý hệ thống' : 'Người chấm'}</span>
                   </td>
                   <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant">
-                    {u.scope === MAIN_ADMIN_SCOPE ? (
+                    {targetIsMainAdmin ? (
                       <span className="font-semibold text-primary">Hệ thống</span>
                     ) : (
                       (() => {
