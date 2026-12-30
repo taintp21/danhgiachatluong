@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, CornerDownRight, Plus, X } from 'lucide-react';
 import { Modal } from './Modal';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react';
 import type { SubjectRecord, SystemUser } from '../types/emulation';
 
@@ -45,6 +46,11 @@ export function OrgUnitManagementModals({
   handleDelete,
   unitHierarchy,
 }: OrgUnitManagementModalsProps) {
+  const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(
+    unitHierarchy.map((item) => item.name),
+    unitHierarchy,
+  );
+
   return (
     <>
       <AnimatePresence>
@@ -131,7 +137,7 @@ export function OrgUnitManagementModals({
                           className={`w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-[12.5px] transition-colors ${selected ? 'bg-primary/10 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'} disabled:opacity-35 disabled:cursor-not-allowed`}
                         >
                           <span className="w-4 text-center">{selected ? '●' : '○'}</span>
-                          <span className="inline-flex items-center">{depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit.split(' / ').pop() ?? unit}</span>
+                          <span className="inline-flex items-center">{depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{formatOrgUnitDisplayName(unit, hiddenTopLevelUnit)}</span>
                           {disabled && <span className="ml-auto text-[10px] text-on-surface-variant">Không thể chọn</span>}
                         </button>
                       );
@@ -179,7 +185,7 @@ export function OrgUnitManagementModals({
             <ul className="space-y-1 max-h-40 overflow-y-auto rounded-lg border border-outline-variant p-3">
               {deletePreview.map((item) => {
                 const depth = (() => { let count = 0; let current = unitHierarchy.find((entry) => entry.name === item); const seen = new Set<string>(); while (current?.parentName && !seen.has(current.name)) { seen.add(current.name); count += 1; current = unitHierarchy.find((entry) => entry.name === current?.parentName); } return count; })();
-                return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : '• '}{item.split(' / ').pop() ?? item}</li>;
+                return <li key={item} style={{ paddingLeft: depth * 18 }} className="text-[13px] text-on-surface">{depth ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : '• '}{formatOrgUnitDisplayName(item, hiddenTopLevelUnit)}</li>;
               })}
             </ul>
           </section>
