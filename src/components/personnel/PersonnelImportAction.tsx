@@ -5,16 +5,40 @@ import { MILITARY_RANKS } from '../../data/initialData';
 import { usePersonnelImport } from '../../hooks/usePersonnelImport';
 import type { SubjectRecord } from '../../types/emulation';
 
-function getCompactOrgUnitLabels(orgUnits: string[]): string {
-  const paths = orgUnits.map((unit) => unit.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean));
-  const leafCounts = new Map<string, number>();
-  paths.forEach((parts) => {
-    const leaf = parts[parts.length - 1] ?? '';
-    leafCounts.set(leaf, (leafCounts.get(leaf) ?? 0) + 1);
-  });
+function getCompactOrgUnitLabels(
+  orgUnits: string[],
+  unitHierarchy: PersonnelUnitHierarchyEntry[],
+): string {
+  const hierarchyByName = new Map(unitHierarchy.map((unit) => [unit.name, unit]));
+  const getPath = (name: string, seen = new Set<string>()): string[] => {
+    if (seen.has(name)) return [name.split(/\s*\/\s*/).filter(Boolean).at(-1) || name];
+    seen.add(name);
+
+    const storedParts = name.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
+    if (storedParts.length > 1) return storedParts;
+
+    const unit = hierarchyByName.get(name);
+    if (!unit?.parentName) return [name];
+    const parent = hierarchyByName.get(unit.parentName);
+    return parent ? [...getPath(parent.name, seen), name] : [name];
+  };
+
+  const paths = orgUnits.map((unit) => getPath(unit));
   return paths.map((parts) => {
     const leaf = parts[parts.length - 1] ?? '';
-    return (leafCounts.get(leaf) ?? 0) > 1 ? parts.slice(-2).join(' / ') : leaf;
+    const duplicates = paths.filter((candidate) => candidate[candidate.length - 1] === leaf).length;
+    if (duplicates <= 1) return leaf;
+
+    // Use the shortest suffix that uniquely identifies this unit.
+    for (let depth = 2; depth <= parts.length; depth += 1) {
+      const suffix = parts.slice(-depth);
+      const matches = paths.filter((candidate) =>
+        candidate.length >= depth
+        && candidate.slice(-depth).every((part, partIndex) => part === suffix[partIndex]),
+      );
+      if (matches.length === 1) return suffix.join(' / ');
+    }
+    return parts.join(' / ');
   }).join('; ');
 }
 
@@ -174,7 +198,7 @@ export function PersonnelImportAction({
                     ['B','Họ và tên','Nhập họ tên đầy đủ'],
                     ['C','Cấp bậc',`Cấp bậc: ${MILITARY_RANKS.join(', ')}`],
                     ['D','Chức vụ','Tên chức vụ'],
-                    ['E','Đơn vị',getCompactOrgUnitLabels(orgUnits)],
+                    ['E','Đơn vị',getCompactOrgUnitLabels(orgUnits, unitHierarchy)],
                     ['F','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
                     ['G','Ghi chú','Nội dung tự do'],
 
