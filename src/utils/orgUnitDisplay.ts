@@ -52,3 +52,12 @@ export function formatOrgUnitDisplayName(
 
 /** Backward-compatible name for filter controls; all display surfaces should use the shared formatter. */
 export const formatOrgUnitFilterLabel = formatOrgUnitDisplayName;
+
+/** Formats the leaf label while applying the shared hidden-root rule first. */
+export function formatOrgUnitLeafLabel(
+  unit: string,
+  hiddenTopLevelUnit: string | null,
+): string {
+  const formatted = formatOrgUnitDisplayName(unit, hiddenTopLevelUnit);
+  return formatted.split(' / ').pop() ?? formatted;
+}
