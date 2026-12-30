@@ -1,8 +1,8 @@
 import { MinusCircle, Plus, PlusCircle } from "lucide-react";
 import type { EventPresetOption } from "../../hooks/useScoringEventPresets";
-import { ScoringPresetEditor } from "./ScoringPresetEditor";
 import type { ScoreEvent } from "../../types/emulation";
 import { ScoringPresetAddForm } from "./ScoringPresetAddForm";
+import { ScoringPresetEditor } from "./ScoringPresetEditor";
 import { ScoringPresetRow } from "./ScoringPresetRow";
 
 type ScoringEventMode = "bonus" | "penalty";
