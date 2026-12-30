@@ -1,5 +1,4 @@
 {
-  "$schema": "https://biomejs.dev",
   "css": {
     "parser": {
       "tailwindDirectives": true
@@ -8,10 +7,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
-      "a11y": {
-        "all": false
-      },
+      "a11y": "off",
       "style": {
         "noNonNullAssertion": "off",
         "noDescendingSpecificity": "off"
