@@ -49,7 +49,7 @@ export function PersonnelIdentityCard({
               </span>
             </div>
             <p className="font-body text-[13px] sm:text-[14px] text-on-surface-variant mt-0.5">
-              {person.rank} · {person.position} {person.group}
+              {person.rank} · {person.position} · {person.group}
             </p>
           </div>
         </div>

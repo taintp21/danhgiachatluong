@@ -57,13 +57,17 @@ export async function parsePersonnelExcelFile(
     'Đã chuyển công tác',
     'Ngừng quản lý',
   ];
-  const codeMap: Record<string, string> = {
-    SQ: 'SQ',
-    'SĨ QUAN (SQ)': 'SQ',
-    'SĨ QUAN': 'SQ',
-    QNCN: 'QNCN',
-    'QUÂN NHÂN CHUYÊN NGHIỆP (QNCN)': 'QNCN',
-    'QUÂN NHÂN CHUYÊN NGHIỆP': 'QNCN',
+  const normalizePersonnelGroup = (value: string): string => {
+    const normalized = value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('vi-VN');
+    if (
+      normalized.includes('QUÂN NHÂN CHUYÊN NGHIỆP')
+      || /(?:^|[^A-Z0-9])QNCN(?:$|[^A-Z0-9])/.test(normalized)
+    ) return 'QNCN';
+    if (
+      normalized.includes('SĨ QUAN')
+      || /(?:^|[^A-Z0-9])SQ(?:$|[^A-Z0-9])/.test(normalized)
+    ) return 'SQ';
+    return '';
   };
 
   worksheet.eachRow((row, rowNumber) => {
@@ -75,8 +79,7 @@ export async function parsePersonnelExcelFile(
     if (cells.every((value) => !value)) return;
 
     const [codeValue, name, level, posOrLead, group, statusRaw, note] = cells;
-    const codeRaw = codeValue.toLocaleUpperCase('vi-VN');
-    const subjectCode = codeMap[codeRaw] || '';
+    const subjectCode = normalizePersonnelGroup(codeValue);
     const status = (statusRaw || 'Đang hoạt động') as SubjectStatus;
     const rowErrors: string[] = [];
 
