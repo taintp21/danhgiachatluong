@@ -5,6 +5,19 @@ import { MILITARY_RANKS } from '../../data/initialData';
 import { usePersonnelImport } from '../../hooks/usePersonnelImport';
 import type { SubjectRecord } from '../../types/emulation';
 
+function getCompactOrgUnitLabels(orgUnits: string[]): string {
+  const paths = orgUnits.map((unit) => unit.split(/\\s*\\/\\s*/).map((part) => part.trim()).filter(Boolean));
+  const leafCounts = new Map<string, number>();
+  paths.forEach((parts) => {
+    const leaf = parts[parts.length - 1] ?? '';
+    leafCounts.set(leaf, (leafCounts.get(leaf) ?? 0) + 1);
+  });
+  return paths.map((parts) => {
+    const leaf = parts[parts.length - 1] ?? '';
+    return (leafCounts.get(leaf) ?? 0) > 1 ? parts.slice(-2).join(' / ') : leaf;
+  }).join('; ');
+}
+
 interface PersonnelUnitHierarchyEntry {
   name: string;
   parentName: string | null;
@@ -161,11 +174,11 @@ export function PersonnelImportAction({
                     ['B','Họ và tên','Nhập họ tên đầy đủ'],
                     ['C','Cấp bậc',`Cấp bậc: ${MILITARY_RANKS.join(', ')}`],
                     ['D','Chức vụ','Tên chức vụ'],
-                    ['E','Đơn vị',orgUnits.join('; ')],
+                    ['E','Đơn vị',getCompactOrgUnitLabels(orgUnits)],
                     ['F','Trạng thái','Đang hoạt động; Mới tiếp nhận; Đã chuyển công tác; Ngừng quản lý'],
                     ['G','Ghi chú','Nội dung tự do'],
 
-                  ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}{(r[0] === 'G' || r[0] === 'H') && i === 1 && <span className="block mt-1 text-[11px] text-on-surface-variant">(Có thể để trống)</span>}</td>)}</tr>)}
+                  ].map((r) => <tr key={r[0]}><td className="px-3 py-2 font-mono">{r[0]}</td>{r.slice(1).map((v,i)=><td key={i} className="px-3 py-2">{v || '—'}{i === 1 && (r[0] === 'F' || r[0] === 'G') && <span className="block mt-1 text-[11px] text-on-surface-variant">{r[0] === 'F' ? '(Có thể để trống; mặc định Đang hoạt động)' : '(Có thể để trống)'}</span>}</td>)}</tr>)}
                 </tbody>
               </table>
             </div>
