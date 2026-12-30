@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com",
+  "entry": [
+    "src/main.tsx",
+    "vite.config.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}"
+  ],
+  "ignore": [
+    "src/vite-env.d.ts",
+    "**/*.d.ts"
+  ],
+  "ignoreDependencies": [
+    "@types/*"
+  ]
+}
