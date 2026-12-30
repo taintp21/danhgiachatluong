@@ -1,3 +1,4 @@
+import { HexColorInput, HexColorPicker } from 'react-colorful';
 import {
   Award,
   Check,
@@ -96,23 +97,22 @@ export function ThresholdTierRow({
               />
               <div className="flex flex-col gap-1.5 min-w-[230px]">
                 <span className="font-label text-[11px] font-medium text-on-surface-variant">Tùy chỉnh mã màu</span>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={/^#[0-9a-fA-F]{6}$/.test(editState.colorHex) ? editState.colorHex : '#64748b'}
-                    onChange={(event) => onEditStateChange.setColorHex(event.target.value.toUpperCase())}
-                    aria-label="Chọn màu"
-                    className="w-10 h-9 p-0.5 rounded-md border border-outline-variant bg-surface-container-lowest cursor-pointer"
+                <div className="flex flex-col gap-2">
+                  <HexColorPicker
+                    color={/^#[0-9a-fA-F]{6}$/.test(editState.colorHex) ? editState.colorHex : '#64748b'}
+                    onChange={(color) => onEditStateChange.setColorHex(color.toUpperCase())}
+                    aria-label="Bảng chọn màu"
+                    style={{ width: '100%', height: 132 }}
                   />
-                  <input
-                    type="text"
-                    value={editState.colorHex}
-                    onChange={(event) => onEditStateChange.setColorHex(event.target.value.toUpperCase())}
+                  <HexColorInput
+                    color={editState.colorHex}
+                    onChange={(color) => onEditStateChange.setColorHex(color.toUpperCase())}
+                    prefixed
                     placeholder="#RRGGBB"
                     aria-label="Mã màu HEX"
                     maxLength={7}
                     spellCheck={false}
-                    className="w-28 rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest font-mono text-[12.5px] py-1.5 px-2.5 uppercase focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
                 </div>
               </div>

@@ -116,8 +116,15 @@ export function ClassificationTable({
                       <td className="px-4 py-3 font-mono text-[13.5px] font-medium text-on-surface-variant tabular-nums">
                         {r.rank ? `#${r.rank}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-body text-[13.5px] text-on-surface font-medium whitespace-nowrap">
-                        {r.name}
+                      <td className="px-4 py-3 font-body text-[13.5px] font-medium whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => navigate('personnel-detail', { subjectId: r.subjectId })}
+                          className="text-on-surface hover:text-primary hover:underline text-left"
+                          title={`Xem chi tiết quân nhân ${r.name}`}
+                        >
+                          {r.name}
+                        </button>
                       </td>
                       <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
                         {r.level}

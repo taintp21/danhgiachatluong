@@ -47,6 +47,14 @@ export function useScoringSubjectSelection({
   }, [initialSubject, selectedSubjectId]);
 
   useEffect(() => {
+    if (!selectedSubjectId || !initialSubject || subjectId !== initialSubject.id) return;
+    document.getElementById(`score-subject-${initialSubject.id}`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
+  }, [initialSubject, selectedSubjectId, subjectId]);
+
+  useEffect(() => {
     if (subjectId && !unitSubjects.some((subject) => subject.id === subjectId)) {
       setSubjectId('');
     }

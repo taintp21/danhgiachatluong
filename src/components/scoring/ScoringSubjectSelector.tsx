@@ -97,11 +97,12 @@ export function ScoringSubjectSelector({
               return (
                 <button
                   key={subject.id}
+                  id={`score-subject-${subject.id}`}
                   type="button"
                   aria-pressed={selected}
                   disabled={blocked}
                   title={blocked ? 'Quân nhân đã khóa chấm điểm; chỉ tài khoản cấp trên mới được chấm.' : undefined}
-                  onClick={() => setSubjectId(subject.id)}
+                  onClick={() => setSubjectId(selected ? '' : subject.id)}
                   className={`flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${selected ? 'bg-primary/10 ring-1 ring-primary/30' : blocked ? 'bg-surface-container-low' : 'hover:bg-surface-container'}`}
                 >
                   <span className="min-w-0">
