@@ -53,7 +53,7 @@ export function LoginForm({
   const getOrgUnitLabel = (orgUnit: string) => (
     orgUnit === systemAdminScope
       ? 'Chỉ huy Trung đoàn'
-      : formatOrgUnitFilterLabel(orgUnit, orgUnitDisplayPrefix ?? null)
+      : formatOrgUnitDisplayName(orgUnit, orgUnitDisplayPrefix ?? null)
   );
 
   return (
