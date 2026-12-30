@@ -57,7 +57,7 @@ export function Layout({
 
 	useEffect(() => {
 		document.title = `${title} | Phần mềm đánh giá chất lượng cán bộ, đảng viên`;
-	}, [title, currentRoute, selectedSubjectId]);
+	}, [title]);
 
 	const [showNavigationSkeleton, setShowNavigationSkeleton] = useState(false);
 	const [showScrollTop, setShowScrollTop] = useState(false);
@@ -98,7 +98,7 @@ export function Layout({
 			window.removeEventListener("resize", updateScrollTopVisibility);
 			observer.disconnect();
 		};
-	}, [currentRoute]);
+	}, []);
 
 	const scrollToTopAnimated = () => {
 		const startY = window.scrollY || document.documentElement.scrollTop || 0;

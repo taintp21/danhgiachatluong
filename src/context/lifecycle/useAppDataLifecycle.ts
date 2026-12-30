@@ -146,7 +146,16 @@ export function useAppDataLifecycle({
 		return () => {
 			cancelled = true;
 		};
-	}, [applyBackendState, routerNavigate]);
+	}, [
+		applyBackendState,
+		routerNavigate,
+		setIsAuthenticated,
+		currentUser.scope.split,
+		setIsAppBooting,
+		setOrgUnits,
+		currentUser?.scope,
+		backendHydratedRef,
+	]);
 
 	useEffect(() => {
 		try {

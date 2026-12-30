@@ -187,10 +187,7 @@ export function UsersTable({
 																		key={scope}
 																		className="group relative inline-flex"
 																	>
-																		<span
-																			tabIndex={0}
-																			className="inline-flex cursor-help items-center rounded-md bg-surface-container-low px-2 py-1 text-[11.5px] font-medium text-on-surface-variant outline-none transition-colors group-hover:bg-primary/10 group-focus-visible:ring-2 group-focus-visible:ring-primary"
-																		>
+																		<span className="inline-flex cursor-help items-center rounded-md bg-surface-container-low px-2 py-1 text-[11.5px] font-medium text-on-surface-variant outline-none transition-colors group-hover:bg-primary/10 group-focus-visible:ring-2 group-focus-visible:ring-primary">
 																			{label}
 																		</span>
 																		<span className="pointer-events-none invisible absolute bottom-full left-0 z-50 mb-1 min-w-max rounded-lg border border-outline-variant bg-surface-container-high px-3 py-2 text-xs text-on-surface opacity-0 shadow-xl transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">

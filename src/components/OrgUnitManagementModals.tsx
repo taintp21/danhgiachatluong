@@ -122,7 +122,6 @@ export function OrgUnitManagementModals({
 												: ""
 										}
 										placeholder="VD: Đại đội 11, Ban Tác chiến, Trung đội Thông tin..."
-										autoFocus
 										required
 										className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] text-on-surface py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 									/>

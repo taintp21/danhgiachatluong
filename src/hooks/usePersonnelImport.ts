@@ -108,7 +108,11 @@ export function usePersonnelImport({
 				setImportProgress({ current: index + 1, total, imported, failed });
 			}
 			const summary = imported
-				? `Đã nhập ${imported} quân nhân từ file Excel${failed ? `, ${failed} dòng không nhập được` : ""}.`
+				? "Đã nhập " +
+					imported +
+					" quân nhân từ file Excel" +
+					(failed ? `, ${failed} dòng không nhập được` : "") +
+					"."
 				: "Không có dòng hợp lệ nào được nhập từ file Excel.";
 			showToast(summary, imported ? "success" : "error");
 			setPendingImport([]);

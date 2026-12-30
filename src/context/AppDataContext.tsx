@@ -97,7 +97,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 		// Keep the requested deep link intact during startup. Authorization is
 		// evaluated only after the backend has hydrated the current account.
 		return parsed;
-	}, [persisted.isAuthenticated, persisted.role]);
+	}, [persisted.isAuthenticated]);
 
 	const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
 		persisted.isAuthenticated ?? false,
@@ -204,7 +204,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 	const currentUserName = useMemo(() => {
 		if (currentUser) return currentUser.name;
 		return "Người chấm";
-	}, [currentUser, role]);
+	}, [currentUser]);
 
 	useAppDataLifecycle({
 		isAuthenticated,

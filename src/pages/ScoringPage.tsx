@@ -336,7 +336,6 @@ export function ScoringPage() {
 	}, [
 		existingRecord,
 		subjectId,
-		selectedMonth,
 		defaultBreakdown,
 		zeroBreakdown,
 		allScorableItems,

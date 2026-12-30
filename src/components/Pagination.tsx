@@ -33,7 +33,7 @@ export function Pagination({
 
 	useEffect(() => {
 		setInputValue(String(safePage));
-	}, [safePage, safeTotalPages]);
+	}, [safePage]);
 
 	const commitPageInput = () => {
 		const parsed = parseInt(inputValue.trim(), 10);

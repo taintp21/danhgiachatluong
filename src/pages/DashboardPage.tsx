@@ -253,7 +253,6 @@ export function DashboardPage() {
 		monthStats.tierCounts.xs,
 		selectedMonthShort,
 		criteria,
-		users,
 	]);
 
 	return (

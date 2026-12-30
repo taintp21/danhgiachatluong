@@ -167,7 +167,7 @@ export function PersonnelFormPage() {
 		if (fTransferDateRef.current) fTransferDateRef.current.value = "2026-11-30";
 		if (fTransferDestRef.current) fTransferDestRef.current.value = "";
 		if (fTransferReasonRef.current) fTransferReasonRef.current.value = "";
-	}, [editingSubject, orgUnits, unitHierarchy, users]);
+	}, [editingSubject, selectableOrgUnits[0], retainEligibleScorerIds]);
 
 	const handleCancelChanges = () => {
 		setFormError("");

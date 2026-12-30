@@ -82,7 +82,7 @@ export function OrgUnitManagementSection() {
 		return () => {
 			active = false;
 		};
-	}, [orgUnits]);
+	}, []);
 
 	const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(
 		orgUnits,

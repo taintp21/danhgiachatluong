@@ -128,14 +128,7 @@ export function PersonnelPage() {
 
 	useEffect(() => {
 		setPage(1);
-	}, [
-		deferredSearch,
-		codeFilter,
-		groupFilter,
-		statusFilter,
-		sortField,
-		sortMode,
-	]);
+	}, []);
 
 	useEffect(() => {
 		const currentIds = new Set(subjects.map((subject) => subject.id));

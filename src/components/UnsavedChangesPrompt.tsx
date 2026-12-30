@@ -15,7 +15,7 @@ export function useUnsavedChangesPrompt(isDirty: boolean) {
 		};
 		window.addEventListener("beforeunload", handleBeforeUnload);
 		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-	}, []);
+	}, [isDirty]);
 
 	return {
 		isBlocked: blocker.state === "blocked",

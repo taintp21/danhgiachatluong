@@ -110,7 +110,7 @@ export function UserFormPage() {
 		return () => {
 			active = false;
 		};
-	}, [orgUnits]);
+	}, []);
 
 	const clearFieldError = (field: "username" | "fullname") => {
 		setFieldErrors((previous) =>

@@ -151,7 +151,6 @@ export function SubjectSearchBox({
 						</div>
 					) : (
 						<ul
-							role="listbox"
 							aria-label="Danh sách quân nhân"
 							className="max-h-96 overflow-y-auto divide-y divide-outline-variant"
 						>
@@ -192,7 +191,6 @@ export function SubjectSearchBox({
 								return (
 									<li
 										key={s.id}
-										role="option"
 										aria-selected={false}
 										onClick={() => {
 											setOpen(false);

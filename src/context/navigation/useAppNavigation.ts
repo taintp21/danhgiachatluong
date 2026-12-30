@@ -117,7 +117,7 @@ export function useAppNavigation({
 		window.requestAnimationFrame(() => {
 			window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
 		});
-	}, [currentRoute, selectedSubjectId]);
+	}, [pendingScrollRestoreRef.current, pendingScrollRestoreRef]);
 
 	const navigate = useCallback(
 		(route: RouteId, options?: NavigateOptions) => {

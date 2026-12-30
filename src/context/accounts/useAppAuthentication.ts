@@ -237,7 +237,6 @@ export function useAppAuthentication({
 		routerNavigate(buildUrlForRoute("login"));
 	}, [
 		appendSystemLog,
-		currentUser,
 		currentUserName,
 		loggedInUsername,
 		routerNavigate,

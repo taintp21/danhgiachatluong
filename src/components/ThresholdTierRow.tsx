@@ -93,7 +93,6 @@ export function ThresholdTierRow({
 								}
 								placeholder="Tên mức xếp loại *"
 								aria-label="Tên mức xếp loại"
-								autoFocus
 								style={{
 									color: /^#[0-9a-fA-F]{6}$/.test(editState.colorHex)
 										? editState.colorHex

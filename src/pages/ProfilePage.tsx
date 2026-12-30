@@ -60,12 +60,7 @@ export function ProfilePage() {
 	useEffect(() => {
 		setName(currentUser?.name ?? currentUserName);
 		setAvatarUrl(currentUser?.avatarUrl ?? "");
-	}, [
-		currentUser?.id,
-		currentUser?.name,
-		currentUser?.avatarUrl,
-		currentUserName,
-	]);
+	}, [currentUser?.name, currentUser?.avatarUrl, currentUserName]);
 
 	const initialName = currentUser?.name ?? currentUserName;
 	const initialAvatarUrl = currentUser?.avatarUrl ?? "";
