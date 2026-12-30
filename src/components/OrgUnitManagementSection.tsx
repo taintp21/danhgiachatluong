@@ -17,6 +17,7 @@ import { parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import type { SubjectRecord, SystemUser } from '../types/emulation';
 import { OrgUnitManagementModals } from './OrgUnitManagementModals';
 import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy, apiUpdateOrgUnitOrder } from '../utils/apiClient';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 
 export function OrgUnitManagementSection() {
   const {
@@ -47,6 +48,7 @@ export function OrgUnitManagementSection() {
   const [pendingMove, setPendingMove] = useState<{ source: string; target: string } | null>(null);
   useEffect(() => { let active = true; apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {}); return () => { active = false; }; }, [orgUnits]);
 
+  const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
   const orderedOrgUnits: Array<{ unit: string; depth: number }> = [];
   const appendChildren = (parentName: string | null, depth: number, visited: Set<string>) => { unitHierarchy.filter((item) => item.parentName === parentName).forEach((item) => { if (visited.has(item.name)) return; visited.add(item.name); orderedOrgUnits.push({ unit: item.name, depth }); appendChildren(item.name, depth + 1, visited); }); };
   appendChildren(null, 0, new Set());
@@ -189,7 +191,7 @@ export function OrgUnitManagementSection() {
       descendants.forEach((name) => { if (next.delete(name)) next.add(remap.get(name)!); });
       return next;
     });
-    showToast(`Đã chuyển "${leafName}" vào "${targetUnit.split(' / ').pop() ?? targetUnit}".`);
+    showToast(`Đã chuyển "${leafName}" vào "${formatOrgUnitDisplayName(targetUnit, hiddenTopLevelUnit)}".`);
   };
 
   const handleDropUnit = async (targetUnit: string, dropPosition: 'inside' | 'before' | 'after') => {
@@ -384,7 +386,7 @@ export function OrgUnitManagementSection() {
                                   {isCollapsed ? <FolderPlus className="w-5 h-5" /> : <FolderMinus className="w-5 h-5" />}
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
-                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{unit.split(' / ').pop() ?? unit}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{dragOverPosition === 'before' ? 'Thả để đưa lên trên' : dragOverPosition === 'after' ? 'Thả để đưa xuống dưới' : 'Thả để chọn đơn vị cha'}</span> : null}
+                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{formatOrgUnitDisplayName(unit, hiddenTopLevelUnit)}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{dragOverPosition === 'before' ? 'Thả để đưa lên trên' : dragOverPosition === 'after' ? 'Thả để đưa xuống dưới' : 'Thả để chọn đơn vị cha'}</span> : null}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
@@ -455,13 +457,13 @@ export function OrgUnitManagementSection() {
               <div className="my-4 space-y-2 rounded-xl border border-outline-variant bg-surface-container-low/50 p-3 text-sm">
                 <div>
                   <p className="text-xs font-medium text-on-surface-variant">Đơn vị được chuyển</p>
-                  <p className="mt-0.5 font-semibold text-on-surface">{pendingMove.source.split(' / ').pop()}</p>
+                  <p className="mt-0.5 font-semibold text-on-surface">{formatOrgUnitDisplayName(pendingMove.source, hiddenTopLevelUnit)}</p>
                   <p className="text-xs text-on-surface-variant">{pendingMove.source}</p>
                 </div>
                 <div className="flex items-center gap-2 text-primary"><CornerDownRight className="h-4 w-4" /><span className="text-xs font-semibold">Chuyển vào bên trong</span></div>
                 <div>
                   <p className="text-xs font-medium text-on-surface-variant">Đơn vị cha mới</p>
-                  <p className="mt-0.5 font-semibold text-on-surface">{pendingMove.target.split(' / ').pop()}</p>
+                  <p className="mt-0.5 font-semibold text-on-surface">{formatOrgUnitDisplayName(pendingMove.target, hiddenTopLevelUnit)}</p>
                   <p className="text-xs text-on-surface-variant">{pendingMove.target}</p>
                 </div>
               </div>
