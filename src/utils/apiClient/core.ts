@@ -150,8 +150,9 @@ export async function testApiConnection(base: string): Promise<boolean> {
 		if (!res.ok) return false;
 		const data = (await res.json().catch(() => null)) as {
 			ok?: boolean;
+			service?: string;
 		} | null;
-		return Boolean(data?.ok);
+		return Boolean(data?.ok && data.service === "emulation-backend");
 	} catch {
 		return false;
 	} finally {
