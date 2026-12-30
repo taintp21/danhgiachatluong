@@ -11,7 +11,7 @@ function getCompactOrgUnitLabels(
 ): string {
   const hierarchyByName = new Map(unitHierarchy.map((unit) => [unit.name, unit]));
   const getPath = (name: string, seen = new Set<string>()): string[] => {
-    if (seen.has(name)) return [name.split(/\s*\/\s*/).filter(Boolean).at(-1) || name];
+    if (seen.has(name)) return [(name.split(/\s*\/\s*/).filter(Boolean).slice(-1)[0] || name)];
     seen.add(name);
 
     const storedParts = name.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
