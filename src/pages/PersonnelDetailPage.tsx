@@ -81,7 +81,7 @@ export function PersonnelDetailPage() {
       .flatMap((s) => s.events);
   }, [scores, person.id]);
 
-  const currentMonthRecord = monthlyRecords.find((record) => record.period === `${CURRENT_MONTH_VALUE.slice(5)}/${CURRENT_MONTH_VALUE.slice(0, 4)}`) ?? monthlyRecords[0];
+  const currentMonthRecord = monthlyRecords.find((record) => record.period === `${CURRENT_MONTH_VALUE.slice(5)}/${CURRENT_MONTH_VALUE.slice(0, 4)}`) ?? monthlyRecords[0] ?? { score: null, rank: null, article14Violation: false };
 
   const statusTextCls =
     person.status === 'Đã chuyển công tác'
