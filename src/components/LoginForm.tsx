@@ -9,7 +9,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Modal } from './Modal';
-import { formatOrgUnitFilterLabel } from '../utils/orgUnitDisplay';
+import { formatOrgUnitDisplayName } from '../utils/orgUnitDisplay';
 
 interface LoginFormProps {
   error: string;
