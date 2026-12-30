@@ -3,7 +3,7 @@ import { ArrowRightLeft, ArrowUpDown, Building2, CheckCircle2, ChevronDown, Chev
 import { Pagination } from '../Pagination';
 import { useAppData } from '../../context/AppDataContext';
 import { getMainSubjectCode } from '../../utils/subjectUtils';
-import { formatOrgUnitDisplayName } from '../../utils/orgUnitDisplay';
+import { formatOrgUnitLeafLabel } from '../../utils/orgUnitDisplay';
 import type { SubjectRecord, SubjectStatus } from '../../types/emulation';
 import type { GroupedPersonnelUnit } from '../../utils/personnelGrouping';
 import type { Dispatch, SetStateAction } from 'react';
@@ -218,7 +218,7 @@ export function PersonnelTable({
                               )}
                               <Building2 className="w-4 h-4 text-primary shrink-0" />
                               <span className="font-title text-[13.5px] font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
-                                {formatOrgUnitDisplayName(unitName, hiddenTopLevelUnit)}
+                                {formatOrgUnitLeafLabel(unitName, hiddenTopLevelUnit)}
                               </span>
                             </div>
                             <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums shrink-0">
@@ -272,7 +272,7 @@ export function PersonnelTable({
                                 {p.position || '—'}
                               </td>
                               <td className="px-4 py-3.5 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                                {p.group ? formatOrgUnitDisplayName(p.group, hiddenTopLevelUnit) : '—'}
+                                {p.group ? formatOrgUnitLeafLabel(p.group, hiddenTopLevelUnit) : '—'}
                               </td>
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <span
