@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { invoke } from '@tauri-apps/api/core';
 import {
@@ -16,6 +16,7 @@ import { AVAILABLE_MONTHS } from '../data/initialData';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import { calculateSixMonthScore, getCompletedSixMonthOptions } from '../utils/sixMonthScoring';
+import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 
 type ReportMode = 'month' | 'quarter' | 'half-year' | 'year';
 
@@ -36,6 +37,7 @@ export function ReportPage() {
   const [selectedSixMonth, setSelectedSixMonth] = useState(navigationState.reportSixMonth ?? '');
   const [selectedAnnual, setSelectedAnnual] = useState(navigationState.reportAnnual ?? '');
   const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
   const {
     subjects,
     scores,
@@ -47,6 +49,21 @@ export function ReportPage() {
     goBack,
     showToast,
   } = useAppData();
+
+  useEffect(() => {
+    let active = true;
+    apiGetOrgUnitHierarchy()
+      .then((items) => { if (active) setUnitHierarchy(items); })
+      .catch(() => {
+        if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
+      });
+    return () => { active = false; };
+  }, [orgUnits]);
+
+  const hiddenTopLevelUnit = useMemo(
+    () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
+    [unitHierarchy, orgUnits],
+  );
 
   const effectiveMonth = reportMonth || selectedMonth;
   const monthOptions = useMemo(() => {
@@ -188,9 +205,9 @@ export function ReportPage() {
       const unitItems = savedRecords.filter((record) => record.subject.group === unit || record.subject.name === unit);
       const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
       unitItems.forEach((record) => { counts[record.classification.key] += 1; });
-      return { unit, ...counts };
+      return { unit: formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit), ...counts };
     });
-  }, [orgUnits, savedRecords]);
+  }, [orgUnits, savedRecords, hiddenTopLevelUnit]);
 
   const summaryRows = useMemo(() => {
     const total = savedRecords.length;
@@ -228,7 +245,7 @@ export function ReportPage() {
         records: savedRecords.map((record) => ({
           militaryCode: (record.subject.militaryCode !== undefined ? record.subject.militaryCode : record.subject.id) || '—',
           name: record.subject.name,
-          unit: record.subject.group,
+          unit: formatOrgUnitFilterLabel(record.subject.group, hiddenTopLevelUnit),
           score: record.score,
           classificationLabel: record.classification.label,
         })),
