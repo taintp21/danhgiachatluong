@@ -71,12 +71,12 @@ export function OrgUnitSelect({
       ))}
       {preservedValue && (
         <option value={preservedValue}>
-          {formatOrgUnitFilterLabel(preservedValue, displayPrefix)}
+          {formatOrgUnitDisplayName(preservedValue, displayPrefix)}
         </option>
       )}
       {visibleUnits.map((unit) => (
         <option key={unit} value={unit}>
-          {optionLabelPrefix}{formatOrgUnitFilterLabel(unit, displayPrefix)}
+          {optionLabelPrefix}{formatOrgUnitDisplayName(unit, displayPrefix)}
         </option>
       ))}
     </select>
