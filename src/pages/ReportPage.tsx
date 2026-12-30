@@ -206,7 +206,7 @@ export function ReportPage() {
       const unitItems = savedRecords.filter((record) => record.subject.group === unit || record.subject.name === unit);
       const counts = { xs: 0, tot: 0, kha: 0, ht: 0, kht: 0 };
       unitItems.forEach((record) => { counts[record.classification.key] += 1; });
-      return { unit: formatOrgUnitFilterLabel(unit, hiddenTopLevelUnit), ...counts };
+      return { unit: formatOrgUnitDisplayName(unit, hiddenTopLevelUnit), ...counts };
     });
   }, [orgUnits, savedRecords, hiddenTopLevelUnit]);
 
@@ -246,7 +246,7 @@ export function ReportPage() {
         records: savedRecords.map((record) => ({
           militaryCode: (record.subject.militaryCode !== undefined ? record.subject.militaryCode : record.subject.id) || '—',
           name: record.subject.name,
-          unit: formatOrgUnitFilterLabel(record.subject.group, hiddenTopLevelUnit),
+          unit: formatOrgUnitDisplayName(record.subject.group, hiddenTopLevelUnit),
           score: record.score,
           classificationLabel: record.classification.label,
         })),
