@@ -191,7 +191,7 @@ export function OrgUnitManagementSection() {
       descendants.forEach((name) => { if (next.delete(name)) next.add(remap.get(name)!); });
       return next;
     });
-    showToast(`Đã chuyển "${leafName}" vào "${formatOrgUnitDisplayName(targetUnit, hiddenTopLevelUnit)}".`);
+    showToast(`Đã chuyển "${leafName}" vào "${formatOrgUnitLeafLabel(targetUnit, hiddenTopLevelUnit)}".`);
   };
 
   const handleDropUnit = async (targetUnit: string, dropPosition: 'inside' | 'before' | 'after') => {
