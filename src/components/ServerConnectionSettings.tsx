@@ -28,7 +28,7 @@ export function ServerConnectionSettings() {
 	const [connected, setConnected] = useState(false);
 
 	const address = useMemo(() => {
-		const cleanHost = host.trim().replace(/^https?:\\/\\//i, "").replace(/\\/$/, "");
+		const cleanHost = host.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 		const numericPort = Number(port);
 		if (!cleanHost || !Number.isInteger(numericPort) || numericPort < 1 || numericPort > 65535) return "";
 		try {
