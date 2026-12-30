@@ -217,7 +217,9 @@ export function SubjectSearchBox({
 										</div>
 
 										<p className="font-body text-[12px] text-on-surface-variant truncate">
-											{[s.rank, s.position, s.group].filter(Boolean).join(" · ")}
+											{[s.rank, s.position, s.group]
+												.filter(Boolean)
+												.join(" · ")}
 										</p>
 
 										<div className="flex items-center justify-between gap-2 pt-0.5">
