@@ -1,4 +1,5 @@
 import { Check, CornerDownRight, Minus } from 'lucide-react';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 
 interface UserScopeSelectorProps {
   orgUnits: string[];
@@ -17,12 +18,13 @@ export function UserScopeSelector({
   onToggleScope,
   onToggleAll,
 }: UserScopeSelectorProps) {
+  const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
   const getScopeBranch = (unit: string) =>
     orgUnits.filter((candidate) => candidate === unit || candidate.startsWith(`${unit} / `));
 
   const getUnitTreeDisplay = (unit: string) => {
     const parts = unit.split(' / ');
-    if (parts.length > 1) return { label: parts[parts.length - 1], depth: parts.length - 1 };
+    if (parts.length > 1) return { label: formatOrgUnitDisplayName(unit, hiddenTopLevelUnit).split(' / ').pop() ?? unit, depth: parts.length - 1 };
     const byName = new Map(unitHierarchy.map((item) => [item.name, item]));
     const parents: string[] = [];
     let parent = byName.get(unit)?.parentName ?? null;
