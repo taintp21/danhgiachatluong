@@ -17,7 +17,7 @@ import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import { calculateSixMonthScore, getCompletedSixMonthOptions } from '../utils/sixMonthScoring';
-import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 
 type ReportMode = 'month' | 'quarter' | 'half-year' | 'year';
 
