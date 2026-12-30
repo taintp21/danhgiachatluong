@@ -355,10 +355,10 @@ export function LayoutChrome({
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3">
                     <span className="font-title text-[13px] font-semibold text-on-surface">Nhật ký hệ thống gần đây</span>
-                    <span className="text-[11px] text-on-surface-variant">{Math.min(systemLogs.length, 3)} mục</span>
+                    <span className="text-[11px] text-on-surface-variant">{Math.min(systemLogs.length, 10)} mục</span>
                   </div>
-                  <div className="divide-y divide-outline-variant">
-                    {systemLogs.slice(0, 3).map((log) => (
+                  <div className="max-h-64 overflow-y-auto overscroll-contain divide-y divide-outline-variant">
+                    {systemLogs.slice(0, 10).map((log) => (
                       <div key={log.id} className="px-4 py-3">
                         <p className="text-[12.5px] font-semibold text-on-surface">{log.action}</p>
                         <p className="mt-0.5 line-clamp-2 text-[12px] text-on-surface-variant">{log.detail || log.target}</p>
