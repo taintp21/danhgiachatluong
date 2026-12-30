@@ -12,7 +12,7 @@ export function PersonnelServiceHistory({ person }: { person: SubjectRecord }) {
             <div>
               <p className="font-body text-[14px] text-on-surface font-medium">Công tác tại {person.group}</p>
               <p className="font-body text-[13px] text-on-surface-variant">
-                {person.position} · {person.note || 'Thực hiện nhiệm vụ theo phân công'}
+                {person.position}{person.note ? ` · ${person.note}` : ''}
               </p>
             </div>
             <span className="font-mono text-[12px] text-on-surface-variant tabular-nums shrink-0">{person.joined}</span>
