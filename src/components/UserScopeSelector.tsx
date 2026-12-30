@@ -19,9 +19,6 @@ export function UserScopeSelector({
   onToggleAll,
 }: UserScopeSelectorProps) {
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
-  const getScopeBranch = (unit: string) =>
-    orgUnits.filter((candidate) => candidate === unit || candidate.startsWith(`${unit} / `));
-
   const getUnitTreeDisplay = (unit: string) => {
     const parts = unit.split(' / ');
     if (parts.length > 1) return { label: formatOrgUnitDisplayName(unit, hiddenTopLevelUnit).split(' / ').pop() ?? unit, depth: parts.length - 1 };
@@ -50,7 +47,7 @@ export function UserScopeSelector({
             Đã chọn {selectedScopes.length} / {orgUnits.length} đơn vị
           </p>
           <p className="font-body text-[12px] text-on-surface-variant">
-            Chọn một đơn vị cấp trên sẽ tự bao gồm toàn bộ đơn vị trực thuộc, kể cả các đơn vị được bổ sung sau này.
+Mỗi lựa chọn chỉ áp dụng đúng đơn vị được chọn. Muốn phụ trách đơn vị trực thuộc, hãy chọn riêng đơn vị đó.
           </p>
         </div>
         <button
@@ -72,10 +69,8 @@ export function UserScopeSelector({
 
       <div className="flex flex-col gap-1.5">
         {orgUnits.map((unit) => {
-          const branch = getScopeBranch(unit);
-          const selectedCount = branch.filter((item) => selectedScopes.includes(item)).length;
-          const checked = branch.length > 0 && selectedCount === branch.length;
-          const partiallyChecked = selectedCount > 0 && !checked;
+          const checked = selectedScopes.includes(unit);
+          const partiallyChecked = false;
           const { depth, label } = getUnitTreeDisplay(unit);
           return (
             <button

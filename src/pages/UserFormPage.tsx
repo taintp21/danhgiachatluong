@@ -88,21 +88,12 @@ export function UserFormPage() {
     setFieldErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous);
   };
 
-  const getScopeBranch = (unit: string) =>
-    orgUnits.filter((candidate) =>
-      candidate === unit || candidate.startsWith(`${unit} / `),
-    );
-
   const toggleScope = (unit: string) => {
     setHasUnsavedChanges(true);
-    const branch = getScopeBranch(unit);
-    const branchSet = new Set(branch);
-    const allSelected = branch.every((item) => selectedScopes.includes(item));
-
-    setSelectedScopes((prev) =>
-      allSelected
-        ? prev.filter((item) => !branchSet.has(item))
-        : Array.from(new Set([...prev, ...branch])),
+    setSelectedScopes((previous) =>
+      previous.includes(unit)
+        ? previous.filter((item) => item !== unit)
+        : [...previous, unit],
     );
   };
 
