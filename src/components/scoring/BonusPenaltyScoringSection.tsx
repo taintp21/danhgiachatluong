@@ -56,6 +56,7 @@ export function BonusPenaltyScoringSection({
     setDeletingPreset,
     togglePresetEvent,
     updatePresetEventPoints,
+    updatePresetEventCount,
     openInlineAdd,
     handleSaveNewEventCriterion,
     openInlineEdit,
@@ -135,6 +136,11 @@ export function BonusPenaltyScoringSection({
                 findEventForPreset={findEventForPreset}
                 onTogglePresetEvent={togglePresetEvent}
                 onUpdatePresetPoints={updatePresetEventPoints}
+                onUpdatePresetCount={updatePresetEventCount}
+                onUpdateEventCount={(id, raw) => {
+                  const count = Math.max(1, Math.min(999, Math.floor(Number(raw) || 1)));
+                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, count } : event));
+                }}
                 onEditPreset={openInlineEdit}
                 onDeletePreset={(mode, preset) => setDeletingPreset({ mode, preset })}
                 onOpenAdd={openInlineAdd}
