@@ -1,0 +1,48 @@
+name: Auto-fix & Kiểm tra chất lượng Code
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main", "master"]
+
+# Cấp quyền cho GitHub Actions được phép ghi/commit ngược lại vào repository
+permissions:
+  contents: write
+
+jobs:
+  autofix-and-check:
+    name: Auto-fix Biome, Quét Knip & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Tải mã nguồn về
+        uses: actions/checkout@v4
+        with:
+          # Dùng ref để đảm bảo checkout đúng nhánh đang được push (kể cả khi mở PR)
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: 2. Cài đặt Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 3. Cài đặt thư viện
+        run: npm ci
+
+      - name: 4. Tự động dọn dẹp & format code bằng Biome
+        run: npx @biomejs/biome check --write --unsafe ./src
+
+      - name: 5. Tự động Commit nếu Biome có sửa đổi
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: auto-format and clean unused imports [skip ci]"
+          commit_user_name: "github-actions[bot]"
+          commit_user_email: "github-actions[bot]@https://github.com"
+
+      - name: 6. Quét file và thư viện thừa bằng Knip
+        run: npx knip --no-exit-code
+
+      - name: 7. Chạy thử bản Build Vite (Kiểm tra lỗi TypeScript)
+        run: npm run build
