@@ -103,28 +103,21 @@ export function normalizeApiBase(input: string): string {
  * hoặc `npm run dev` qua proxy của Vite).
  */
 export function getApiBase(): string {
-	// Desktop Tauri runs its own loopback-only Express + SQLite process.
-	// A build-time VITE_API_BASE can later opt into a LAN server without
-	// changing the API contract or the rest of the application.
-	if (IS_TAURI) {
-		return (
-			normalizeApiBase(import.meta.env.VITE_API_BASE ?? "") ||
-			"http://127.0.0.1:3001"
-		);
-	}
-
-	// Deployment-time VITE_API_BASE is authoritative for all browser clients.
+	// A deployment-time value is authoritative and cannot be overridden in the UI.
 	const configuredBase = normalizeApiBase(import.meta.env.VITE_API_BASE ?? "");
 	if (configuredBase) return configuredBase;
 
-	// Per-browser override is retained only when no environment value is configured.
+	// Each workstation may point to a different LAN server. This setting is
+	// intentionally stored locally and never written to the shared database.
 	try {
 		const saved = localStorage.getItem(API_BASE_KEY);
 		if (saved) return normalizeApiBase(saved);
 	} catch {
 		// ignore storage errors
 	}
-	return "";
+
+	// Tauri keeps its local backend as the safe first-run default.
+	return IS_TAURI ? "http://127.0.0.1:3001" : "";
 }
 
 export function setApiBase(url: string | null): void {
@@ -152,7 +145,7 @@ export async function testApiConnection(base: string): Promise<boolean> {
 	const controller = new AbortController();
 	const timer = window.setTimeout(() => controller.abort(), 5000);
 	try {
-		const res = await fetch(`${normalized}/api/public/org-units`, {
+		const res = await fetch(`${normalized}/api/health`, {
 			signal: controller.signal,
 		});
 		if (!res.ok) return false;

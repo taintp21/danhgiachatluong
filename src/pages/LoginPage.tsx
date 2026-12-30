@@ -2,6 +2,7 @@ import { Copyright, Moon, Sun } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { LoginForm } from "../components/LoginForm";
+import { ServerConnectionSettings } from "../components/ServerConnectionSettings";
 import { useAppData } from "../context/AppDataContext";
 import { SYSTEM_ADMIN_SCOPE } from "../data/initialData";
 import {
@@ -184,6 +185,9 @@ export function LoginPage() {
 							setUnits={setUnits}
 							systemAdminScope={SYSTEM_ADMIN_SCOPE}
 						/>
+						<div className="mt-5 border-t border-outline-variant pt-4">
+							<ServerConnectionSettings />
+						</div>
 					</div>
 				</main>
 
