@@ -134,6 +134,12 @@ export function BonusPenaltyScoringSection({
 								totalPoints={appliedBonus}
 								canManageCriteria={canManageCriteria}
 								addingCategory={addingCategory}
+								editingPreset={editingPreset}
+								editCriterion={{
+									code: editCritCode,
+									name: editCritName,
+									maxPoints: editCritMax,
+								}}
 								newCriterion={{
 									code: newCritCode,
 									name: newCritName,
@@ -155,6 +161,11 @@ export function BonusPenaltyScoringSection({
 									);
 								}}
 								onEditPreset={openInlineEdit}
+								onEditCodeChange={setEditCritCode}
+								onEditNameChange={setEditCritName}
+								onEditMaxPointsChange={setEditCritMax}
+								onCancelEdit={() => setEditingPreset(null)}
+								onSaveEdit={handleSaveEditEventCriterion}
 								onDeletePreset={(mode, preset) =>
 									setDeletingPreset({ mode, preset })
 								}
@@ -177,6 +188,12 @@ export function BonusPenaltyScoringSection({
 								totalPoints={penaltyTotal}
 								canManageCriteria={canManageCriteria}
 								addingCategory={addingCategory}
+								editingPreset={editingPreset}
+								editCriterion={{
+									code: editCritCode,
+									name: editCritName,
+									maxPoints: editCritMax,
+								}}
 								newCriterion={{
 									code: newCritCode,
 									name: newCritName,
@@ -198,6 +215,11 @@ export function BonusPenaltyScoringSection({
 									);
 								}}
 								onEditPreset={openInlineEdit}
+								onEditCodeChange={setEditCritCode}
+								onEditNameChange={setEditCritName}
+								onEditMaxPointsChange={setEditCritMax}
+								onCancelEdit={() => setEditingPreset(null)}
+								onSaveEdit={handleSaveEditEventCriterion}
 								onDeletePreset={(mode, preset) =>
 									setDeletingPreset({ mode, preset })
 								}
