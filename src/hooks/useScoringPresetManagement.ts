@@ -58,6 +58,7 @@ export function useScoringPresetManagement({
           id: `ev-${preset.id}-${Date.now()}`,
           title: preset.title,
           points: signedPoints,
+          count: 1,
           type: mode,
           date: `30/${selectedMonthShort}`,
         },
@@ -77,6 +78,17 @@ export function useScoringPresetManagement({
         ev.type === mode && normalizeText(ev.title) === normalizeText(preset.title)
           ? { ...ev, points: signedPoints }
           : ev,
+      ),
+    );
+  }, [setEvents]);
+
+  const updatePresetEventCount = useCallback((mode: EventMode, preset: EventPresetOption, raw: string) => {
+    const count = Math.max(1, Math.min(999, Math.floor(Number(raw) || 1)));
+    setEvents((prev) =>
+      prev.map((event) =>
+        event.type === mode && normalizeText(event.title) === normalizeText(preset.title)
+          ? { ...event, count }
+          : event,
       ),
     );
   }, [setEvents]);
@@ -221,6 +233,7 @@ export function useScoringPresetManagement({
     setDeletingPreset,
     togglePresetEvent,
     updatePresetEventPoints,
+    updatePresetEventCount,
     openInlineAdd,
     handleSaveNewEventCriterion,
     openInlineEdit,
