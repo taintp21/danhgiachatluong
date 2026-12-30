@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { formatOrgUnitFilterLabel, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions, type OrgUnitHierarchyItem } from '../utils/orgUnitDisplay';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions, type OrgUnitHierarchyItem } from '../utils/orgUnitDisplay';
 
 export interface OrgUnitSelectOption {
   value: string;
@@ -71,12 +71,12 @@ export function OrgUnitSelect({
       ))}
       {preservedValue && (
         <option value={preservedValue}>
-          {formatOrgUnitFilterLabel(preservedValue, displayPrefix)}
+          {formatOrgUnitDisplayName(preservedValue, displayPrefix)}
         </option>
       )}
       {visibleUnits.map((unit) => (
         <option key={unit} value={unit}>
-          {optionLabelPrefix}{formatOrgUnitFilterLabel(unit, displayPrefix)}
+          {optionLabelPrefix}{formatOrgUnitDisplayName(unit, displayPrefix)}
         </option>
       ))}
     </select>

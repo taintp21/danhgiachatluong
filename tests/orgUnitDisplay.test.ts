@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import {
+  formatOrgUnitDisplayName,
   formatOrgUnitFilterLabel,
+  formatOrgUnitLeafLabel,
   getHiddenSingleTopLevelUnit,
   getOrgUnitFilterOptions,
 } from '../src/utils/orgUnitDisplay';
@@ -43,4 +45,19 @@ test('infers parent paths when the hierarchy endpoint is unavailable', () => {
   const units = ['Chỉ huy Trung đoàn', 'Chỉ huy Trung đoàn / Ban Tham mưu'];
 
   assert.equal(getHiddenSingleTopLevelUnit(units, []), 'Chỉ huy Trung đoàn');
+});
+
+test('formats full paths and leaf labels through the shared display helpers', () => {
+  const root = 'Chỉ huy Trung đoàn';
+  const units = [root, `${root} / Ban Tham mưu`, `${root} / Ban Tham mưu / Bộ phận 1`];
+  const hierarchy = [
+    { name: root, parentName: null },
+    { name: units[1], parentName: root },
+    { name: units[2], parentName: units[1] },
+  ];
+  const hiddenRoot = getHiddenSingleTopLevelUnit(units, hierarchy);
+
+  assert.equal(formatOrgUnitDisplayName(units[2], hiddenRoot), 'Ban Tham mưu / Bộ phận 1');
+  assert.equal(formatOrgUnitLeafLabel(units[2], hiddenRoot), 'Bộ phận 1');
+  assert.equal(formatOrgUnitLeafLabel('Lữ đoàn 1 / Tiểu đoàn 2', null), 'Tiểu đoàn 2');
 });

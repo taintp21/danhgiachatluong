@@ -41,11 +41,23 @@ export function getOrgUnitFilterOptions(
   return orgUnits;
 }
 
-export function formatOrgUnitFilterLabel(
+export function formatOrgUnitDisplayName(
   unit: string,
   hiddenTopLevelUnit: string | null,
 ): string {
   return hiddenTopLevelUnit && unit.startsWith(`${hiddenTopLevelUnit} / `)
     ? unit.slice(hiddenTopLevelUnit.length + 3)
     : unit;
+}
+
+/** Backward-compatible name for filter controls; all display surfaces should use the shared formatter. */
+export const formatOrgUnitFilterLabel = formatOrgUnitDisplayName;
+
+/** Formats the leaf label while applying the shared hidden-root rule first. */
+export function formatOrgUnitLeafLabel(
+  unit: string,
+  hiddenTopLevelUnit: string | null,
+): string {
+  const formatted = formatOrgUnitDisplayName(unit, hiddenTopLevelUnit);
+  return formatted.split(' / ').pop() ?? formatted;
 }

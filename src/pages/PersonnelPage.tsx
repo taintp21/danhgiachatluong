@@ -5,6 +5,7 @@ import { useAppData } from '../context/AppDataContext';
 import type { SubjectRecord } from '../types/emulation';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { buildPersonnelUnitGroups } from '../utils/personnelGrouping';
+import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { usePersonnelFilters } from '../hooks/usePersonnelFilters';
 import { exportPersonnelToExcel } from '../utils/personnelExcelExport';
 import { PersonnelTable } from '../components/personnel/PersonnelTable';
@@ -106,6 +107,11 @@ export function PersonnelPage() {
       return next.length === prev.length ? prev : next;
     });
   }, [subjects]);
+
+  const hiddenTopLevelUnit = useMemo(
+    () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
+    [orgUnits, unitHierarchy],
+  );
 
   const groupedUnits = useMemo(
     () => buildPersonnelUnitGroups(pageItems, sortMode, unitHierarchy, orgUnits, collapsedUnits),
@@ -217,10 +223,12 @@ export function PersonnelPage() {
         onToggleSubjectSelection={toggleSubjectSelection}
         onToggleUnitCollapse={toggleUnitCollapse}
         onDeleteSubject={setDeleteTarget}
+        hiddenTopLevelUnit={hiddenTopLevelUnit}
       />
 
       <PersonnelActionModals
         orgUnits={orgUnits}
+        hiddenTopLevelUnit={hiddenTopLevelUnit}
         transferTarget={transferTarget}
         setTransferTarget={setTransferTarget}
         trDate={trDate}

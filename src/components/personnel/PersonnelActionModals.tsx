@@ -3,9 +3,11 @@ import { useAppData } from '../../context/AppDataContext';
 import type { SubjectRecord } from '../../types/emulation';
 import type { Dispatch, SetStateAction } from 'react';
 import { OrgUnitSelect } from '../OrgUnitSelect';
+import { formatOrgUnitLeafLabel, formatOrgUnitDisplayName } from '../../utils/orgUnitDisplay';
 
 interface PersonnelActionModalsProps {
   orgUnits: string[];
+  hiddenTopLevelUnit: string | null;
   transferTarget: SubjectRecord | null;
   setTransferTarget: Dispatch<SetStateAction<SubjectRecord | null>>;
   trDate: string;
@@ -29,6 +31,7 @@ interface PersonnelActionModalsProps {
 
 export function PersonnelActionModals({
   orgUnits,
+  hiddenTopLevelUnit,
   transferTarget,
   setTransferTarget,
   trDate,
@@ -85,7 +88,7 @@ export function PersonnelActionModals({
                 Quân nhân thực hiện
               </p>
               <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
-                {transferTarget.name} — Hiện tại: {transferTarget.group?.split(' / ').pop() ?? transferTarget.group}
+                {transferTarget.name} — Hiện tại: {transferTarget.group ? formatOrgUnitLeafLabel(transferTarget.group, hiddenTopLevelUnit) : '—'}
               </p>
             </div>
             <div>
@@ -211,7 +214,7 @@ export function PersonnelActionModals({
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-on-surface">{subject.name}</p>
                   <p className="mt-0.5 text-[11px] text-on-surface-variant">
-                    {[subject.rank, subject.position, subject.group].filter(Boolean).join(' · ') || 'Chưa có thông tin bổ sung'}
+                    {[subject.rank, subject.position, subject.group ? formatOrgUnitDisplayName(subject.group, hiddenTopLevelUnit) : ''].filter(Boolean).join(' · ') || 'Chưa có thông tin bổ sung'}
                   </p>
                 </div>
               </div>
