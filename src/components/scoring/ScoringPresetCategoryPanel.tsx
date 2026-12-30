@@ -1,5 +1,6 @@
 import { MinusCircle, Plus, PlusCircle } from "lucide-react";
 import type { EventPresetOption } from "../../hooks/useScoringEventPresets";
+import { ScoringPresetEditor } from "./ScoringPresetEditor";
 import type { ScoreEvent } from "../../types/emulation";
 import { ScoringPresetAddForm } from "./ScoringPresetAddForm";
 import { ScoringPresetRow } from "./ScoringPresetRow";
@@ -13,6 +14,8 @@ interface ScoringPresetCategoryPanelProps {
 	totalPoints: number;
 	canManageCriteria: boolean;
 	addingCategory: ScoringEventMode | null;
+	editingPreset: { mode: ScoringEventMode; preset: EventPresetOption } | null;
+	editCriterion: { code: string; name: string; maxPoints: string };
 	newCriterion: { code: string; name: string; maxPoints: string };
 	findEventForPreset: (
 		mode: ScoringEventMode,
@@ -34,6 +37,11 @@ interface ScoringPresetCategoryPanelProps {
 	) => void;
 	onUpdateEventCount: (eventId: string, value: string) => void;
 	onEditPreset: (mode: ScoringEventMode, preset: EventPresetOption) => void;
+	onEditCodeChange: (value: string) => void;
+	onEditNameChange: (value: string) => void;
+	onEditMaxPointsChange: (value: string) => void;
+	onCancelEdit: () => void;
+	onSaveEdit: () => void;
 	onDeletePreset: (mode: ScoringEventMode, preset: EventPresetOption) => void;
 	onOpenAdd: (mode: ScoringEventMode) => void;
 	onCancelAdd: () => void;
@@ -51,6 +59,8 @@ export function ScoringPresetCategoryPanel({
 	totalPoints,
 	canManageCriteria,
 	addingCategory,
+	editingPreset,
+	editCriterion,
 	newCriterion,
 	findEventForPreset,
 	onTogglePresetEvent,
@@ -58,6 +68,11 @@ export function ScoringPresetCategoryPanel({
 	onUpdatePresetCount,
 	onUpdateEventCount,
 	onEditPreset,
+	onEditCodeChange,
+	onEditNameChange,
+	onEditMaxPointsChange,
+	onCancelEdit,
+	onSaveEdit,
 	onDeletePreset,
 	onOpenAdd,
 	onCancelAdd,
@@ -196,6 +211,20 @@ export function ScoringPresetCategoryPanel({
 								</div>
 							))}
 						</>
+					)}
+
+					{canManageCriteria && editingPreset?.mode === mode && (
+						<ScoringPresetEditor
+							mode={mode}
+							code={editCriterion.code}
+							name={editCriterion.name}
+							maxPoints={editCriterion.maxPoints}
+							onCodeChange={onEditCodeChange}
+							onNameChange={onEditNameChange}
+							onMaxPointsChange={onEditMaxPointsChange}
+							onCancel={onCancelEdit}
+							onSave={onSaveEdit}
+						/>
 					)}
 
 					{canManageCriteria && addingCategory === mode && (
