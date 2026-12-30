@@ -68,7 +68,7 @@ export function useSubjectOperations({
         const sysLog = appendSystemLog({
           category: 'Quân nhân',
           action: 'Thêm mới quân nhân',
-          target: `${formattedRecord.name} (${formattedRecord.subjectCode ?? 'SQ'})`,
+          target: formattedRecord.subjectCode\n            ? `${formattedRecord.name} (${formattedRecord.subjectCode})`\n            : formattedRecord.name,
           detail: `Đơn vị: ${formattedRecord.group} · Trạng thái: ${formattedRecord.status}`,
         });
         const createdSubject = await apiCreateSubject(newRecord, sysLog);
