@@ -4,6 +4,7 @@ import { useAppData } from '../context/AppDataContext';
 import { MAIN_ADMIN_SCOPE } from '../data/initialData';
 import type { SystemUser } from '../types/emulation';
 import { parseUserScopes } from '../utils/scopeUtils';
+import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 
 interface UsersTableProps {
   pageSlice: SystemUser[];
@@ -29,7 +30,9 @@ export function UsersTable({
     navigate,
     toggleUserActive,
     showToast,
+    orgUnits,
   } = useAppData();
+  const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, []);
 
   const openEditModal = (user: SystemUser) => {
     if (!isAdmin) {
@@ -140,7 +143,8 @@ export function UsersTable({
                         return (
                           <div className="flex flex-wrap items-center gap-1.5">
                             {displayedScopes.map((scope) => {
-                              const path = scope.split(' / ').map((part) => part.trim()).filter(Boolean);
+                              const displayPath = formatOrgUnitDisplayName(scope, hiddenTopLevelUnit);
+                              const path = displayPath.split(' / ').map((part) => part.trim()).filter(Boolean);
                               const label = path[path.length - 1] ?? scope;
                               return (
                                 <span key={scope} className="group relative inline-flex">
