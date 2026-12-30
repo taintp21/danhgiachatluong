@@ -17,7 +17,7 @@ import { parseUserScopes, userHasScope } from '../utils/scopeUtils';
 import type { SubjectRecord, SystemUser } from '../types/emulation';
 import { OrgUnitManagementModals } from './OrgUnitManagementModals';
 import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy, apiUpdateOrgUnitOrder } from '../utils/apiClient';
-import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
+import { formatOrgUnitDisplayName, formatOrgUnitLeafLabel, getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 
 export function OrgUnitManagementSection() {
   const {
@@ -386,7 +386,7 @@ export function OrgUnitManagementSection() {
                                   {isCollapsed ? <FolderPlus className="w-5 h-5" /> : <FolderMinus className="w-5 h-5" />}
                                 </button>
                               ) : <span className="inline-block w-6 mr-1" />}
-                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{formatOrgUnitDisplayName(unit, hiddenTopLevelUnit)}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{dragOverPosition === 'before' ? 'Thả để đưa lên trên' : dragOverPosition === 'after' ? 'Thả để đưa xuống dưới' : 'Thả để chọn đơn vị cha'}</span> : null}
+                              {depth > 0 ? <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 align-[-2px]" aria-hidden="true" /> : null}{formatOrgUnitLeafLabel(unit, hiddenTopLevelUnit)}{dragOverUnit === unit && draggingUnit !== unit ? <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">{dragOverPosition === 'before' ? 'Thả để đưa lên trên' : dragOverPosition === 'after' ? 'Thả để đưa xuống dưới' : 'Thả để chọn đơn vị cha'}</span> : null}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 font-mono text-[12.5px] text-on-surface-variant tabular-nums whitespace-nowrap">
@@ -457,13 +457,13 @@ export function OrgUnitManagementSection() {
               <div className="my-4 space-y-2 rounded-xl border border-outline-variant bg-surface-container-low/50 p-3 text-sm">
                 <div>
                   <p className="text-xs font-medium text-on-surface-variant">Đơn vị được chuyển</p>
-                  <p className="mt-0.5 font-semibold text-on-surface">{formatOrgUnitDisplayName(pendingMove.source, hiddenTopLevelUnit)}</p>
+                  <p className="mt-0.5 font-semibold text-on-surface">{formatOrgUnitLeafLabel(pendingMove.source, hiddenTopLevelUnit)}</p>
                   <p className="text-xs text-on-surface-variant">{pendingMove.source}</p>
                 </div>
                 <div className="flex items-center gap-2 text-primary"><CornerDownRight className="h-4 w-4" /><span className="text-xs font-semibold">Chuyển vào bên trong</span></div>
                 <div>
                   <p className="text-xs font-medium text-on-surface-variant">Đơn vị cha mới</p>
-                  <p className="mt-0.5 font-semibold text-on-surface">{formatOrgUnitDisplayName(pendingMove.target, hiddenTopLevelUnit)}</p>
+                  <p className="mt-0.5 font-semibold text-on-surface">{formatOrgUnitLeafLabel(pendingMove.target, hiddenTopLevelUnit)}</p>
                   <p className="text-xs text-on-surface-variant">{pendingMove.target}</p>
                 </div>
               </div>
