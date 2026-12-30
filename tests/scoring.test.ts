@@ -1,9 +1,22 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { calculateFinalScore, validateScoreSave } from '../src/context/scoring/appDataScoring';
+import { ARTICLE_14_PENALTY_POINTS, calculateFinalScore, calculatePenaltyTotal, validateScoreSave } from '../src/context/scoring/appDataScoring';
 
 test('caps bonus at five points', () => {
   assert.equal(calculateFinalScore(80, 12, 3), 82);
+});
+
+test('each Article 14 violation applies one fixed 50-point deduction', () => {
+  assert.equal(ARTICLE_14_PENALTY_POINTS, 50);
+  assert.equal(calculateFinalScore(90, 0, ARTICLE_14_PENALTY_POINTS), 40);
+});
+
+test('multiplies each section 2 violation deduction by its occurrence count', () => {
+  assert.equal(calculatePenaltyTotal([
+    { id: 'one', title: 'A', points: -3, count: 4, type: 'penalty', date: '' },
+    { id: 'two', title: 'B', points: -2, type: 'penalty', date: '' },
+    { id: 'three', title: 'C', points: 2, count: 8, type: 'bonus', date: '' },
+  ]), 14);
 });
 
 test('does not allow the final score below zero', () => {
