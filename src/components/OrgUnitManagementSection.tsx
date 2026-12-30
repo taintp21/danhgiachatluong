@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppData } from '../context/AppDataContext';
-import { userHasScope } from '../utils/scopeUtils';
+import { parseUserScopes, userHasScope } from '../utils/scopeUtils';
+import type { SubjectRecord, SystemUser } from '../types/emulation';
 import { OrgUnitManagementModals } from './OrgUnitManagementModals';
 import { apiGetOrgUnitDescendants, apiGetOrgUnitHierarchy, apiUpdateOrgUnitOrder } from '../utils/apiClient';
 
@@ -35,6 +36,8 @@ export function OrgUnitManagementSection() {
   const [editingUnitOriginal, setEditingUnitOriginal] = useState<string | null>(null);
   const [confirmDeleteUnit, setConfirmDeleteUnit] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<string[]>([]);
+  const [deletePreviewSubjects, setDeletePreviewSubjects] = useState<SubjectRecord[]>([]);
+  const [deletePreviewUsers, setDeletePreviewUsers] = useState<Array<{ user: SystemUser; scopes: string[] }>>([]);
   const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
   const [collapsedOrgUnits, setCollapsedOrgUnits] = useState<Set<string> | null>(null);
   const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
@@ -115,11 +118,24 @@ export function OrgUnitManagementSection() {
   const openDeletePreview = async (unit: string) => {
     setConfirmDeleteUnit(unit);
     setLoadingDeletePreview(true);
+    setDeletePreview([]);
+    setDeletePreviewSubjects([]);
+    setDeletePreviewUsers([]);
     try {
-      setDeletePreview(await apiGetOrgUnitDescendants(unit));
+      const descendants = await apiGetOrgUnitDescendants(unit);
+      const affectedUnits = Array.from(new Set([unit, ...descendants]));
+      const affectedUnitSet = new Set(affectedUnits);
+      setDeletePreview(affectedUnits);
+      setDeletePreviewSubjects(subjects.filter((subject) => affectedUnitSet.has(subject.group)));
+      setDeletePreviewUsers(
+        users.flatMap((user) => {
+          const linkedScopes = parseUserScopes(user.scope).filter((scope) => affectedUnitSet.has(scope));
+          return linkedScopes.length > 0 ? [{ user, scopes: linkedScopes }] : [];
+        }),
+      );
     } catch {
-      setDeletePreview([unit]);
-      showToast('Không tải được đầy đủ cây đơn vị; vui lòng thử lại.', 'error');
+      setConfirmDeleteUnit(null);
+      showToast('Không tải được đầy đủ cây đơn vị và danh sách liên quan; không thể tiếp tục xóa. Vui lòng thử lại.', 'error');
     } finally {
       setLoadingDeletePreview(false);
     }
@@ -234,6 +250,8 @@ export function OrgUnitManagementSection() {
     showToast(`Đã xóa đơn vị "${unit}".`);
     setConfirmDeleteUnit(null);
     setDeletePreview([]);
+    setDeletePreviewSubjects([]);
+    setDeletePreviewUsers([]);
   };
 
   return (
@@ -471,6 +489,8 @@ export function OrgUnitManagementSection() {
         setConfirmDeleteUnit={setConfirmDeleteUnit}
         loadingDeletePreview={loadingDeletePreview}
         deletePreview={deletePreview}
+        deletePreviewSubjects={deletePreviewSubjects}
+        deletePreviewUsers={deletePreviewUsers}
         setDeletePreview={setDeletePreview}
         handleDelete={handleDelete}
         unitHierarchy={unitHierarchy}
