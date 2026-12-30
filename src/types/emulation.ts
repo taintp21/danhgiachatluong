@@ -51,6 +51,8 @@ export interface ScoreEvent {
   id: string;
   title: string;
   points: number;
+  /** Số lần phát sinh nội dung vi phạm; mặc định 1 cho dữ liệu cũ. */
+  count?: number;
   type: 'bonus' | 'penalty';
   date: string;
 }
