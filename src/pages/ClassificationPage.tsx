@@ -316,7 +316,6 @@ export function ClassificationPage() {
         pageSlice={pageSlice}
         hiddenTopLevelUnit={hiddenTopLevelUnit}
         filteredCount={filtered.length}
-        periodMode={periodMode}
         sortField={sortField}
         sortDirection={sortDirection}
         onToggleSort={toggleSort}

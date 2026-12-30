@@ -1,4 +1,4 @@
-import { Award, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Clock, MinusCircle, TrendingUp, XCircle } from 'lucide-react';
+import { Award, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, MinusCircle, TrendingUp, XCircle } from 'lucide-react';
 import { Pagination } from './Pagination';
 import { useAppData } from '../context/AppDataContext';
 import type { ThresholdTone } from '../types/emulation';
@@ -22,7 +22,6 @@ interface ClassificationTableProps {
   pageSlice: ClassificationRecord[];
   hiddenTopLevelUnit: string | null;
   filteredCount: number;
-  periodMode: 'month' | 'quarter' | 'half-year' | 'year';
   sortField: ClassificationSortField | null;
   sortDirection: 'asc' | 'desc';
   onToggleSort: (field: ClassificationSortField) => void;
@@ -44,7 +43,6 @@ export function ClassificationTable({
   pageSlice,
   hiddenTopLevelUnit,
   filteredCount,
-  periodMode,
   sortField,
   sortDirection,
   onToggleSort,
@@ -91,9 +89,6 @@ export function ClassificationTable({
                   Xếp loại hoàn thành
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Trạng thái
-                </th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
                   Kỳ đánh giá
                 </th>
                 <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">
@@ -105,7 +100,7 @@ export function ClassificationTable({
               {filteredCount === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={8}
                     className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
                   >
                     Không có kết quả xếp loại phù hợp trong kỳ này.
@@ -113,7 +108,6 @@ export function ClassificationTable({
                 </tr>
               ) : (
                 pageSlice.map((r) => {
-                  const isSaved = r.status === 'Đã lưu';
                   const clsInfo = classifyScore(r.score, r.article14Violation);
                   const ToneIcon = getToneIcon(clsInfo.tone);
 
@@ -144,37 +138,17 @@ export function ClassificationTable({
                           <span>{clsInfo.label}</span>
                         </span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-medium ${
-                            periodMode !== 'month' || r.status === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant'
-                          }`}
-                        >
-                          {periodMode !== 'month' ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          ) : isSaved ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          ) : (
-                            <Clock className="w-3.5 h-3.5 shrink-0" />
-                          )}
-                          <span>{periodMode !== 'month' ? 'Đã tổng hợp' : r.status}</span>
-                        </span>
-                      </td>
                       <td className="px-4 py-3 font-mono text-[13px] text-outline tabular-nums">
                         {r.period}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        {periodMode !== 'month' ? (
-                          <span className="text-on-surface-variant">—</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => navigate(!isSaved ? 'scoring' : 'personnel-detail', { subjectId: r.subjectId })}
-                            className="font-label text-[12.5px] font-medium text-primary hover:underline"
-                          >
-                            {isSaved ? 'Chi tiết' : 'Chấm điểm'}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => navigate('personnel-detail', { subjectId: r.subjectId })}
+                          className="font-label text-[12.5px] font-medium text-primary hover:underline"
+                        >
+                          Chi tiết
+                        </button>
                       </td>
                     </tr>
                   );
