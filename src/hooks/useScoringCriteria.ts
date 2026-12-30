@@ -93,5 +93,13 @@ export function useScoringCriteria(criteria: CriterionItem[]) {
     return breakdown;
   }, [allScorableItems]);
 
-  return { sections, allScorableItems, maxCriteriaTotal, defaultBreakdown };
+  const zeroBreakdown = useMemo(() => {
+    const breakdown: CriteriaScoreBreakdown = {};
+    allScorableItems.forEach((item) => {
+      breakdown[item.code] = 0;
+    });
+    return breakdown;
+  }, [allScorableItems]);
+
+  return { sections, allScorableItems, maxCriteriaTotal, defaultBreakdown, zeroBreakdown };
 }

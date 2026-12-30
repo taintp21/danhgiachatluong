@@ -33,6 +33,7 @@ export interface ScoreRecordInput {
   events: ScoreEntry['events'];
   reason: string;
   finalScore: number;
+  finalized?: boolean;
   manualScore?: boolean;
   manualNote?: string;
 }
@@ -56,6 +57,7 @@ export function buildScoreEntry(payload: ScoreRecordInput, existing: ScoreEntry 
       events: formattedEvents,
       reason: formattedReason,
       finalScore: payload.finalScore,
+      finalized: payload.finalized ?? true,
       ...(payload.manualScore ? { manualScore: true, manualNote: capitalizeSentence(payload.manualNote ?? '') } : {}),
       status: 'Đã lưu',
       updated: todayVN,
@@ -114,10 +116,11 @@ export function buildScoreAuditArtifacts(input: ScoreAuditArtifactsInput): {
 export type ScoreSaveValidation = { ok: true } | { ok: false; error: string };
 
 export function validateScoreSave(existing: ScoreEntry | undefined, isAccountAdmin: boolean, reason: string): ScoreSaveValidation {
-  if (existing && !isAccountAdmin) {
+  const existingIsFinalized = existing?.finalized !== false;
+  if (existing && existingIsFinalized && !isAccountAdmin) {
     return { ok: false, error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.' };
   }
-  if (existing && !reason.trim()) {
+  if (existing && existingIsFinalized && !reason.trim()) {
     return { ok: false, error: 'Vui lòng nhập lý do khi chỉnh sửa kết quả đã lưu.' };
   }
   return { ok: true };
