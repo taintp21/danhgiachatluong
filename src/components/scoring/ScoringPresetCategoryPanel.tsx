@@ -22,6 +22,7 @@ interface ScoringPresetCategoryPanelProps {
   onUpdatePresetPoints: (mode: ScoringEventMode, preset: EventPresetOption, value: string) => void;
   onUpdatePresetCount: (mode: ScoringEventMode, preset: EventPresetOption, value: string) => void;
   onUpdateEventCount: (eventId: string, value: string) => void;
+  onUpdateEventPoints: (eventId: string, value: string) => void;
   onEditPreset: (mode: ScoringEventMode, preset: EventPresetOption) => void;
   onEditCodeChange: (value: string) => void;
   onEditNameChange: (value: string) => void;
@@ -53,6 +54,7 @@ export function ScoringPresetCategoryPanel({
   onUpdatePresetPoints,
   onUpdatePresetCount,
   onUpdateEventCount,
+  onUpdateEventPoints,
   onEditPreset,
   onEditCodeChange,
   onEditNameChange,
@@ -149,24 +151,41 @@ export function ScoringPresetCategoryPanel({
                     <span className="font-body text-[13px] leading-[18px]">{event.title}</span>
                   </label>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {!isBonus && (
-                      <label className="flex items-center gap-1 text-[10px] text-on-surface-variant">
-                        <span>Lần</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={999}
-                          step={1}
-                          aria-label={`Số lần vi phạm ${event.title}`}
-                          value={Math.max(1, Math.floor(event.count ?? 1))}
-                          onChange={(inputEvent) => onUpdateEventCount(event.id, inputEvent.target.value)}
-                          className="w-12 rounded border border-error/40 bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5"
-                        />
-                      </label>
+                    {isBonus ? (
+                      <span className={`font-mono text-[12px] font-semibold ${styles.value} tabular-nums pt-0.5`}>
+                        +{Math.abs(event.points)}
+                      </span>
+                    ) : (
+                      <>
+                        <label className="flex items-center gap-1 text-[10px] text-on-surface-variant">
+                          <span>Điểm</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={999}
+                            step={1}
+                            aria-label={`Điểm vi phạm ${event.title}`}
+                            value={Math.abs(event.points)}
+                            onChange={(inputEvent) => onUpdateEventPoints(event.id, inputEvent.target.value)}
+                            className="w-12 rounded border border-error/40 bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5"
+                          />
+                        </label>
+                        <span className="text-[12px] font-semibold text-on-surface-variant">×</span>
+                        <label className="flex items-center gap-1 text-[10px] text-on-surface-variant">
+                          <span>Lần</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={999}
+                            step={1}
+                            aria-label={`Số lần vi phạm ${event.title}`}
+                            value={Math.max(1, Math.floor(event.count ?? 1))}
+                            onChange={(inputEvent) => onUpdateEventCount(event.id, inputEvent.target.value)}
+                            className="w-12 rounded border border-error/40 bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5"
+                          />
+                        </label>
+                      </>
                     )}
-                    <span className={`font-mono text-[12px] font-semibold ${styles.value} tabular-nums pt-0.5`}>
-                      {sign}{Math.abs(event.points)}
-                    </span>
                   </div>
                 </div>
               ))}
@@ -187,7 +206,7 @@ export function ScoringPresetCategoryPanel({
             />
           )}
 
-          {canManageCriteria && addingCategory === mode && (
+          {canManageCriteria && !isBonus && addingCategory === mode && (
             <ScoringPresetAddForm
               mode={mode}
               code={newCriterion.code}
@@ -203,7 +222,7 @@ export function ScoringPresetCategoryPanel({
         </div>
       </div>
 
-      {canManageCriteria && (
+      {canManageCriteria && !isBonus && (
         <div className="px-3 py-2.5 border-t border-outline-variant bg-surface-container-low/50">
           <button
             type="button"
