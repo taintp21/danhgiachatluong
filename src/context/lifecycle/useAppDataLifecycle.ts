@@ -104,8 +104,8 @@ export function useAppDataLifecycle({
       if (bootResult.status === 'fulfilled') {
         applyBackendState(bootResult.value);
         backendHydratedRef.current = true;
-      } else {
-        if (bootResult.reason instanceof ApiError && bootResult.reason.status === 401 && currentUser?.scope) {
+      } else if (bootResult.reason instanceof ApiError && bootResult.reason.status === 401) {
+        if (currentUser?.scope) {
           const firstScope = currentUser.scope.split(',')[0].trim();
           if (firstScope) {
             try {
@@ -115,6 +115,10 @@ export function useAppDataLifecycle({
             }
           }
         }
+        setAuthToken(null);
+        setIsAuthenticated(false);
+        routerNavigate(buildUrlForRoute('login'), { replace: true });
+      } else if (IS_TAURI) {
         // A workstation must never continue with cached business data when its LAN server is unavailable.
         setAuthToken(null);
         setIsAuthenticated(false);
