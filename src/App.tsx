@@ -75,17 +75,17 @@ function AppRouterView() {
         ) : !isAuthenticated || currentRoute === 'login' ? (
           <LoginPage />
         ) : (
-          <>
-            <Outlet />
-            <AppNavigation
-              currentRoute={currentRoute}
-              isAdmin={isAdmin}
-              canManageCriteria={canManageCriteria}
-              onNavigate={(route) => navigate(route, { clearHistory: true })}
-            />
-          </>
+          <Outlet />
         )}
       </ErrorBoundary>
+      {isAuthenticated && !isAppBooting && currentRoute !== 'login' && (
+        <AppNavigation
+          currentRoute={currentRoute}
+          isAdmin={isAdmin}
+          canManageCriteria={canManageCriteria}
+          onNavigate={(route) => navigate(route, { clearHistory: true })}
+        />
+      )}
     </Suspense>
   );
 }
