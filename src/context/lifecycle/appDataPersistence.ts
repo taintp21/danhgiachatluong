@@ -98,7 +98,7 @@ export function loadPersisted(): PersistedState {
   const hasLegacyDemoUsers =
     Array.isArray(data.users) &&
     data.users.length >= 50 &&
-    data.users.filter((u: SystemUser) => /^usr-\\d+$/.test(u.id)).length >= 50;
+    data.users.filter((u: SystemUser) => /^usr-\d+$/.test(u.id)).length >= 50;
   if (hasLegacyDemoUsers && !data.sampleDataRemoved) {
     data.orgUnits = [];
     data.subjects = [];
