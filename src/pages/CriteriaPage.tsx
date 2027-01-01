@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Lock, Plus, RotateCcw, Search } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { CriteriaTable } from '../components/CriteriaTable';
