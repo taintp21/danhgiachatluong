@@ -1,4 +1,5 @@
-import { CheckCheck, History, Lock } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CheckCheck, History, Lock, Search } from 'lucide-react';
 import { AVAILABLE_MONTHS } from '../../data/initialData';
 import { getDisplayMilitaryCode, getMainSubjectCode } from '../../utils/subjectUtils';
 import type { SubjectRecord } from '../../types/emulation';
@@ -40,6 +41,23 @@ export function ScoringSubjectSelector({
   statusTextCls,
   onOpenHistory,
 }: ScoringSubjectSelectorProps) {
+  const [subjectSearch, setSubjectSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'saved' | 'unsaved' | 'locked'>('all');
+  const filteredSubjects = useMemo(() => {
+    const query = subjectSearch.trim().toLocaleLowerCase('vi');
+    return unitSubjects.filter((subject) => {
+      const code = getDisplayMilitaryCode(subject);
+      const matchesSearch = !query || [subject.name, subject.rank, subject.position, subject.group, code]
+        .some((value) => value.toLocaleLowerCase('vi').includes(query));
+      const isSaved = scoreStatusMap.get(subject.id) === 'Đã lưu';
+      const matchesStatus = statusFilter === 'all'
+        || (statusFilter === 'saved' && isSaved)
+        || (statusFilter === 'unsaved' && !isSaved)
+        || (statusFilter === 'locked' && unscorableSubjectIds.has(subject.id));
+      return matchesSearch && matchesStatus;
+    });
+  }, [unitSubjects, subjectSearch, statusFilter, scoreStatusMap, unscorableSubjectIds]);
+
   return (
     <section className="@container bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
       <div className="grid gap-3 @xl:grid-cols-[180px_minmax(0,1fr)]">
@@ -80,7 +98,31 @@ export function ScoringSubjectSelector({
               </p>
             )}
           </div>
-          <span className="font-body text-[12px] text-on-surface-variant">{unitSubjects.length} quân nhân</span>
+          <span className="font-body text-[12px] text-on-surface-variant">{filteredSubjects.length}/{unitSubjects.length} quân nhân</span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px] mb-2.5">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <input
+              type="search"
+              value={subjectSearch}
+              onChange={(event) => setSubjectSearch(event.target.value)}
+              placeholder="Tìm tên, cấp bậc, chức vụ, mã quân nhân..."
+              aria-label="Tìm kiếm quân nhân trong danh sách chấm điểm"
+              className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 py-2 pl-9 pr-3 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+            />
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
+            aria-label="Lọc trạng thái chấm điểm"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+          >
+            <option value="all">Tất cả trạng thái</option>
+            <option value="unsaved">Chưa lưu điểm</option>
+            <option value="saved">Đã lưu điểm</option>
+            <option value="locked">Không có quyền chấm</option>
+          </select>
         </div>
         {unitSubjects.length === 0 ? (
           <div className="rounded-lg border border-dashed border-outline-variant px-3 py-6 text-center font-body text-[13px] text-on-surface-variant">
@@ -88,7 +130,7 @@ export function ScoringSubjectSelector({
           </div>
         ) : (
           <div id="score-subject-list" className="grid max-h-64 gap-1 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low/40 p-1 sm:grid-cols-2 xl:grid-cols-3">
-            {unitSubjects.map((subject) => {
+            {filteredSubjects.map((subject) => {
               const selected = subject.id === subjectId;
               const saved = scoreStatusMap.get(subject.id) === 'Đã lưu';
               const blocked = unscorableSubjectIds.has(subject.id);
@@ -107,7 +149,7 @@ export function ScoringSubjectSelector({
                 >
                   <span className="min-w-0">
                     <span className={`block truncate font-body text-[13px] font-medium ${selected ? 'text-primary' : 'text-on-surface'}`}>{subject.name}</span>
-                    <span className="mt-0.5 block truncate font-body text-[11px] text-on-surface-variant">{subject.rank} · {formatOrgUnitDisplayName(subject.group, hiddenTopLevelUnit)}</span>
+                    <span className="mt-0.5 block truncate font-body text-[11px] text-on-surface-variant">{[subject.rank, subject.position, formatOrgUnitDisplayName(subject.group, hiddenTopLevelUnit)].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <span className={`rounded px-1.5 py-0.5 font-label text-[10px] font-bold ${groupCode === 'SQ' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'}`}>{groupCode}</span>
