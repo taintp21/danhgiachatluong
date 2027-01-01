@@ -171,8 +171,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
   let res: Response | undefined;
   let lastNetworkError = false;
-  // Tauri starts the local Express/SQLite process in parallel with the window.
-  // Retry only transient connection failures during startup; ordinary web/LAN
+  // Retry only transient connection failures during Tauri startup; ordinary web/LAN
   // requests retain the previous single-attempt behavior.
   const method = (options.method || 'GET').toUpperCase();
   const isSafeStartupRequest = method === 'GET' || path === '/api/auth/login';
