@@ -78,36 +78,40 @@ export function ScoringPresetRow({
       <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
         {checked && (
           <div className="flex items-center gap-1.5">
-            {!isBonus && (
-              <label className="flex items-center gap-1 text-[10px] text-on-surface-variant">
-                <span>Lần</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  aria-label={`Số lần vi phạm ${preset.title}`}
-                  min={1}
-                  max={999}
-                  step={1}
-                  value={occurrenceCount}
-                  onChange={(event) => onCountChange(event.target.value)}
-                  className={`w-12 rounded border bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5 focus:outline-none tabular-nums ${styles.input}`}
-                />
-              </label>
-            )}
             <div className="flex items-center gap-1">
-            <span className={`font-mono text-[12px] font-semibold ${styles.value}`}>{sign}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              aria-label={`${pointLabel} cho ${preset.title}`}
-              min={preset.min}
-              max={preset.max}
-              step={1}
-              value={currentPoints}
-              onChange={(event) => onPointsChange(event.target.value)}
-              className={`w-14 rounded border bg-surface-container-lowest font-mono text-[13px] text-right text-on-surface py-1 px-2 focus:outline-none tabular-nums ${styles.input}`}
-            />
+              {!isBonus && <span className="text-[10px] text-on-surface-variant">Điểm</span>}
+              <span className={`font-mono text-[12px] font-semibold ${styles.value}`}>{sign}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label={`${pointLabel} cho ${preset.title}`}
+                min={preset.min}
+                max={preset.max}
+                step={1}
+                value={currentPoints}
+                onChange={(event) => onPointsChange(event.target.value)}
+                className={`w-14 rounded border bg-surface-container-lowest font-mono text-[13px] text-right text-on-surface py-1 px-2 focus:outline-none tabular-nums ${styles.input}`}
+              />
             </div>
+            {!isBonus && (
+              <>
+                <span className="text-[12px] font-semibold text-on-surface-variant">×</span>
+                <label className="flex items-center gap-1 text-[10px] text-on-surface-variant">
+                  <span>Lần</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    aria-label={`Số lần vi phạm ${preset.title}`}
+                    min={1}
+                    max={999}
+                    step={1}
+                    value={occurrenceCount}
+                    onChange={(event) => onCountChange(event.target.value)}
+                    className={`w-12 rounded border bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5 focus:outline-none tabular-nums ${styles.input}`}
+                  />
+                </label>
+              </>
+            )}
           </div>
         )}
         {canManageCriteria && (

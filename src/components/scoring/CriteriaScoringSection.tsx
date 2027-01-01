@@ -16,6 +16,7 @@ interface CriteriaScoringSectionProps {
   onUpdateCriterionValue: (code: string, raw: string, max: number) => void;
   onUpdateSelfCriterionValue: (code: string, raw: string, max: number) => void;
   onUpdateCriterionNote: (code: string, note: string) => void;
+  isTopLevelSubject: boolean;
 }
 
 export function CriteriaScoringSection({
@@ -32,6 +33,7 @@ export function CriteriaScoringSection({
   onUpdateCriterionValue,
   onUpdateSelfCriterionValue,
   onUpdateCriterionNote,
+  isTopLevelSubject,
 }: CriteriaScoringSectionProps) {
   const isCriteriaExpanded = expanded || Boolean(globalSearch.trim());
 
@@ -114,7 +116,7 @@ export function CriteriaScoringSection({
 
                       {!isCollapsed && (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left border-collapse min-w-[980px]">
+                          <table className="w-full text-left border-collapse min-w-[1120px]">
                             <thead className="bg-surface-container-low/50">
                               <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
                                 <th className="px-4 py-2.5 w-16">TT</th>
@@ -122,6 +124,7 @@ export function CriteriaScoringSection({
                                 <th className="px-3 py-2.5 text-center w-24">Tối đa</th>
                                 <th className="px-3 py-2.5 text-center w-28">Tự chấm</th>
                                 <th className="px-3 py-2.5 text-center w-36">Tập thể chỉ huy đơn vị chấm</th>
+                                <th className="px-3 py-2.5 text-center w-28">Cấp trên chấm</th>
                                 <th className="px-4 py-2.5 w-[240px]">Ghi chú</th>
                               </tr>
                             </thead>
@@ -150,8 +153,9 @@ export function CriteriaScoringSection({
                                         step="0.1"
                                         aria-label={`Tự chấm mục ${item.code}, tối đa ${item.max}`}
                                         value={selfVal}
+                                        disabled={isTopLevelSubject}
                                         onChange={(event) => onUpdateSelfCriterionValue(item.code, event.target.value, item.max)}
-                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none"
+                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                                       />
                                     </td>
                                     <td className="px-3 py-3">
@@ -162,8 +166,22 @@ export function CriteriaScoringSection({
                                         step="0.1"
                                         aria-label={`Tập thể chỉ huy đơn vị chấm mục ${item.code}, tối đa ${item.max}`}
                                         value={val}
+                                        disabled={isTopLevelSubject}
                                         onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
-                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none"
+                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                                      />
+                                    </td>
+                                    <td className="px-3 py-3">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max={item.max}
+                                        step="0.1"
+                                        aria-label={`Cấp trên chấm mục ${item.code}, tối đa ${item.max}`}
+                                        value={val}
+                                        disabled={!isTopLevelSubject}
+                                        onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
+                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                                       />
                                     </td>
                                     <td className="px-4 py-3">

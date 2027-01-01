@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { PersonnelFormFields } from '../components/PersonnelFormFields';
@@ -97,7 +98,7 @@ export function PersonnelFormPage() {
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
-      setFScoringLocked(Boolean(editingSubject.scoringLocked));
+      setFScoringLocked(Boolean(editingSubject.scoringLocked) && !isTopLevelUnit(editingSubject.group));
       setFManualScorerIds(retainEligibleScorerIds(editingSubject.manualScorerIds ?? [], editingSubject.group));
     } else {
       setEditDiffPreview('');
@@ -127,7 +128,7 @@ export function PersonnelFormPage() {
     setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
-    setFScoringLocked(Boolean(editingSubject?.scoringLocked));
+    setFScoringLocked(Boolean(editingSubject?.scoringLocked) && !isTopLevelUnit(editingSubject?.group ?? ''));
     setFManualScorerIds(retainEligibleScorerIds(editingSubject?.manualScorerIds ?? [], editingSubject?.group ?? ''));
     if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
@@ -141,7 +142,7 @@ export function PersonnelFormPage() {
     setHasUnsavedChanges(false);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const code = fCodeRef.current?.value.trim() ?? '';
     const name = fNameRef.current?.value.trim() ?? '';
@@ -204,7 +205,7 @@ export function PersonnelFormPage() {
       joined: '',
       status: fStatus,
       note: combinedNote,
-      scoringLocked: fScoringLocked,
+      scoringLocked: fScoringLocked && !isTopLevelGroup,
       manualScorerIds: fScoringLocked && isTopLevelGroup ? selectedEligibleScorerIds : [],
     };
 
@@ -251,7 +252,7 @@ export function PersonnelFormPage() {
             fSubjectCode={fSubjectCode}
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
-            setFGroup={(value) => { setFGroup(value); setFManualScorerIds((prev) => retainEligibleScorerIds(prev, value)); }}
+            setFGroup={(value) => { setFGroup(value); if (isTopLevelUnit(value)) setFScoringLocked(false); setFManualScorerIds((prev) => retainEligibleScorerIds(prev, value)); }}
             orgUnits={orgUnits}
             hiddenTopLevelUnit={hiddenTopLevelUnit}
             fCodeRef={fCodeRef}
@@ -268,12 +269,14 @@ export function PersonnelFormPage() {
               <label className="inline-flex items-center gap-2 font-label text-[13px] font-semibold text-on-surface">
                 <input
                   type="checkbox"
-                  checked={fScoringLocked}
+                  checked={fScoringLocked && !isTopLevelGroup}
+                  disabled={isTopLevelGroup}
                   onChange={(event) => setFScoringLocked(event.target.checked)}
                   className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
                 />
                 Khóa chấm điểm quân nhân
               </label>
+              {isTopLevelGroup && <p className="font-body text-[12px] leading-5 text-on-surface-variant">Không thể khóa chấm điểm đối với quân nhân thuộc đơn vị cấp cao nhất.</p>}
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
                 Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết. Với đơn vị cấp dưới, mọi tài khoản có phạm vi phụ trách cấp trên đều được chấm; riêng đơn vị cấp cao nhất phải chỉ định tài khoản được chấm.
               </p>

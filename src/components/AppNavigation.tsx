@@ -18,7 +18,13 @@ export function AppNavigation({
   canManageCriteria,
   onNavigate,
 }: AppNavigationProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => {
+    try { return sessionStorage.getItem('td-navigation-open') === '1'; } catch { return false; }
+  });
+  const updateMenuOpen = (open: boolean) => {
+    setIsOpen(open);
+    try { sessionStorage.setItem('td-navigation-open', open ? '1' : '0'); } catch { /* Ignore unavailable session storage. */ }
+  };
 
   const renderNavButton = (item: NavItem) => {
     const Icon = item.icon;
@@ -82,7 +88,7 @@ export function AppNavigation({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.12 }}
-              onClick={() => setIsOpen(false)}
+              onClick={() => updateMenuOpen(false)}
               className="fixed inset-0 z-[80] bg-black/40 backdrop-blur-[1px] no-print"
             />
             <motion.aside
@@ -119,7 +125,7 @@ export function AppNavigation({
                   </motion.button>
                   <button
                     type="button"
-                    onClick={() => setIsOpen(false)}
+                    onClick={() => updateMenuOpen(false)}
                     className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low"
                     aria-label="Đóng menu"
                   >
@@ -160,7 +166,7 @@ export function AppNavigation({
       {currentRoute !== 'dashboard' && currentRoute !== 'login' && (
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={() => updateMenuOpen(true)}
           title="Mở menu điều hướng"
           aria-label="Mở menu điều hướng"
           aria-expanded={isOpen}

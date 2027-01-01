@@ -1548,10 +1548,10 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
       selectedCriteria.map((item) => [item.code, item.max_score]),
     );
     const subjects = db.prepare(
-      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NOT NULL))",
+      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NULL))",
     ).all() as Array<{ id: string; name: string }>;
     const existingScore = db.prepare(
-      'SELECT finalized, self_criteria_json, events_json, article14_violation, final_score FROM scores WHERE subject_id = ? AND period = ?',
+      'SELECT finalized, criteria_json, events_json, article14_violation, final_score FROM scores WHERE subject_id = ? AND period = ?',
     );
     const insertScore = db.prepare(`
       INSERT INTO scores (
@@ -1602,7 +1602,7 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
 
     for (const subject of subjects) {
       const existing = existingScore.get(subject.id, period) as
-        | { finalized: number; self_criteria_json: string | null; events_json: string; article14_violation: number; final_score: number }
+        | { finalized: number; criteria_json: string | null; events_json: string; article14_violation: number; final_score: number }
         | undefined;
       if (existing && existing.finalized !== 0) continue;
 
@@ -1614,10 +1614,10 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
 
       if (existing) {
         try {
-          const parsedSelf = existing.self_criteria_json
-            ? JSON.parse(existing.self_criteria_json) as Record<string, number>
+          const parsedCriteria = existing.criteria_json
+            ? JSON.parse(existing.criteria_json) as Record<string, number>
             : null;
-          if (parsedSelf && typeof parsedSelf === 'object' && !Array.isArray(parsedSelf)) finalBreakdown = parsedSelf;
+          if (parsedCriteria && typeof parsedCriteria === 'object' && !Array.isArray(parsedCriteria)) finalBreakdown = parsedCriteria;
         } catch {
           finalBreakdown = criteriaBreakdown;
         }

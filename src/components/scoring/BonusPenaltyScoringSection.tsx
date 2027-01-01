@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, MinusCircle, Plus, PlusCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Modal } from '../Modal';
-import { ScoringPresetEditor } from './ScoringPresetEditor';
 import { ScoringPresetCategoryPanel } from './ScoringPresetCategoryPanel';
 import { useAppData } from '../../context/AppDataContext';
 import { useScoringEventPresets } from '../../hooks/useScoringEventPresets';
@@ -143,6 +142,10 @@ export function BonusPenaltyScoringSection({
                   const count = Math.max(1, Math.min(999, Math.floor(Number(raw) || 1)));
                   setEvents((previous) => previous.map((event) => event.id === id ? { ...event, count } : event));
                 }}
+                onUpdateEventPoints={(id, raw) => {
+                  const points = Math.max(0, Math.min(999, Math.floor(Number(raw) || 0)));
+                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, points: event.type === 'penalty' ? -points : points } : event));
+                }}
                 onEditPreset={openInlineEdit}
                 onEditCodeChange={setEditCritCode}
                 onEditNameChange={setEditCritName}
@@ -177,6 +180,10 @@ export function BonusPenaltyScoringSection({
                 onUpdateEventCount={(id, raw) => {
                   const count = Math.max(1, Math.min(999, Math.floor(Number(raw) || 1)));
                   setEvents((previous) => previous.map((event) => event.id === id ? { ...event, count } : event));
+                }}
+                onUpdateEventPoints={(id, raw) => {
+                  const points = Math.max(0, Math.min(999, Math.floor(Number(raw) || 0)));
+                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, points: event.type === 'penalty' ? -points : points } : event));
                 }}
                 onEditPreset={openInlineEdit}
                 onEditCodeChange={setEditCritCode}

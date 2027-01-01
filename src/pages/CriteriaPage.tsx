@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Lock, Plus, RotateCcw, Search } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { CriteriaTable } from '../components/CriteriaTable';
@@ -118,7 +118,7 @@ export function CriteriaPage() {
 
   return (
     <Layout
-      title="Quản lý tiêu chí & quy tắc tính điểm"
+      title="Quản lý tiêu chí"
       subtitle={`${summaryStats.activeCount}/${summaryStats.totalCount} tiêu chí đang hiện`}
     >
       {/* Summary Strip */}
