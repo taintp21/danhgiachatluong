@@ -113,7 +113,7 @@ export function LoginPage() {
       setError('Vui lòng nhập tên đăng nhập và mật khẩu.');
       return;
     }
-    if (isCheckingServer || (serverAddress.trim() && !serverConnected)) {
+    if (isCheckingServer || !serverAddress.trim() || !serverConnected) {
       setError('Bạn cần kết nối thành công với địa chỉ máy chủ hiện tại trước khi đăng nhập.');
       return;
     }
