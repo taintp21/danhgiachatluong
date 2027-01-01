@@ -114,8 +114,8 @@ export function getApiBase(): string {
   const configuredBase = normalizeApiBase(import.meta.env.VITE_API_BASE ?? '');
   if (configuredBase) return configuredBase;
 
-  // Tauri keeps its local backend as the safe first-run default.
-  return IS_TAURI ? 'http://127.0.0.1:3001' : '';
+  // Tauri workstations must explicitly connect to the shared LAN server.
+  return '';
 }
 export function setApiBase(url: string | null): void {
   try {
