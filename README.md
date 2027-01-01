@@ -104,7 +104,7 @@ Copy-Item .env.example .env
 - Chỉ backend được đọc `AUTH_SECRET` và đường dẫn SQLite. Không đổi chúng thành biến `VITE_*`: các biến có tiền tố này sẽ được đưa vào bundle trình duyệt.
 - `.env` đã bị Git ignore; chỉ commit `.env.example`, tuyệt đối không commit file `.env` thực tế.
 - Có thể tạo khóa bằng lệnh: `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Nếu thay `AUTH_SECRET`, token hiện tại mất hiệu lực và người dùng cần đăng nhập lại.
-- Máy chủ LAN: đặt `API_HOST=0.0.0.0`, `LOCAL_ONLY=0`, giới hạn `CORS_ORIGINS` theo đúng origin WebApp và chỉ mở cổng API trên firewall cho mạng nội bộ cần thiết. Không mở cổng SQLite ra mạng.
+- Giới hạn `CORS_ORIGINS` theo đúng origin WebApp và chỉ mở cổng API trên firewall cho mạng nội bộ cần thiết. Không mở cổng SQLite ra mạng.
 - Nếu Express phục vụ cả frontend và API cùng origin, để `VITE_API_BASE=` trống. Nếu frontend ở máy/địa chỉ khác, đặt `VITE_API_BASE` trước khi build frontend; đây là cấu hình công khai ở thời điểm build, không phải bí mật.
 - Máy chủ LAN là nơi duy nhất chạy Express và lưu SQLite. Đặt `API_HOST=0.0.0.0`, `LOCAL_ONLY=0`, cấu hình `AUTH_SECRET` riêng và `SQLITE_DB_PATH` trên máy chủ; không chia sẻ/mở trực tiếp file SQLite qua mạng.
 - Máy trạm Tauri chỉ gọi API qua IP:Port do người dùng cấu hình tại màn hình đăng nhập. Máy trạm không khởi chạy Node.js, không tạo/copy SQLite và không fallback sang dữ liệu cục bộ.
