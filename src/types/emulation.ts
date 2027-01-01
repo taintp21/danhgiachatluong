@@ -191,13 +191,3 @@ export interface SystemLogEntry {
   actor: string;
   actorRole: string;
 }
-
-export interface DemoScoreBatch {
-  id: string;
-  createdAt: string;
-  createdBy: string;
-  periodStart: string;
-  periodEnd: string;
-  subjectCount: number;
-  scoreCount: number;
-}
