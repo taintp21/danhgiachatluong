@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Save } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { PersonnelFormFields } from '../components/PersonnelFormFields';
@@ -141,7 +142,7 @@ export function PersonnelFormPage() {
     setHasUnsavedChanges(false);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const code = fCodeRef.current?.value.trim() ?? '';
     const name = fNameRef.current?.value.trim() ?? '';
