@@ -79,7 +79,6 @@ const API_BASE_KEY = 'td_api_base';
 
 /** Bản Tauri không được phục vụ từ chính máy chủ API nên bắt buộc phải có địa chỉ máy chủ. */
 export const IS_TAURI = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-const TAURI_BOOT_STARTED_AT = Date.now();
 
 /**
  * Chuẩn hóa địa chỉ máy chủ người dùng nhập: "192.168.1.10:3001" → "http://192.168.1.10:3001".
@@ -130,7 +129,7 @@ export function setApiBase(url: string | null): void {
   }
 }
 
-/** Tauri luôn có API loopback mặc định; VITE_API_BASE có thể thay bằng API LAN khi triển khai sau. */
+/** Tauri yêu cầu địa chỉ máy chủ LAN rõ ràng; không tự chuyển sang API loopback. */
 export function isApiBaseMissing(): boolean {
   return IS_TAURI && !getApiBase();
 }
@@ -169,38 +168,11 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  let res: Response | undefined;
-  let lastNetworkError = false;
-  // Retry only transient connection failures during Tauri startup; ordinary web/LAN
-  // requests retain the previous single-attempt behavior.
-  const method = (options.method || 'GET').toUpperCase();
-  const isSafeStartupRequest = method === 'GET' || path === '/api/auth/login';
-  const isStartupWindow = Date.now() - TAURI_BOOT_STARTED_AT < 20_000;
-  const attempts = IS_TAURI && isSafeStartupRequest && isStartupWindow ? 30 : 1;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      res = await fetch(url, { ...options, headers });
-      lastNetworkError = false;
-      break;
-    } catch {
-      lastNetworkError = true;
-      if (attempt + 1 < attempts) {
-        await new Promise((resolve) =>
-          window.setTimeout(resolve, Math.min(200 + attempt * 100, 500))
-        );
-      }
-    }
-  }
-  if (!res && lastNetworkError) {
-    throw new ApiError(
-      IS_TAURI
-        ? 'Dịch vụ dữ liệu cục bộ chưa khởi động được. Hãy thử đóng và mở lại ứng dụng; nếu vẫn lỗi, kiểm tra data/backend-error.log.'
-        : 'Không kết nối được tới máy chủ. Kiểm tra địa chỉ máy chủ và mạng LAN.',
-      0
-    );
-  }
-  if (!res) {
-    throw new ApiError('Không nhận được phản hồi từ máy chủ.', 0);
+  let res: Response;
+  try {
+    res = await fetch(url, { ...options, headers });
+  } catch {
+    throw new ApiError('Không kết nối được tới máy chủ. Kiểm tra địa chỉ máy chủ và mạng LAN.', 0);
   }
   const data = (await res.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
   if (!res.ok) {
