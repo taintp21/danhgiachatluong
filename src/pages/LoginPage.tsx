@@ -88,7 +88,21 @@ export function LoginPage() {
       : 'Không kết nối được. Kiểm tra IP, port và máy chủ trong mạng LAN.');
     if (connected) {
       setApiBase(address);
-      window.location.reload();
+      try {
+        const [settings, units] = await Promise.all([
+          fetchPublicLoginSettings(),
+          fetchPublicOrgUnitHierarchy(),
+        ]);
+        if (settings.background) {
+          document.documentElement.style.setProperty('--td-login-background', `url("${settings.background}")`);
+        }
+        const unitNames = units.map((unit) => unit.name);
+        const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(unitNames, units);
+        setOrgUnitDisplayPrefix(hiddenTopLevelUnit ?? undefined);
+        setAvailableOrgUnits(getOrgUnitFilterOptions(unitNames, hiddenTopLevelUnit));
+      } catch {
+        // Keep the login screen available; the connection itself was verified.
+      }
     }
   };
 
