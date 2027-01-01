@@ -26,24 +26,22 @@ export function UserFormPage() {
     showToast,
   } = useAppData();
 
-  const editingUser = selectedSubjectId
-    ? users.find((u) => u.id === selectedSubjectId)
-    : undefined;
+  const editingUser = selectedSubjectId ? users.find((u) => u.id === selectedSubjectId) : undefined;
   const isEditing = Boolean(editingUser);
   const isEditingSuperAdmin = Boolean(
-    editingUser?.isSuperAdmin || editingUser?.id === 'usr-super-admin',
+    editingUser?.isSuperAdmin || editingUser?.id === 'usr-super-admin'
   );
   const isEditingMainAdmin = Boolean(
     editingUser &&
-      (editingUser.id === 'usr-admin' ||
-        editingUser.username.trim().toLowerCase() === 'admin' ||
-        editingUser.scope === MAIN_ADMIN_SCOPE),
+    (editingUser.id === 'usr-admin' ||
+      editingUser.username.trim().toLowerCase() === 'admin' ||
+      editingUser.scope === MAIN_ADMIN_SCOPE)
   );
   const isEditingSelf = Boolean(
     editingUser &&
-      currentUser &&
-      (editingUser.id === currentUser.id ||
-        editingUser.username.trim().toLowerCase() === currentUser.username.trim().toLowerCase()),
+    currentUser &&
+    (editingUser.id === currentUser.id ||
+      editingUser.username.trim().toLowerCase() === currentUser.username.trim().toLowerCase())
   );
   const blockedMainAdminEdit = isEditing && isEditingMainAdmin && !isEditingSelf;
 
@@ -52,11 +50,19 @@ export function UserFormPage() {
   const [role, setRole] = useState<'Người chấm' | 'Quản lý hệ thống'>('Người chấm');
   // Tài khoản mới không tự gán đơn vị phụ trách; người tạo chủ động lựa chọn.
   const [selectedScopes, setSelectedScopes] = useState<string[]>([]);
-  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<
+    Array<{ name: string; parentName: string | null }>
+  >([]);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ username?: string; fullname?: string; scope?: string; password?: string; confirmPassword?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{
+    username?: string;
+    fullname?: string;
+    scope?: string;
+    password?: string;
+    confirmPassword?: string;
+  }>({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const unsavedPrompt = useUnsavedChangesPrompt(hasUnsavedChanges);
 
@@ -78,37 +84,39 @@ export function UserFormPage() {
 
   useEffect(() => {
     let active = true;
-    apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {});
-    return () => { active = false; };
+    apiGetOrgUnitHierarchy()
+      .then((items) => {
+        if (active) setUnitHierarchy(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [orgUnits]);
 
-
-
   const clearFieldError = (field: 'username' | 'fullname') => {
-    setFieldErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous);
+    setFieldErrors((previous) =>
+      previous[field] ? { ...previous, [field]: undefined } : previous
+    );
   };
 
   const toggleScope = (unit: string) => {
     setHasUnsavedChanges(true);
     setSelectedScopes((previous) =>
-      previous.includes(unit)
-        ? previous.filter((item) => item !== unit)
-        : [...previous, unit],
+      previous.includes(unit) ? previous.filter((item) => item !== unit) : [...previous, unit]
     );
   };
 
   const handleToggleAllScopes = () => {
     setHasUnsavedChanges(true);
     setSelectedScopes(
-      orgUnits.length > 0 && selectedScopes.length === orgUnits.length
-        ? []
-        : [...orgUnits],
+      orgUnits.length > 0 && selectedScopes.length === orgUnits.length ? [] : [...orgUnits]
     );
   };
 
   const clearPasswordError = (field: 'password' | 'confirmPassword') => {
     setFieldErrors((previous) =>
-      previous[field] ? { ...previous, [field]: undefined } : previous,
+      previous[field] ? { ...previous, [field]: undefined } : previous
     );
   };
 
@@ -117,7 +125,7 @@ export function UserFormPage() {
     setSelectedScopes(
       editingUser
         ? parseUserScopes(editingUser.scope).filter((unit) => orgUnits.includes(unit))
-        : [],
+        : []
     );
     if (usernameRef.current) usernameRef.current.value = editingUser?.username ?? '';
     if (fullnameRef.current) fullnameRef.current.value = editingUser?.name ?? '';
@@ -144,9 +152,10 @@ export function UserFormPage() {
     const fullname = fullnameRef.current?.value ?? '';
     const password = passwordRef.current?.value ?? '';
     const confirmPassword = confirmPasswordRef.current?.value ?? '';
-    const usernameError = isEditingMainAdmin && normalizeUsername(username) === 'admin'
-      ? null
-      : validateUsername(username);
+    const usernameError =
+      isEditingMainAdmin && normalizeUsername(username) === 'admin'
+        ? null
+        : validateUsername(username);
     if (usernameError) {
       setFieldErrors({ username: usernameError });
       return;
@@ -231,7 +240,11 @@ export function UserFormPage() {
   if (!isAdmin || blockedMainAdminEdit || (isEditing && isEditingSuperAdmin && !isSuperAdmin)) {
     return (
       <Layout
-        title={isEditing ? 'Quản lý tài khoản / Chỉnh sửa tài khoản' : 'Quản lý tài khoản / Tạo tài khoản mới'}
+        title={
+          isEditing
+            ? 'Quản lý tài khoản / Chỉnh sửa tài khoản'
+            : 'Quản lý tài khoản / Tạo tài khoản mới'
+        }
         backAction={{
           label: 'Quay lại Quản lý tài khoản',
           onClick: () => goBack('users'),
@@ -262,7 +275,11 @@ export function UserFormPage() {
 
   return (
     <Layout
-      title={isEditing ? 'Quản lý tài khoản / Chỉnh sửa tài khoản' : 'Quản lý tài khoản / Tạo tài khoản mới'}
+      title={
+        isEditing
+          ? 'Quản lý tài khoản / Chỉnh sửa tài khoản'
+          : 'Quản lý tài khoản / Tạo tài khoản mới'
+      }
       backAction={{
         label: 'Quay lại Quản lý tài khoản',
         onClick: () => goBack('users'),
@@ -270,7 +287,11 @@ export function UserFormPage() {
       maxWidthClass="max-w-4xl"
     >
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6">
-        <form onSubmit={handleSubmit} onChangeCapture={() => setHasUnsavedChanges(true)} className="flex flex-col gap-5">
+        <form
+          onSubmit={handleSubmit}
+          onChangeCapture={() => setHasUnsavedChanges(true)}
+          className="flex flex-col gap-5"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label
@@ -282,12 +303,15 @@ export function UserFormPage() {
               <input
                 type="text"
                 id="u-username"
-                ref={usernameRef} defaultValue={editingUser?.username ?? ''}
+                ref={usernameRef}
+                defaultValue={editingUser?.username ?? ''}
                 onChange={() => clearFieldError('username')}
                 placeholder="vd: hoang.huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-mono text-[13px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
-              {fieldErrors.username && <p className="mt-1 text-[12px] text-error">{fieldErrors.username}</p>}
+              {fieldErrors.username && (
+                <p className="mt-1 text-[12px] text-error">{fieldErrors.username}</p>
+              )}
             </div>
             <div>
               <label
@@ -299,13 +323,16 @@ export function UserFormPage() {
               <input
                 type="text"
                 id="u-fullname"
-                ref={fullnameRef} defaultValue={editingUser?.name ?? ''}
+                ref={fullnameRef}
+                defaultValue={editingUser?.name ?? ''}
                 maxLength={30}
                 onChange={() => clearFieldError('fullname')}
                 placeholder="vd: Hoàng Gia Huy"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low/60 font-body text-[13.5px] py-2.5 px-3.5 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
-              {fieldErrors.fullname && <p className="mt-1 text-[12px] text-error">{fieldErrors.fullname}</p>}
+              {fieldErrors.fullname && (
+                <p className="mt-1 text-[12px] text-error">{fieldErrors.fullname}</p>
+              )}
             </div>
           </div>
 
@@ -349,7 +376,11 @@ export function UserFormPage() {
           </div>
         </form>
       </section>
-      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
+      <UnsavedChangesPrompt
+        open={unsavedPrompt.isBlocked}
+        onStay={unsavedPrompt.stay}
+        onLeave={unsavedPrompt.leave}
+      />
     </Layout>
   );
 }

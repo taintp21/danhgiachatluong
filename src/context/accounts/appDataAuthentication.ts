@@ -5,9 +5,9 @@ import { userHasScope } from '../../utils/scopeUtils';
 export function isAdminAccountUser(user: SystemUser): boolean {
   return Boolean(
     user.isSuperAdmin ||
-      user.id === SUPER_ADMIN_USER.id ||
-      user.roleKey === 'reviewer' ||
-      user.role === 'Quản lý hệ thống',
+    user.id === SUPER_ADMIN_USER.id ||
+    user.roleKey === 'reviewer' ||
+    user.role === 'Quản lý hệ thống'
   );
 }
 
@@ -19,7 +19,7 @@ export type LocalLoginPlan =
 export function buildLocalLoginPlan(
   user: SystemUser | undefined,
   password: string,
-  cleanUnit: string,
+  cleanUnit: string
 ): LocalLoginPlan {
   if (!user || !user.password || password !== user.password) {
     return {
@@ -29,14 +29,14 @@ export function buildLocalLoginPlan(
   }
 
   const isAdminAccount = isAdminAccountUser(user);
-  const requestedUnits = cleanUnit.split(',').map((value) => value.trim()).filter(Boolean);
+  const requestedUnits = cleanUnit
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
   if (!isAdminAccount && requestedUnits.length === 0) {
     return { ok: false, error: 'Vui lòng chọn ít nhất một đơn vị.' };
   }
-  if (
-    !isAdminAccount &&
-    requestedUnits.some((requested) => !userHasScope(user.scope, requested))
-  ) {
+  if (!isAdminAccount && requestedUnits.some((requested) => !userHasScope(user.scope, requested))) {
     return {
       ok: false,
       error:
@@ -46,7 +46,7 @@ export function buildLocalLoginPlan(
   if (
     isAdminAccount &&
     requestedUnits.some(
-      (requested) => requested !== SYSTEM_ADMIN_SCOPE && requested !== MAIN_ADMIN_SCOPE,
+      (requested) => requested !== SYSTEM_ADMIN_SCOPE && requested !== MAIN_ADMIN_SCOPE
     )
   ) {
     return {

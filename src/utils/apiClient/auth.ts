@@ -14,14 +14,16 @@ export interface PublicOrgUnit {
 }
 
 export async function fetchPublicOrgUnitHierarchy(): Promise<PublicOrgUnit[]> {
-  const res = await apiFetch<{ ok: boolean; orgUnits: string[]; hierarchy?: PublicOrgUnit[] }>('/api/public/org-units');
+  const res = await apiFetch<{ ok: boolean; orgUnits: string[]; hierarchy?: PublicOrgUnit[] }>(
+    '/api/public/org-units'
+  );
   return res.hierarchy ?? res.orgUnits.map((name) => ({ name, parentName: null }));
 }
 
 export async function apiLogin(
   username: string,
   password: string,
-  unit?: string,
+  unit?: string
 ): Promise<{ token: string; user: SystemUser }> {
   const res = await apiFetch<{ ok: boolean; token: string; user: SystemUser }>('/api/auth/login', {
     method: 'POST',

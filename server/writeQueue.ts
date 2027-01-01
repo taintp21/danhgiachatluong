@@ -55,17 +55,19 @@ export class WriteQueue {
     });
 
     // Keep the chain alive after a failed task so later writes still run.
-    this.tail = run.then(
-      () => undefined,
-      () => undefined,
-    ).finally(() => {
-      this.pendingCount -= 1;
-    });
+    this.tail = run
+      .then(
+        () => undefined,
+        () => undefined
+      )
+      .finally(() => {
+        this.pendingCount -= 1;
+      });
 
     return run;
   }
 }
 
 export const writeQueue = new WriteQueue(
-  Math.max(1, Number.parseInt(process.env.WRITE_QUEUE_MAX_PENDING || '100', 10) || 100),
+  Math.max(1, Number.parseInt(process.env.WRITE_QUEUE_MAX_PENDING || '100', 10) || 100)
 );

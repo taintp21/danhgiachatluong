@@ -21,32 +21,70 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // Route.lazy để React Router theo dõi thời gian tải module của trang đích.
 // Khi module chưa sẵn sàng, useNavigation() chuyển sang trạng thái loading.
-const classificationPage = async () => ({ Component: (await import('./pages/ClassificationPage')).ClassificationPage });
-const criterionFormPage = async () => ({ Component: (await import('./pages/CriterionFormPage')).CriterionFormPage });
-const criteriaPage = async () => ({ Component: (await import('./pages/CriteriaPage')).CriteriaPage });
-const dashboardPage = async () => ({ Component: (await import('./pages/DashboardPage')).DashboardPage });
+const classificationPage = async () => ({
+  Component: (await import('./pages/ClassificationPage')).ClassificationPage,
+});
+const criterionFormPage = async () => ({
+  Component: (await import('./pages/CriterionFormPage')).CriterionFormPage,
+});
+const criteriaPage = async () => ({
+  Component: (await import('./pages/CriteriaPage')).CriteriaPage,
+});
+const dashboardPage = async () => ({
+  Component: (await import('./pages/DashboardPage')).DashboardPage,
+});
 const historyPage = async () => ({ Component: (await import('./pages/HistoryPage')).HistoryPage });
-const personnelDetailPage = async () => ({ Component: (await import('./pages/PersonnelDetailPage')).PersonnelDetailPage });
-const personnelFormPage = async () => ({ Component: (await import('./pages/PersonnelFormPage')).PersonnelFormPage });
-const personnelPage = async () => ({ Component: (await import('./pages/PersonnelPage')).PersonnelPage });
+const personnelDetailPage = async () => ({
+  Component: (await import('./pages/PersonnelDetailPage')).PersonnelDetailPage,
+});
+const personnelFormPage = async () => ({
+  Component: (await import('./pages/PersonnelFormPage')).PersonnelFormPage,
+});
+const personnelPage = async () => ({
+  Component: (await import('./pages/PersonnelPage')).PersonnelPage,
+});
 const profilePage = async () => ({ Component: (await import('./pages/ProfilePage')).ProfilePage });
 const reportPage = async () => ({ Component: (await import('./pages/ReportPage')).ReportPage });
 const scoringPage = async () => ({ Component: (await import('./pages/ScoringPage')).ScoringPage });
 const settingsPage = async () => {
   const { SettingsPage } = await import('./pages/SettingsPage');
-  return { Component: () => <AdminOnlyRoute><SettingsPage /></AdminOnlyRoute> };
+  return {
+    Component: () => (
+      <AdminOnlyRoute>
+        <SettingsPage />
+      </AdminOnlyRoute>
+    ),
+  };
 };
 const systemLogPage = async () => {
   const { SystemLogPage } = await import('./pages/SystemLogPage');
-  return { Component: () => <AdminOnlyRoute><SystemLogPage /></AdminOnlyRoute> };
+  return {
+    Component: () => (
+      <AdminOnlyRoute>
+        <SystemLogPage />
+      </AdminOnlyRoute>
+    ),
+  };
 };
 const userFormPage = async () => {
   const { UserFormPage } = await import('./pages/UserFormPage');
-  return { Component: () => <AdminOnlyRoute><UserFormPage /></AdminOnlyRoute> };
+  return {
+    Component: () => (
+      <AdminOnlyRoute>
+        <UserFormPage />
+      </AdminOnlyRoute>
+    ),
+  };
 };
 const usersPage = async () => {
   const { UsersPage } = await import('./pages/UsersPage');
-  return { Component: () => <AdminOnlyRoute><UsersPage /></AdminOnlyRoute> };
+  return {
+    Component: () => (
+      <AdminOnlyRoute>
+        <UsersPage />
+      </AdminOnlyRoute>
+    ),
+  };
 };
 
 // React Router là nguồn định tuyến duy nhất. Route lazy giữ nguyên deep-link/F5.
@@ -107,5 +145,5 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     <RouterProvider router={router} />
-  </ErrorBoundary>,
+  </ErrorBoundary>
 );

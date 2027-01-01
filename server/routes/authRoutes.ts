@@ -20,9 +20,16 @@ export function createAuthRouter(): Router {
 
   router.put('/login-settings', requireAuth, (req: AuthenticatedRequest, res) => {
     const user = readUsers(false).find((item) => item.id === req.auth?.userId);
-    const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    const isAdmin = Boolean(
+      user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống'
+    );
     if (!isAdmin) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thay đổi giao diện đăng nhập.' });
+      res
+        .status(403)
+        .json({
+          ok: false,
+          error: 'Chỉ Quản lý hệ thống mới có quyền thay đổi giao diện đăng nhập.',
+        });
       return;
     }
     const payload = (req.body ?? {}) as { background?: unknown };
@@ -31,7 +38,12 @@ export function createAuthRouter(): Router {
       saveLoginSettingsDb(background);
       res.json({ ok: true, ...readLoginSettingsDb() });
     } catch (error) {
-      res.status(400).json({ ok: false, error: error instanceof Error ? error.message : 'Không thể lưu giao diện đăng nhập.' });
+      res
+        .status(400)
+        .json({
+          ok: false,
+          error: error instanceof Error ? error.message : 'Không thể lưu giao diện đăng nhập.',
+        });
     }
   });
 
@@ -42,7 +54,9 @@ export function createAuthRouter(): Router {
       unit?: string;
     };
 
-    const cleanUsername = String(username ?? '').trim().toLowerCase();
+    const cleanUsername = String(username ?? '')
+      .trim()
+      .toLowerCase();
     const rawPassword = String(password ?? '');
 
     if (!cleanUsername || !rawPassword) {
@@ -54,7 +68,14 @@ export function createAuthRouter(): Router {
     const attemptStatus = getLoginAttemptStatus(cleanUsername, clientAddress);
     if (attemptStatus.blocked) {
       res.setHeader('Retry-After', String(attemptStatus.retryAfterSeconds));
-      res.status(429).json({ ok: false, error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.', code: 'LOGIN_RATE_LIMITED', retryAfterSeconds: attemptStatus.retryAfterSeconds });
+      res
+        .status(429)
+        .json({
+          ok: false,
+          error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.',
+          code: 'LOGIN_RATE_LIMITED',
+          retryAfterSeconds: attemptStatus.retryAfterSeconds,
+        });
       return;
     }
 
@@ -65,7 +86,14 @@ export function createAuthRouter(): Router {
       const status = recordFailedLogin(cleanUsername, clientAddress);
       if (status.blocked) {
         res.setHeader('Retry-After', String(status.retryAfterSeconds));
-        res.status(429).json({ ok: false, error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.', code: 'LOGIN_RATE_LIMITED', retryAfterSeconds: status.retryAfterSeconds });
+        res
+          .status(429)
+          .json({
+            ok: false,
+            error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.',
+            code: 'LOGIN_RATE_LIMITED',
+            retryAfterSeconds: status.retryAfterSeconds,
+          });
         return;
       }
       res.status(401).json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không chính xác.' });
@@ -80,19 +108,27 @@ export function createAuthRouter(): Router {
       return;
     }
 
-    const cleanUnits = String(unit ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+    const cleanUnits = String(unit ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
     const cleanUnit = cleanUnits.join(', ');
     const isAdminAccount = Boolean(
-      matched.isSuperAdmin ||
-        matched.roleKey === 'reviewer' ||
-        matched.role === 'Quản lý hệ thống',
+      matched.isSuperAdmin || matched.roleKey === 'reviewer' || matched.role === 'Quản lý hệ thống'
     );
 
     if (!matched.passwordHash || !(await verifyPassword(rawPassword, matched.passwordHash))) {
       const status = recordFailedLogin(cleanUsername, clientAddress);
       if (status.blocked) {
         res.setHeader('Retry-After', String(status.retryAfterSeconds));
-        res.status(429).json({ ok: false, error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.', code: 'LOGIN_RATE_LIMITED', retryAfterSeconds: status.retryAfterSeconds });
+        res
+          .status(429)
+          .json({
+            ok: false,
+            error: 'Bạn đã đăng nhập sai quá 10 lần. Vui lòng thử lại sau 15 phút.',
+            code: 'LOGIN_RATE_LIMITED',
+            retryAfterSeconds: status.retryAfterSeconds,
+          });
         return;
       }
       res.status(401).json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không chính xác.' });
@@ -110,9 +146,16 @@ export function createAuthRouter(): Router {
         .split(',')
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
-      const unauthorizedUnits = cleanUnits.filter((selected) => !matchedScopes.includes(selected.toLowerCase()));
+      const unauthorizedUnits = cleanUnits.filter(
+        (selected) => !matchedScopes.includes(selected.toLowerCase())
+      );
       if (unauthorizedUnits.length > 0) {
-        res.status(401).json({ ok: false, error: `Tài khoản không được phân quyền tại: ${unauthorizedUnits.join(', ')}.` });
+        res
+          .status(401)
+          .json({
+            ok: false,
+            error: `Tài khoản không được phân quyền tại: ${unauthorizedUnits.join(', ')}.`,
+          });
         return;
       }
     }
@@ -137,7 +180,6 @@ export function createAuthRouter(): Router {
     }
     res.json({ ok: true, user: sanitizeUser(current) });
   });
-
 
   return router;
 }

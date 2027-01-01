@@ -21,14 +21,14 @@ export type CurrentProfileUpdatePlan =
 
 export function buildCurrentProfileUpdate(
   currentUser: SystemUser | undefined,
-  updates: CurrentProfileUpdateInput,
+  updates: CurrentProfileUpdateInput
 ): CurrentProfileUpdatePlan {
   if (!currentUser) {
     return { ok: false, error: 'Không tìm thấy hồ sơ người dùng hiện tại.' };
   }
 
   const isCurrentSuper = Boolean(
-    currentUser.isSuperAdmin || currentUser.id === SUPER_ADMIN_USER.id,
+    currentUser.isSuperAdmin || currentUser.id === SUPER_ADMIN_USER.id
   );
   const cleanName =
     isCurrentSuper && updates.name.trim().toLowerCase() === 'quản trị'
@@ -38,9 +38,7 @@ export function buildCurrentProfileUpdate(
   const isMainAdmin =
     currentUser.id === 'usr-admin' || currentUser.username.trim().toLowerCase() === 'admin';
   const isAdminAccount =
-    isCurrentSuper ||
-    currentUser.roleKey === 'reviewer' ||
-    currentUser.role === 'Quản lý hệ thống';
+    isCurrentSuper || currentUser.roleKey === 'reviewer' || currentUser.role === 'Quản lý hệ thống';
   const lockedScope = isMainAdmin
     ? MAIN_ADMIN_SCOPE
     : isAdminAccount
@@ -57,13 +55,10 @@ export function buildCurrentProfileUpdate(
     username: lockedUsername,
     scope: lockedScope,
     avatarUrl:
-      updates.avatarUrl !== undefined
-        ? updates.avatarUrl || undefined
-        : currentUser.avatarUrl,
+      updates.avatarUrl !== undefined ? updates.avatarUrl || undefined : currentUser.avatarUrl,
   };
   const avatarChanged =
-    updates.avatarUrl !== undefined &&
-    (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
+    updates.avatarUrl !== undefined && (updates.avatarUrl || undefined) !== currentUser.avatarUrl;
 
   return {
     ok: true,

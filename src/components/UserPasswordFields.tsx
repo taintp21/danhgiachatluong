@@ -25,7 +25,10 @@ export function UserPasswordFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label htmlFor="u-password" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
+        <label
+          htmlFor="u-password"
+          className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+        >
           {isEditing ? 'Mật khẩu mới (tùy chọn)' : 'Mật khẩu'}
           {!isEditing && <span className="text-error"> *</span>}
         </label>
@@ -53,7 +56,10 @@ export function UserPasswordFields({
       </div>
 
       <div>
-        <label htmlFor="u-confirm-password" className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5">
+        <label
+          htmlFor="u-confirm-password"
+          className="block font-label text-[12.5px] font-medium text-on-surface-variant mb-1.5"
+        >
           {isEditing ? 'Xác nhận mật khẩu mới' : 'Xác nhận mật khẩu'}
           {!isEditing && <span className="text-error"> *</span>}
         </label>
@@ -77,7 +83,9 @@ export function UserPasswordFields({
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
         </div>
-        {confirmPasswordError && <p className="mt-1 text-[12px] text-error">{confirmPasswordError}</p>}
+        {confirmPasswordError && (
+          <p className="mt-1 text-[12px] text-error">{confirmPasswordError}</p>
+        )}
       </div>
     </div>
   );

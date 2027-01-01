@@ -16,7 +16,6 @@ import { hasSystemWideScope } from './utils/scopeUtils';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
-
 function AppLoadingScreen() {
   return (
     <div
@@ -30,7 +29,11 @@ function AppLoadingScreen() {
         className="h-32 w-32 object-contain"
       />
       <div className="flex items-center gap-2.5">
-        <span className="startup-bouncing-dots shrink-0" aria-hidden="true"><span /><span /><span /></span>
+        <span className="startup-bouncing-dots shrink-0" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
         <span className="font-label text-base font-semibold">Đang tải...</span>
       </div>
       <footer className="absolute bottom-5 px-6 text-center">
@@ -44,17 +47,27 @@ function AppLoadingScreen() {
 }
 
 function AppRouterView() {
-  const { isAuthenticated, currentRoute, isAppBooting, isAdmin, currentUser, navigate } = useAppData();
+  const { isAuthenticated, currentRoute, isAppBooting, isAdmin, currentUser, navigate } =
+    useAppData();
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
   const location = useLocation();
 
   useEffect(() => {
-    try { sessionStorage.removeItem('td-vite-preload-reload-at'); } catch { /* Ignore unavailable session storage. */ }
+    try {
+      sessionStorage.removeItem('td-vite-preload-reload-at');
+    } catch {
+      /* Ignore unavailable session storage. */
+    }
     try {
       const login = localStorage.getItem('td_login_background');
-      document.documentElement.style.setProperty('--td-login-background', login ? 'url("' + login + '")' : 'url("/assets/login-background-single.png")');
+      document.documentElement.style.setProperty(
+        '--td-login-background',
+        login ? 'url("' + login + '")' : 'url("/assets/login-background-single.png")'
+      );
       document.documentElement.style.setProperty('--td-app-background', 'none');
-    } catch { /* Background customization is optional when storage is unavailable. */ }
+    } catch {
+      /* Background customization is optional when storage is unavailable. */
+    }
   }, []);
 
   // The native Tauri splashscreen remains visible while React and the initial
@@ -69,10 +82,22 @@ function AppRouterView() {
 
   return (
     <>
-      <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
+      <Suspense
+        fallback={
+          isAuthenticated && currentRoute !== 'login' ? (
+            <PageLoadingFallback route={currentRoute} />
+          ) : (
+            <AppLoadingScreen />
+          )
+        }
+      >
         <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
           {isAppBooting ? (
-            isAuthenticated ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />
+            isAuthenticated ? (
+              <PageLoadingFallback route={currentRoute} />
+            ) : (
+              <AppLoadingScreen />
+            )
           ) : !isAuthenticated || currentRoute === 'login' ? (
             <LoginPage />
           ) : (

@@ -52,7 +52,10 @@ export function Modal({
       >
         <header className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 border-b border-outline-variant shrink-0">
           <div className="min-w-0">
-            <h2 id="modal-title" className="font-title text-[16px] leading-6 font-semibold text-on-surface">
+            <h2
+              id="modal-title"
+              className="font-title text-[16px] leading-6 font-semibold text-on-surface"
+            >
               {title}
             </h2>
             {subtitle && (
@@ -61,14 +64,16 @@ export function Modal({
               </p>
             )}
           </div>
-          {dismissible && <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>}
+          {dismissible && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng"
+              className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </header>
 
         <div className="p-5 sm:p-6 overflow-y-auto flex-1">{children}</div>

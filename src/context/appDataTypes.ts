@@ -74,7 +74,7 @@ export interface AppDataContextValue {
     username: string,
     password: string,
     unit?: string,
-    rememberMe?: boolean,
+    rememberMe?: boolean
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   showToast: (message: string, tone?: 'info' | 'success' | 'error', action?: ToastAction) => void;
@@ -99,7 +99,10 @@ export interface AppDataContextValue {
     manualNote?: string;
   }) => { ok: boolean; error?: string };
 
-  addSubject: (record: Omit<SubjectRecord, 'id' | 'changes'>, options?: { suppressLoading?: boolean }) => Promise<{ ok: boolean; error?: string }>;
+  addSubject: (
+    record: Omit<SubjectRecord, 'id' | 'changes'>,
+    options?: { suppressLoading?: boolean }
+  ) => Promise<{ ok: boolean; error?: string }>;
   updateSubject: (id: string, record: Partial<SubjectRecord>) => void;
   transferSubject: (id: string, dateVN: string, dest: string, reason: string) => void;
   archiveSubject: (id: string) => void;
@@ -115,7 +118,7 @@ export interface AppDataContextValue {
   addUser: (user: Omit<SystemUser, 'id' | 'roleKey'>) => { ok: boolean; error?: string };
   updateUser: (
     id: string,
-    updates: Partial<Omit<SystemUser, 'id' | 'roleKey'>>,
+    updates: Partial<Omit<SystemUser, 'id' | 'roleKey'>>
   ) => { ok: boolean; error?: string };
   toggleUserActive: (id: string) => void;
   updateCurrentProfile: (updates: {
@@ -126,18 +129,14 @@ export interface AppDataContextValue {
   }) => { ok: boolean; error?: string };
 
   addOrgUnit: (name: string, parentName?: string | null) => { ok: boolean; error?: string };
-  updateOrgUnit: (prevName: string, nextName: string, parentName?: string | null) => { ok: boolean; error?: string };
+  updateOrgUnit: (
+    prevName: string,
+    nextName: string,
+    parentName?: string | null
+  ) => { ok: boolean; error?: string };
   deleteOrgUnit: (name: string, descendants?: string[]) => { ok: boolean; error?: string };
 
   updateThresholdRule: (rule: ThresholdRule) => void;
-  classifyScore: (
-    score: number,
-    article14Violation?: boolean,
-  ) => ClassificationResult;
-  computeFinalScore: (
-    criteriaSum: number,
-    bonus: number,
-    penalty: number,
-  ) => number;
+  classifyScore: (score: number, article14Violation?: boolean) => ClassificationResult;
+  computeFinalScore: (criteriaSum: number, bonus: number, penalty: number) => number;
 }
-

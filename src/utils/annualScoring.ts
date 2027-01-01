@@ -10,7 +10,7 @@ export interface CompletedAnnualOption {
 /** Chu kỳ năm bắt đầu từ tháng 11 và kết thúc hết tháng 10 năm kế tiếp. */
 export function getCompletedAnnualOptions(
   periods: string[],
-  now = new Date(),
+  now = new Date()
 ): CompletedAnnualOption[] {
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -39,7 +39,7 @@ export function getCompletedAnnualOptions(
 
 export function calculateAnnualScore(
   monthlyScores: Pick<ScoreEntry, 'period' | 'finalScore' | 'article14Violation'>[],
-  startYear: number,
+  startYear: number
 ): { score: number; article14Violation: boolean } {
   const scoresByPeriod = new Map(monthlyScores.map((entry) => [entry.period, entry]));
   let total = 0;

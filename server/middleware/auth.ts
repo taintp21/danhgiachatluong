@@ -6,11 +6,7 @@ export interface AuthenticatedRequest extends Request {
   auth?: TokenClaims;
 }
 
-export function requireAuth(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-): void {
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) {
@@ -36,13 +32,14 @@ function hasCriteriaManagementScope(scope: string | undefined): boolean {
 export function requireCriteriaScope(
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction,
+  next: NextFunction
 ): void {
   const user = readUsers(false).find((item) => item.id === req.auth?.userId);
   if (!user || !hasCriteriaManagementScope(user.scope)) {
     res.status(403).json({
       ok: false,
-      error: 'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem và chỉnh sửa bộ tiêu chí.',
+      error:
+        'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem và chỉnh sửa bộ tiêu chí.',
       code: 'CRITERIA_SCOPE_FORBIDDEN',
     });
     return;

@@ -25,10 +25,7 @@ export function HistoryPage() {
     });
   }, [auditLogs, currentMonthShort]);
 
-  const uniqueUsers = useMemo(
-    () => Array.from(new Set(auditLogs.map((l) => l.user))),
-    [auditLogs],
-  );
+  const uniqueUsers = useMemo(() => Array.from(new Set(auditLogs.map((l) => l.user))), [auditLogs]);
 
   const filtered = useMemo(() => {
     const q = subjectQuery.toLowerCase().trim();
@@ -37,7 +34,7 @@ export function HistoryPage() {
         (month === 'all' || l.month === month) &&
         (!q || l.subjectName.toLowerCase().includes(q)) &&
         (userFilter === 'all' || l.user === userFilter) &&
-        (statusFilter === 'all' || l.status === statusFilter),
+        (statusFilter === 'all' || l.status === statusFilter)
     );
   }, [auditLogs, month, subjectQuery, userFilter, statusFilter]);
 
@@ -78,7 +75,9 @@ export function HistoryPage() {
           >
             <option value="all">Tất cả tháng</option>
             {monthOptions.map((value) => (
-              <option key={value} value={value}>Tháng {value}</option>
+              <option key={value} value={value}>
+                Tháng {value}
+              </option>
             ))}
           </select>
         </div>

@@ -20,7 +20,12 @@ import {
   getAuthToken,
   type BackendStatePayload,
 } from '../utils/apiClient';
-import { buildUrlForRoute, getRouteLabel, parseLocationToRoute, type NavigationEntry } from './navigation/appDataNavigation';
+import {
+  buildUrlForRoute,
+  getRouteLabel,
+  parseLocationToRoute,
+  type NavigationEntry,
+} from './navigation/appDataNavigation';
 import type { AppDataContextValue } from './appDataTypes';
 import { sanitizePersisted } from '../utils/sanitizeState';
 import { loadPersisted } from './lifecycle/appDataPersistence';
@@ -60,7 +65,6 @@ import type {
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 
-
 export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const routerNavigate = useRouterNavigate();
   const location = useLocation();
@@ -84,18 +88,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   }, [persisted.isAuthenticated, persisted.role]);
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    persisted.isAuthenticated ?? false,
+    persisted.isAuthenticated ?? false
   );
   const [role, setRoleState] = useState<RoleType>(persisted.role ?? 'reviewer');
   const [loggedInUsername, setLoggedInUsername] = useState<string>(
-    persisted.loggedInUsername ?? 'hoang.nam',
+    persisted.loggedInUsername ?? 'hoang.nam'
   );
   // React Router location is the single source of truth for the active route.
   const currentRoute = parseLocationToRoute(location.pathname, location.hash).route;
   const [historyStack, setHistoryStack] = useState<NavigationEntry[]>([]);
   const pendingScrollRestoreRef = useRef<number | null>(null);
   const [activeNavSection, setActiveNavSection] = useState<'default' | 'settings' | 'thresholds'>(
-    initialLocation.navSection,
+    initialLocation.navSection
   );
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(initialLocation.subjectId);
@@ -110,16 +114,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [orgUnits, setOrgUnits] = useState<string[]>(initialData.orgUnits);
   const [users, setUsers] = useState<SystemUser[]>(initialData.users);
   const [thresholds, setThresholds] = useState<ThresholdConfig>(initialData.thresholds);
-  const [thresholdAudits, setThresholdAudits] = useState<ThresholdAuditEntry[]>(initialData.thresholdAudits);
+  const [thresholdAudits, setThresholdAudits] = useState<ThresholdAuditEntry[]>(
+    initialData.thresholdAudits
+  );
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialData.notifications);
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>(initialData.systemLogs);
   const [isAppBooting, setIsAppBooting] = useState<boolean>(true);
   const backendHydratedRef = useRef<boolean>(false);
 
-  const canSyncApi = useCallback(
-    () => backendHydratedRef.current && Boolean(getAuthToken()),
-    [],
-  );
+  const canSyncApi = useCallback(() => backendHydratedRef.current && Boolean(getAuthToken()), []);
 
   const { isCrudLoading, crudLoadingLabel, triggerCrudLoading } = useCrudLoading();
   const { theme, setTheme, toggleTheme } = useThemePreference();
@@ -141,16 +144,19 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const { toast, showToast, pauseToast, resumeToast, dismissToast } = useAppToast();
 
-  const handleVersionConflict = useCallback((event: Event) => {
-    const message = (event as CustomEvent<string>).detail || 'Dữ liệu đã thay đổi ở máy khác. Vui lòng tải lại trang.';
-    showToast(message, 'error');
-  }, [showToast]);
+  const handleVersionConflict = useCallback(
+    (event: Event) => {
+      const message =
+        (event as CustomEvent<string>).detail ||
+        'Dữ liệu đã thay đổi ở máy khác. Vui lòng tải lại trang.';
+      showToast(message, 'error');
+    },
+    [showToast]
+  );
 
   const currentUser = useMemo(() => {
     const cleanLogged = loggedInUsername.trim().toLowerCase();
-    return (
-      users.find((u) => u.username.trim().toLowerCase() === cleanLogged) ?? users[0]
-    );
+    return users.find((u) => u.username.trim().toLowerCase() === cleanLogged) ?? users[0];
   }, [users, loggedInUsername]);
 
   const currentUserName = useMemo(() => {
@@ -182,7 +188,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   });
 
   const isSuperAdmin = Boolean(
-    currentUser?.isSuperAdmin || currentUser?.id === SUPER_ADMIN_USER.id,
+    currentUser?.isSuperAdmin || currentUser?.id === SUPER_ADMIN_USER.id
   );
   const isAccountAdmin =
     isSuperAdmin || currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
@@ -201,7 +207,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const selectedMonthMeta = useMemo(
     () => AVAILABLE_MONTHS.find((m) => m.value === selectedMonth) ?? AVAILABLE_MONTHS[0],
-    [selectedMonth],
+    [selectedMonth]
   );
 
   const appendSystemLog = useCallback(
@@ -214,14 +220,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         actor?: string;
         actorRole?: string;
       },
-      persistStandalone = false,
+      persistStandalone = false
     ): SystemLogEntry => {
       const logEntry = buildSystemLogEntry(
         entry,
         `syslog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         getNowTimestamp(),
         currentUserName,
-        currentUserRoleLabel,
+        currentUserRoleLabel
       );
       setSystemLogs((prev) => [logEntry, ...prev]);
       if (persistStandalone && canSyncApi()) {
@@ -229,7 +235,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       }
       return logEntry;
     },
-    [currentUserName, currentUserRoleLabel, canSyncApi],
+    [currentUserName, currentUserRoleLabel, canSyncApi]
   );
 
   const { login, logout, handleSessionInvalid } = useAppAuthentication({
@@ -261,16 +267,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   useSessionMonitor(
     isAuthenticated && backendHydratedRef.current,
     handleSessionInvalid,
-    handleVersionConflict,
+    handleVersionConflict
   );
 
   const setRole = useCallback(
     (nextRole: RoleType) => {
       if (!isAccountAdmin) {
-        showToast(
-          'Chỉ Quản lý hệ thống mới được sử dụng chế độ hiển thị vai trò.',
-          'error',
-        );
+        showToast('Chỉ Quản lý hệ thống mới được sử dụng chế độ hiển thị vai trò.', 'error');
         return;
       }
       const nextRoleLabel = nextRole === 'officer' ? 'Người chấm' : 'Quản lý hệ thống';
@@ -281,7 +284,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           currentRoute === 'settings' ||
           currentRoute === 'thresholds')
       ) {
-
         routerNavigate(buildUrlForRoute('dashboard'), { replace: true });
       }
       appendSystemLog({
@@ -291,7 +293,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         detail: `Chuyển chế độ hiển thị sang ${nextRoleLabel}`,
       });
     },
-    [isAccountAdmin, currentUser, loggedInUsername, currentRoute, appendSystemLog, showToast, routerNavigate],
+    [
+      isAccountAdmin,
+      currentUser,
+      loggedInUsername,
+      currentRoute,
+      appendSystemLog,
+      showToast,
+      routerNavigate,
+    ]
   );
 
   const { navigate, goBack } = useAppNavigation({
@@ -321,30 +331,39 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, [canSyncApi]);
 
-  const { computeFinalScore, classifyScore, saveScoreRecord, updateThresholdRule } = useScoringOperations({
-    scores,
-    setScores,
-    subjects,
-    setAuditLogs,
-    setNotifications,
-    thresholds,
-    setThresholds,
-    setThresholdAudits,
-    role,
-    currentUserName,
-    isAccountAdmin,
-    canManageManualScores: (subject) => subject.scoringLocked
-      ? subject.manualScorerIds?.length
-        ? Boolean(currentUser?.id && subject.manualScorerIds.includes(currentUser.id))
-        : userHasStrictlyHigherScope(currentUser?.scope, subject.group)
-      : userHasScope(currentUser?.scope, subject.group),
-    appendSystemLog,
-    canSyncApi,
-    showToast,
-    triggerCrudLoading,
-  });
+  const { computeFinalScore, classifyScore, saveScoreRecord, updateThresholdRule } =
+    useScoringOperations({
+      scores,
+      setScores,
+      subjects,
+      setAuditLogs,
+      setNotifications,
+      thresholds,
+      setThresholds,
+      setThresholdAudits,
+      role,
+      currentUserName,
+      isAccountAdmin,
+      canManageManualScores: (subject) =>
+        subject.scoringLocked
+          ? subject.manualScorerIds?.length
+            ? Boolean(currentUser?.id && subject.manualScorerIds.includes(currentUser.id))
+            : userHasStrictlyHigherScope(currentUser?.scope, subject.group)
+          : userHasScope(currentUser?.scope, subject.group),
+      appendSystemLog,
+      canSyncApi,
+      showToast,
+      triggerCrudLoading,
+    });
 
-  const { addSubject, updateSubject, transferSubject, archiveSubject, deleteSubject, deleteSubjects } = useSubjectOperations({
+  const {
+    addSubject,
+    updateSubject,
+    transferSubject,
+    archiveSubject,
+    deleteSubject,
+    deleteSubjects,
+  } = useSubjectOperations({
     subjects,
     setSubjects,
     setScores,
@@ -357,14 +376,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     applyBackendState,
   });
 
-  const { addCriterion, updateCriterion, toggleCriterion, deleteCriterion, resetDefaultCriteria } = useCriterionOperations({
-    criteria,
-    setCriteria,
-    canManageCriteria,
-    appendSystemLog,
-    canSyncApi,
-    triggerCrudLoading,
-  });
+  const { addCriterion, updateCriterion, toggleCriterion, deleteCriterion, resetDefaultCriteria } =
+    useCriterionOperations({
+      criteria,
+      setCriteria,
+      canManageCriteria,
+      appendSystemLog,
+      canSyncApi,
+      triggerCrudLoading,
+    });
 
   const { addUser, updateUser, toggleUserActive, updateCurrentProfile } = useUserAccountOperations({
     users,
@@ -406,8 +426,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     currentUserRoleLabel,
     currentUserInitials,
     currentRoute,
-    previousRoute:
-      historyStack.length > 0 ? historyStack[historyStack.length - 1].route : null,
+    previousRoute: historyStack.length > 0 ? historyStack[historyStack.length - 1].route : null,
     activeNavSection,
     selectedSubjectId,
     selectedMonth,

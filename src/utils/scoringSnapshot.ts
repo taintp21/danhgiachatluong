@@ -18,7 +18,7 @@ export function createScoringSnapshot(
   criteria: CriterionItem[],
   criterionNotes: Record<string, string> = {},
   selfCriteriaValues: CriteriaScoreBreakdown = {},
-  commanderScoreTouched = false,
+  commanderScoreTouched = false
 ): string {
   return JSON.stringify({
     criteriaValues,
@@ -50,9 +50,12 @@ export function hasScoringChanges({
   criteriaValues,
   allScorableItems,
 }: ScoringChangeInput): boolean {
-  return hasSubject && savedSnapshot !== '' && (
-    currentSnapshot !== savedSnapshot ||
-    (!hasExistingRecord && allScorableItems.length > 0 &&
-      allScorableItems.every((item) => (criteriaValues[item.code] ?? 0) > 0))
+  return (
+    hasSubject &&
+    savedSnapshot !== '' &&
+    (currentSnapshot !== savedSnapshot ||
+      (!hasExistingRecord &&
+        allScorableItems.length > 0 &&
+        allScorableItems.every((item) => (criteriaValues[item.code] ?? 0) > 0)))
   );
 }

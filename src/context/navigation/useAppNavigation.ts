@@ -86,12 +86,20 @@ export function useAppNavigation({
     setActiveNavSection(parsed.navSection);
     if (parsed.scrollToId) {
       window.setTimeout(() => {
-        document.getElementById(parsed.scrollToId!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document
+          .getElementById(parsed.scrollToId!)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 80);
     }
   }, [
-    isAppBooting, isAuthenticated, role, locationPathname, locationHash, routerNavigate,
-    setActiveNavSection, setSelectedSubjectId,
+    isAppBooting,
+    isAuthenticated,
+    role,
+    locationPathname,
+    locationHash,
+    routerNavigate,
+    setActiveNavSection,
+    setSelectedSubjectId,
   ]);
 
   useEffect(() => {
@@ -114,11 +122,17 @@ export function useAppNavigation({
         return;
       }
       if (route === 'criteria' && !canManageCriteria) {
-        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem Quản lý tiêu chí.', 'error');
+        showToast(
+          'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem Quản lý tiêu chí.',
+          'error'
+        );
         return;
       }
       if (route === 'criterion-form' && !canManageCriteria) {
-        showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được thêm hoặc chỉnh sửa tiêu chí.', 'error');
+        showToast(
+          'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được thêm hoặc chỉnh sửa tiêu chí.',
+          'error'
+        );
         return;
       }
       if (route === 'user-form' && role !== 'reviewer') {
@@ -141,16 +155,12 @@ export function useAppNavigation({
         setHistoryStack([]);
       } else if (
         currentRoute !== 'login' &&
-        (route !== currentRoute ||
-          (options?.subjectId && options.subjectId !== selectedSubjectId))
+        (route !== currentRoute || (options?.subjectId && options.subjectId !== selectedSubjectId))
       ) {
         setHistoryStack((prev) => {
           const last = prev[prev.length - 1];
-          if (
-            last &&
-            last.route === currentRoute &&
-            (last.subjectId ?? '') === selectedSubjectId
-          ) return prev;
+          if (last && last.route === currentRoute && (last.subjectId ?? '') === selectedSubjectId)
+            return prev;
           return [
             ...prev.slice(-19),
             {
@@ -187,7 +197,16 @@ export function useAppNavigation({
             : undefined);
       routerNavigate(
         buildUrlForRoute(route, { subjectId: nextSubjectId, scrollToId: options?.scrollToId }),
-        options?.reportMode ? { state: { reportMode: options.reportMode, reportMonth: options.reportMonth, reportQuarter: options.reportQuarter, reportAnnual: options.reportAnnual } } : undefined,
+        options?.reportMode
+          ? {
+              state: {
+                reportMode: options.reportMode,
+                reportMonth: options.reportMonth,
+                reportQuarter: options.reportQuarter,
+                reportAnnual: options.reportAnnual,
+              },
+            }
+          : undefined
       );
 
       if (options?.scrollToId) {
@@ -201,10 +220,18 @@ export function useAppNavigation({
       }
     },
     [
-      role, canManageCriteria, showToast, currentRoute, selectedSubjectId,
-      activeNavSection, routerNavigate, setHistoryStack, setSelectedSubjectId,
-      setActiveNavSection, pendingScrollRestoreRef,
-    ],
+      role,
+      canManageCriteria,
+      showToast,
+      currentRoute,
+      selectedSubjectId,
+      activeNavSection,
+      routerNavigate,
+      setHistoryStack,
+      setSelectedSubjectId,
+      setActiveNavSection,
+      pendingScrollRestoreRef,
+    ]
   );
 
   const goBack = useCallback(
@@ -228,7 +255,7 @@ export function useAppNavigation({
           buildUrlForRoute(target.route, {
             subjectId: target.subjectId,
             scrollToId: target.navSection === 'thresholds' ? 'thiet-lap-nguong' : undefined,
-          }),
+          })
         );
         return;
       }
@@ -240,9 +267,15 @@ export function useAppNavigation({
       routerNavigate(buildUrlForRoute(fallbackRoute));
     },
     [
-      historyStack, role, canManageCriteria, routerNavigate, setHistoryStack,
-      setSelectedSubjectId, setActiveNavSection, pendingScrollRestoreRef,
-    ],
+      historyStack,
+      role,
+      canManageCriteria,
+      routerNavigate,
+      setHistoryStack,
+      setSelectedSubjectId,
+      setActiveNavSection,
+      pendingScrollRestoreRef,
+    ]
   );
 
   return { navigate, goBack };

@@ -3,7 +3,12 @@ import { test } from 'node:test';
 import type { SubjectRecord } from '../src/types/emulation';
 import { buildPersonnelKpis, buildPersonnelUnitOrder } from '../src/hooks/usePersonnelFilters';
 
-function subject(id: string, group: string, status: SubjectRecord['status'], subjectCode?: string): SubjectRecord {
+function subject(
+  id: string,
+  group: string,
+  status: SubjectRecord['status'],
+  subjectCode?: string
+): SubjectRecord {
   return {
     id,
     name: id,
@@ -45,12 +50,13 @@ test('builds depth-first unit ordering and appends units missing from the hierar
       { name: 'Đại đội 1', parentName: 'Tiểu đoàn 1' },
       { name: 'Tiểu đoàn 2', parentName: 'Lữ đoàn 1' },
     ],
-    ['Lữ đoàn 1', 'Tiểu đoàn 1', 'Đại đội 1', 'Tiểu đoàn 2', 'Đơn vị mới'],
+    ['Lữ đoàn 1', 'Tiểu đoàn 1', 'Đại đội 1', 'Tiểu đoàn 2', 'Đơn vị mới']
   );
 
   assert.deepEqual(
-    ['Lữ đoàn 1', 'Tiểu đoàn 1', 'Đại đội 1', 'Tiểu đoàn 2', 'Đơn vị mới']
-      .map((unit) => order.get(unit)),
-    [0, 1, 2, 3, 4],
+    ['Lữ đoàn 1', 'Tiểu đoàn 1', 'Đại đội 1', 'Tiểu đoàn 2', 'Đơn vị mới'].map((unit) =>
+      order.get(unit)
+    ),
+    [0, 1, 2, 3, 4]
   );
 });

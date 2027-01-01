@@ -10,7 +10,7 @@ export interface CompletedQuarterOption {
 /** Quý chỉ được mở xem từ ngày đầu tiên của quý kế tiếp. */
 export function getCompletedQuarterOptions(
   periods: string[],
-  now = new Date(),
+  now = new Date()
 ): CompletedQuarterOption[] {
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -22,23 +22,28 @@ export function getCompletedQuarterOptions(
 
   return [...years]
     .sort((a, b) => b - a)
-    .flatMap((year) => [4, 3, 2, 1].flatMap((quarter) => {
-      const quarterEndMonth = quarter * 3;
-      const completed = year < currentYear || (year === currentYear && quarterEndMonth < currentMonth);
-      if (!completed) return [];
-      return [{
-        value: `${year}-Q${quarter}`,
-        year,
-        quarter,
-        label: `Quý ${['I', 'II', 'III', 'IV'][quarter - 1]} / ${year}`,
-      }];
-    }));
+    .flatMap((year) =>
+      [4, 3, 2, 1].flatMap((quarter) => {
+        const quarterEndMonth = quarter * 3;
+        const completed =
+          year < currentYear || (year === currentYear && quarterEndMonth < currentMonth);
+        if (!completed) return [];
+        return [
+          {
+            value: `${year}-Q${quarter}`,
+            year,
+            quarter,
+            label: `Quý ${['I', 'II', 'III', 'IV'][quarter - 1]} / ${year}`,
+          },
+        ];
+      })
+    );
 }
 
 export function calculateQuarterlyScore(
   monthlyScores: Pick<ScoreEntry, 'period' | 'finalScore' | 'article14Violation'>[],
   year: number,
-  quarter: number,
+  quarter: number
 ): { score: number; article14Violation: boolean } {
   const firstMonth = (quarter - 1) * 3 + 1;
   const scoresByPeriod = new Map(monthlyScores.map((entry) => [entry.period, entry]));

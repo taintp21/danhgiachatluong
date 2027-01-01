@@ -17,7 +17,7 @@ export function buildPersonnelUnitGroups(
   sortMode: 'unit' | 'asc' | 'desc',
   unitHierarchy: PersonnelUnitHierarchyNode[],
   orgUnits: string[],
-  collapsedUnits: Record<string, boolean>,
+  collapsedUnits: Record<string, boolean>
 ): GroupedPersonnelUnit[] {
   const directItems = new Map<string, SubjectRecord[]>();
   if (sortMode !== 'unit') {
@@ -103,10 +103,12 @@ export function buildPersonnelUnitGroups(
     };
     collectDescendants(unitName);
 
-    const totalItems = items.length + Array.from(descendantNames).reduce(
-      (sum, child) => sum + (directItems.get(child)?.length ?? 0),
-      0,
-    );
+    const totalItems =
+      items.length +
+      Array.from(descendantNames).reduce(
+        (sum, child) => sum + (directItems.get(child)?.length ?? 0),
+        0
+      );
     visible.push({ unitName, items, depth, totalItems });
     if (isCollapsed) hiddenByCollapsedAncestor.add(unitName);
   });

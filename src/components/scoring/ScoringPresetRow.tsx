@@ -64,7 +64,9 @@ export function ScoringPresetRow({
         />
         <div className="min-w-0">
           <div className="flex items-start gap-1.5">
-            <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold shrink-0 mt-0.5 ${styles.badge}`}>
+            <span
+              className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold shrink-0 mt-0.5 ${styles.badge}`}
+            >
               {preset.code}
             </span>
             <span className="font-body text-[13px] leading-[18px]">{preset.title}</span>

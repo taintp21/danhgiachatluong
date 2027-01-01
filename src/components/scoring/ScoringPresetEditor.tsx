@@ -26,20 +26,23 @@ export function ScoringPresetEditor({
   onSave,
 }: ScoringPresetEditorProps) {
   const title = mode === 'bonus' ? 'Điểm cộng' : 'Điểm trừ';
-  const styles = mode === 'bonus'
-    ? {
-        border: 'border-success/50',
-        focusBorder: 'focus:border-success',
-        button: 'bg-success text-on-success',
-      }
-    : {
-        border: 'border-error/50',
-        focusBorder: 'focus:border-error',
-        button: 'bg-error text-on-error',
-      };
+  const styles =
+    mode === 'bonus'
+      ? {
+          border: 'border-success/50',
+          focusBorder: 'focus:border-success',
+          button: 'bg-success text-on-success',
+        }
+      : {
+          border: 'border-error/50',
+          focusBorder: 'focus:border-error',
+          button: 'bg-error text-on-error',
+        };
 
   return (
-    <div className={`p-3 rounded border ${styles.border} bg-surface-container-lowest flex flex-col gap-2.5`}>
+    <div
+      className={`p-3 rounded border ${styles.border} bg-surface-container-lowest flex flex-col gap-2.5`}
+    >
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">

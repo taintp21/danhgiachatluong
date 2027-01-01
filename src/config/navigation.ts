@@ -28,15 +28,32 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     icon: IdCard,
     matchRoutes: ['personnel', 'personnel-detail', 'personnel-form', 'subject-detail', 'subjects'],
   },
-  { id: 'scoring', label: 'Chấm điểm thi đua', icon: FileEdit, matchRoutes: ['scoring', 'history'] },
+  {
+    id: 'scoring',
+    label: 'Chấm điểm thi đua',
+    icon: FileEdit,
+    matchRoutes: ['scoring', 'history'],
+  },
   {
     id: 'classification',
     label: 'Xếp loại hoàn thành nhiệm vụ',
     icon: Award,
     matchRoutes: ['classification', 'report'],
   },
-  { id: 'criteria', label: 'Quản lý tiêu chí', icon: ListChecks, matchRoutes: ['criteria', 'criterion-form'], criteriaScopeOnly: true },
-  { id: 'users', label: 'Quản lý tài khoản', icon: UserCog, matchRoutes: ['users', 'user-form'], adminOnly: true },
+  {
+    id: 'criteria',
+    label: 'Quản lý tiêu chí',
+    icon: ListChecks,
+    matchRoutes: ['criteria', 'criterion-form'],
+    criteriaScopeOnly: true,
+  },
+  {
+    id: 'users',
+    label: 'Quản lý tài khoản',
+    icon: UserCog,
+    matchRoutes: ['users', 'user-form'],
+    adminOnly: true,
+  },
 ];
 
 export const SYSTEM_NAV_ITEMS: NavItem[] = [

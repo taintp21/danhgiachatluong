@@ -79,9 +79,7 @@ export function Pagination({
         </button>
 
         <form onSubmit={handleSubmit} className="inline-flex items-center gap-1.5 px-1.5">
-          <span className="font-label text-[12px] text-on-surface-variant select-none">
-            Trang
-          </span>
+          <span className="font-label text-[12px] text-on-surface-variant select-none">Trang</span>
           <input
             type="text"
             inputMode="numeric"

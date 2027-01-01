@@ -18,7 +18,7 @@ export function capitalizeSentence(value: string): string {
     .replace(/^(\p{L})/u, (ch) => ch.toLocaleUpperCase('vi-VN'))
     .replace(
       /([.!?]\s+)(\p{L})/gu,
-      (_, sep: string, ch: string) => `${sep}${ch.toLocaleUpperCase('vi-VN')}`,
+      (_, sep: string, ch: string) => `${sep}${ch.toLocaleUpperCase('vi-VN')}`
     );
 }
 
@@ -28,9 +28,10 @@ export function capitalizePersonName(value: string): string {
 
 /** Tên đăng nhập luôn được lưu và gửi đi ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
 export function normalizeUsername(value: string): string {
-  return String(value ?? '').trim().toLowerCase();
+  return String(value ?? '')
+    .trim()
+    .toLowerCase();
 }
-
 
 /** Tên đăng nhập: tối thiểu 6 ký tự ASCII in được, không dấu và không khoảng trắng. */
 export function validateUsername(value: string): string | null {

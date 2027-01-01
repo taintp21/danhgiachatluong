@@ -54,17 +54,13 @@ export function SubjectSearchBox({
   }, [scores, selectedMonth]);
 
   const matchedSubjects = useMemo(() => {
-    const queryTokens = normalizeSearchText(globalSearch)
-      .split(/\s+/)
-      .filter(Boolean);
+    const queryTokens = normalizeSearchText(globalSearch).split(/\s+/).filter(Boolean);
 
     const list = subjects.filter((s) => {
       if (queryTokens.length === 0) return true;
 
       const entry = monthScoreMap.get(s.id);
-      const cls = entry
-        ? classifyScore(entry.finalScore, entry.article14Violation)
-        : null;
+      const cls = entry ? classifyScore(entry.finalScore, entry.article14Violation) : null;
       const haystack = normalizeSearchText(
         [
           s.name,
@@ -79,7 +75,7 @@ export function SubjectSearchBox({
           cls ? cls.label : '',
         ]
           .filter(Boolean)
-          .join(' '),
+          .join(' ')
       );
 
       return queryTokens.every((token) => haystack.includes(token));
@@ -157,8 +153,7 @@ export function SubjectSearchBox({
                 const cls = entry
                   ? classifyScore(entry.finalScore, entry.article14Violation)
                   : null;
-                const isScoreable =
-                  s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
+                const isScoreable = s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận';
 
                 const subjectStatusTextCls =
                   s.status === 'Đang hoạt động'
@@ -221,7 +216,9 @@ export function SubjectSearchBox({
                         <span className={`font-label font-medium ${subjectStatusTextCls}`}>
                           {s.status}
                         </span>
-                        <span className="text-outline-variant" aria-hidden="true">·</span>
+                        <span className="text-outline-variant" aria-hidden="true">
+                          ·
+                        </span>
                         {entry && cls ? (
                           <>
                             <span className="font-mono font-semibold text-on-surface tabular-nums">
@@ -229,7 +226,9 @@ export function SubjectSearchBox({
                                 ? 'Điều 14'
                                 : `${entry.finalScore.toFixed(1)}đ`}
                             </span>
-                            <span className="text-outline-variant" aria-hidden="true">·</span>
+                            <span className="text-outline-variant" aria-hidden="true">
+                              ·
+                            </span>
                             <span className={`font-label font-medium ${clsTextCls}`}>
                               {cls.label}
                             </span>
@@ -264,7 +263,8 @@ export function SubjectSearchBox({
 
           {matchedSubjects.length > 25 && (
             <div className="px-4 py-2 bg-surface-container-low/60 border-t border-outline-variant font-label text-[11.5px] text-on-surface-variant text-center">
-              Đang hiển thị 25 / {matchedSubjects.length} quân nhân — nhập thêm từ khóa để lọc chi tiết
+              Đang hiển thị 25 / {matchedSubjects.length} quân nhân — nhập thêm từ khóa để lọc chi
+              tiết
             </div>
           )}
         </div>

@@ -22,7 +22,7 @@ export function SystemLogPage() {
 
   const uniqueActors = useMemo(
     () => Array.from(new Set(systemLogs.map((entry) => entry.actor))),
-    [systemLogs],
+    [systemLogs]
   );
 
   const filtered = useMemo(() => {
@@ -92,10 +92,7 @@ export function SystemLogPage() {
   }
 
   return (
-    <Layout
-      title="Nhật ký hệ thống"
-      subtitle="Theo dõi toàn bộ thay đổi trong hệ thống"
-    >
+    <Layout title="Nhật ký hệ thống" subtitle="Theo dõi toàn bộ thay đổi trong hệ thống">
       <SystemLogFilters
         query={query}
         setQuery={setQuery}

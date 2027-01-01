@@ -34,7 +34,9 @@ export function Article14ScoringSection({
 
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
-      <header className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${expanded ? 'border-b border-outline-variant' : ''}`}>
+      <header
+        className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${expanded ? 'border-b border-outline-variant' : ''}`}
+      >
         <button
           type="button"
           onClick={() => onExpandedChange(!expanded)}
@@ -52,7 +54,8 @@ export function Article14ScoringSection({
               Vi phạm nghiêm trọng một trong các nội dung thuộc Điều 14 Bộ Quy tắc
             </h2>
             <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
-              Chỉ cần vi phạm một nội dung sẽ bị trừ cố định 50 điểm; xếp loại căn cứ theo tổng điểm sau khi trừ.
+              Chỉ cần vi phạm một nội dung sẽ bị trừ cố định 50 điểm; xếp loại căn cứ theo tổng điểm
+              sau khi trừ.
             </p>
           </div>
         </button>
@@ -110,7 +113,9 @@ export function Article14ScoringSection({
                   className="mt-0.5 w-4 h-4 rounded border-outline-variant text-error focus:ring-error/20 cursor-pointer accent-error shrink-0"
                 />
                 <span className="font-body text-[13px] leading-relaxed text-on-surface">
-                  <strong className="font-mono font-semibold text-on-surface mr-1">{number}.</strong>
+                  <strong className="font-mono font-semibold text-on-surface mr-1">
+                    {number}.
+                  </strong>
                   {itemText}
                 </span>
               </label>

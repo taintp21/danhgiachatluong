@@ -9,31 +9,33 @@ import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
 import { calculateQuarterlyScore, getCompletedQuarterOptions } from '../utils/quarterlyScoring';
 import { calculateAnnualScore, getCompletedAnnualOptions } from '../utils/annualScoring';
 import { calculateSixMonthScore, getCompletedSixMonthOptions } from '../utils/sixMonthScoring';
-import {
-  formatTierRangeCompact,
-  getNormalizedTiers,
-} from '../utils/thresholdUtils';
+import { formatTierRangeCompact, getNormalizedTiers } from '../utils/thresholdUtils';
 
 export function ClassificationPage() {
-  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } =
-    useAppData();
+  const { subjects, scores, orgUnits, thresholds, classifyScore, navigate } = useAppData();
 
   const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'half-year' | 'year'>('month');
-  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<
+    Array<{ name: string; parentName: string | null }>
+  >([]);
 
   useEffect(() => {
     let active = true;
     apiGetOrgUnitHierarchy()
-      .then((items) => { if (active) setUnitHierarchy(items); })
+      .then((items) => {
+        if (active) setUnitHierarchy(items);
+      })
       .catch(() => {
         if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [orgUnits]);
 
   const hiddenTopLevelUnit = useMemo(
     () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
-    [unitHierarchy, orgUnits],
+    [unitHierarchy, orgUnits]
   );
 
   // Keep the filter options in the same parent -> child order as the unit tree.
@@ -69,44 +71,67 @@ export function ClassificationPage() {
     orgUnits.forEach(appendBranch);
     return ordered;
   }, [unitHierarchy, orgUnits]);
-  const quarterOptions = useMemo(() => getCompletedQuarterOptions(scores.map((score) => score.period)), [scores]);
-  const sixMonthOptions = useMemo(() => getCompletedSixMonthOptions(scores.map((score) => score.period)), [scores]);
-  const annualOptions = useMemo(() => getCompletedAnnualOptions(scores.map((score) => score.period)), [scores]);
-  const [selectedSixMonth, setSelectedSixMonth] = useState(() => getCompletedSixMonthOptions([])[0]?.value ?? '');
-  const [selectedAnnual, setSelectedAnnual] = useState(() => getCompletedAnnualOptions([])[0]?.value ?? '');
+  const quarterOptions = useMemo(
+    () => getCompletedQuarterOptions(scores.map((score) => score.period)),
+    [scores]
+  );
+  const sixMonthOptions = useMemo(
+    () => getCompletedSixMonthOptions(scores.map((score) => score.period)),
+    [scores]
+  );
+  const annualOptions = useMemo(
+    () => getCompletedAnnualOptions(scores.map((score) => score.period)),
+    [scores]
+  );
+  const [selectedSixMonth, setSelectedSixMonth] = useState(
+    () => getCompletedSixMonthOptions([])[0]?.value ?? ''
+  );
+  const [selectedAnnual, setSelectedAnnual] = useState(
+    () => getCompletedAnnualOptions([])[0]?.value ?? ''
+  );
   const [selectedQuarter, setSelectedQuarter] = useState(() => {
     const options = getCompletedQuarterOptions([]);
     return options[0]?.value ?? '';
   });
   const [month, setMonth] = useState(CURRENT_MONTH_VALUE);
-  const selectedSixMonthOption = sixMonthOptions.find((option) => option.value === selectedSixMonth) ?? sixMonthOptions[0];
+  const selectedSixMonthOption =
+    sixMonthOptions.find((option) => option.value === selectedSixMonth) ?? sixMonthOptions[0];
   const [orgFilter, setOrgFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [sortField, setSortField] = useState<'rank' | 'name' | 'level' | 'org' | 'score' | null>(null);
+  const [sortField, setSortField] = useState<'rank' | 'name' | 'level' | 'org' | 'score' | null>(
+    null
+  );
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const pageSize = 8;
 
   const monthOptions = useMemo(() => {
-    const periods = Array.from(new Set([CURRENT_MONTH_VALUE, ...scores.map((score) => score.period)]));
-    return periods.sort((a, b) => b.localeCompare(a)).map((value) => {
-      const [year, monthNumber] = value.split('-');
-      const short = `${monthNumber}/${year}`;
-      return { value, short, label: `Tháng ${short}` };
-    });
+    const periods = Array.from(
+      new Set([CURRENT_MONTH_VALUE, ...scores.map((score) => score.period)])
+    );
+    return periods
+      .sort((a, b) => b.localeCompare(a))
+      .map((value) => {
+        const [year, monthNumber] = value.split('-');
+        const short = `${monthNumber}/${year}`;
+        return { value, short, label: `Tháng ${short}` };
+      });
   }, [scores]);
 
   const monthShort =
     monthOptions.find((m) => m.value === month)?.short ?? monthOptions[0]?.short ?? '';
-  const selectedQuarterOption = quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
-  const selectedAnnualOption = annualOptions.find((option) => option.value === selectedAnnual) ?? annualOptions[0];
-  const periodLabel = periodMode === 'month'
-    ? `Tháng ${monthShort}`
-    : periodMode === 'quarter'
-      ? selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc'
-      : periodMode === 'half-year'
-        ? selectedSixMonthOption?.label ?? 'Chưa có kỳ 6 tháng đã kết thúc'
-        : selectedAnnualOption?.label ?? 'Chưa có năm đánh giá đã kết thúc';
+  const selectedQuarterOption =
+    quarterOptions.find((option) => option.value === selectedQuarter) ?? quarterOptions[0];
+  const selectedAnnualOption =
+    annualOptions.find((option) => option.value === selectedAnnual) ?? annualOptions[0];
+  const periodLabel =
+    periodMode === 'month'
+      ? `Tháng ${monthShort}`
+      : periodMode === 'quarter'
+        ? (selectedQuarterOption?.label ?? 'Chưa có quý đã kết thúc')
+        : periodMode === 'half-year'
+          ? (selectedSixMonthOption?.label ?? 'Chưa có kỳ 6 tháng đã kết thúc')
+          : (selectedAnnualOption?.label ?? 'Chưa có năm đánh giá đã kết thúc');
   const monthRecords = useMemo(() => {
     const monthScores = scores.filter((score) => score.period === month);
     const sortedSaved = monthScores
@@ -126,7 +151,7 @@ export function ClassificationPage() {
           score: score.finalScore,
           article14Violation: Boolean(score.article14Violation),
           status: score.status,
-          rank: score.status === 'Đã lưu' ? rankMap.get(subject.id) ?? null : null,
+          rank: score.status === 'Đã lưu' ? (rankMap.get(subject.id) ?? null) : null,
           period: monthShort,
         };
       })
@@ -151,7 +176,9 @@ export function ClassificationPage() {
         period: label,
       };
     });
-    const sorted = [...records].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    const sorted = [...records].sort(
+      (a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi')
+    );
     const rankMap = new Map(sorted.map((record, index) => [record.subjectId, index + 1]));
     return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
   }, [subjects, scores, selectedQuarterOption]);
@@ -174,7 +201,9 @@ export function ClassificationPage() {
         period: label,
       };
     });
-    const sorted = [...records].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    const sorted = [...records].sort(
+      (a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi')
+    );
     const rankMap = new Map(sorted.map((record, index) => [record.subjectId, index + 1]));
     return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
   }, [subjects, scores, selectedSixMonthOption]);
@@ -196,25 +225,28 @@ export function ClassificationPage() {
         period: selectedAnnualOption.label,
       };
     });
-    const sorted = [...records].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    const sorted = [...records].sort(
+      (a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi')
+    );
     const rankMap = new Map(sorted.map((record, index) => [record.subjectId, index + 1]));
     return records.map((record) => ({ ...record, rank: rankMap.get(record.subjectId) ?? null }));
   }, [subjects, scores, selectedAnnualOption]);
 
-  const records = periodMode === 'month'
-    ? monthRecords
-    : periodMode === 'quarter'
-      ? quarterRecords
-      : periodMode === 'half-year'
-        ? sixMonthRecords
-        : annualRecords;
+  const records =
+    periodMode === 'month'
+      ? monthRecords
+      : periodMode === 'quarter'
+        ? quarterRecords
+        : periodMode === 'half-year'
+          ? sixMonthRecords
+          : annualRecords;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     const result = records.filter(
       (r) =>
         (orgFilter === 'all' || r.org === orgFilter || r.name === orgFilter) &&
-        (!q || r.name.toLowerCase().includes(q)),
+        (!q || r.name.toLowerCase().includes(q))
     );
 
     if (!sortField) return result;
@@ -248,8 +280,6 @@ export function ClassificationPage() {
     }
     setPage(1);
   };
-
-
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -303,13 +333,15 @@ export function ClassificationPage() {
         search={search}
         setSearch={setSearch}
         onFilterChange={() => setPage(1)}
-        onReport={() => navigate('report', {
-          reportMode: periodMode,
-          reportMonth: month,
-          reportQuarter: selectedQuarterOption?.value ?? '',
-          reportSixMonth: selectedSixMonthOption?.value ?? '',
-          reportAnnual: selectedAnnualOption?.value ?? '',
-        })}
+        onReport={() =>
+          navigate('report', {
+            reportMode: periodMode,
+            reportMonth: month,
+            reportQuarter: selectedQuarterOption?.value ?? '',
+            reportSixMonth: selectedSixMonthOption?.value ?? '',
+            reportAnnual: selectedAnnualOption?.value ?? '',
+          })
+        }
       />
 
       <ClassificationTable
@@ -324,7 +356,6 @@ export function ClassificationPage() {
         pageSize={pageSize}
         onPageChange={setPage}
       />
-
     </Layout>
   );
 }

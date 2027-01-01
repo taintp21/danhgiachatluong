@@ -1,4 +1,13 @@
-import { Award, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, MinusCircle, TrendingUp, XCircle } from 'lucide-react';
+import {
+  Award,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  CheckCircle2,
+  MinusCircle,
+  TrendingUp,
+  XCircle,
+} from 'lucide-react';
 import { Pagination } from './Pagination';
 import { useAppData } from '../context/AppDataContext';
 import type { ThresholdTone } from '../types/emulation';
@@ -54,11 +63,8 @@ export function ClassificationTable({
   const { classifyScore, navigate } = useAppData();
 
   const sortHeader = (field: ClassificationSortField, label: string, align = '') => {
-    const SortIcon = sortField !== field
-      ? ArrowUpDown
-      : sortDirection === 'asc'
-        ? ArrowUp
-        : ArrowDown;
+    const SortIcon =
+      sortField !== field ? ArrowUpDown : sortDirection === 'asc' ? ArrowUp : ArrowDown;
 
     return (
       <button
@@ -75,104 +81,118 @@ export function ClassificationTable({
   };
 
   return (
-      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left border-collapse">
-            <thead className="bg-surface-container-low/50 border-b border-outline-variant">
+    <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[920px] text-left border-collapse">
+          <thead className="bg-surface-container-low/50 border-b border-outline-variant">
+            <tr>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
+                {sortHeader('rank', 'Hạng')}
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
+                {sortHeader('name', 'Quân nhân')}
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
+                {sortHeader('level', 'Cấp bậc')}
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
+                {sortHeader('org', 'Đơn vị')}
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">
+                {sortHeader('score', 'Điểm tổng kết', 'justify-end')}
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
+                Xếp loại hoàn thành
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
+                Kỳ đánh giá
+              </th>
+              <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">
+                Thao tác
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-outline-variant">
+            {filteredCount === 0 ? (
               <tr>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('rank', 'Hạng')}</th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('name', 'Quân nhân')}</th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('level', 'Cấp bậc')}</th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">{sortHeader('org', 'Đơn vị')}</th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">{sortHeader('score', 'Điểm tổng kết', 'justify-end')}</th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Xếp loại hoàn thành
-                </th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant">
-                  Kỳ đánh giá
-                </th>
-                <th className="px-4 py-3 font-label text-[12px] font-semibold text-on-surface-variant text-right">
-                  Thao tác
-                </th>
+                <td
+                  colSpan={8}
+                  className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
+                >
+                  Không có kết quả xếp loại phù hợp trong kỳ này.
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant">
-              {filteredCount === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-12 text-center font-body text-[14px] text-on-surface-variant"
+            ) : (
+              pageSlice.map((r) => {
+                const clsInfo = classifyScore(r.score, r.article14Violation);
+                const ToneIcon = getToneIcon(clsInfo.tone);
+
+                return (
+                  <tr
+                    key={r.subjectId}
+                    className="hover:bg-surface-container-low/50 transition-colors"
                   >
-                    Không có kết quả xếp loại phù hợp trong kỳ này.
-                  </td>
-                </tr>
-              ) : (
-                pageSlice.map((r) => {
-                  const clsInfo = classifyScore(r.score, r.article14Violation);
-                  const ToneIcon = getToneIcon(clsInfo.tone);
+                    <td className="px-4 py-3 font-mono text-[13.5px] font-medium text-on-surface-variant tabular-nums">
+                      {r.rank ? `#${r.rank}` : '—'}
+                    </td>
+                    <td className="px-4 py-3 font-body text-[13.5px] font-medium whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => navigate('personnel-detail', { subjectId: r.subjectId })}
+                        className="text-on-surface hover:text-primary hover:underline text-left"
+                        title={`Xem chi tiết quân nhân ${r.name}`}
+                      >
+                        {r.name}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
+                      {r.level}
+                    </td>
+                    <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
+                      {hiddenTopLevelUnit && r.org.startsWith(`${hiddenTopLevelUnit} / `)
+                        ? r.org.slice(hiddenTopLevelUnit.length + 3)
+                        : r.org}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[13.5px] text-on-surface font-semibold text-right tabular-nums">
+                      {r.score.toFixed(1)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold ${getToneTextClasses(clsInfo.tone)}`}
+                        style={{ color: clsInfo.colorHex }}
+                      >
+                        <ToneIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{clsInfo.label}</span>
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[13px] text-outline tabular-nums">
+                      {r.period}
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => navigate('personnel-detail', { subjectId: r.subjectId })}
+                        className="font-label text-[12.5px] font-medium text-primary hover:underline"
+                      >
+                        Chi tiết
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
 
-                  return (
-                    <tr key={r.subjectId} className="hover:bg-surface-container-low/50 transition-colors">
-                      <td className="px-4 py-3 font-mono text-[13.5px] font-medium text-on-surface-variant tabular-nums">
-                        {r.rank ? `#${r.rank}` : '—'}
-                      </td>
-                      <td className="px-4 py-3 font-body text-[13.5px] font-medium whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => navigate('personnel-detail', { subjectId: r.subjectId })}
-                          className="text-on-surface hover:text-primary hover:underline text-left"
-                          title={`Xem chi tiết quân nhân ${r.name}`}
-                        >
-                          {r.name}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                        {r.level}
-                      </td>
-                      <td className="px-4 py-3 font-body text-[13px] text-on-surface-variant whitespace-nowrap">
-                        {hiddenTopLevelUnit && r.org.startsWith(`${hiddenTopLevelUnit} / `)
-                          ? r.org.slice(hiddenTopLevelUnit.length + 3)
-                          : r.org}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[13.5px] text-on-surface font-semibold text-right tabular-nums">
-                        {r.score.toFixed(1)}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold ${getToneTextClasses(clsInfo.tone)}`} style={{ color: clsInfo.colorHex }}
-                        >
-                          <ToneIcon className="w-3.5 h-3.5 shrink-0" />
-                          <span>{clsInfo.label}</span>
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[13px] text-outline tabular-nums">
-                        {r.period}
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => navigate('personnel-detail', { subjectId: r.subjectId })}
-                          className="font-label text-[12.5px] font-medium text-primary hover:underline"
-                        >
-                          Chi tiết
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <Pagination
-          currentPage={safePage}
-          totalPages={totalPages}
-          totalItems={filteredCount}
-          pageSize={pageSize}
-          onPageChange={onPageChange}
-          itemLabel="quân nhân"
-        />
-      </section>
+      <Pagination
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filteredCount}
+        pageSize={pageSize}
+        onPageChange={onPageChange}
+        itemLabel="quân nhân"
+      />
+    </section>
   );
 }

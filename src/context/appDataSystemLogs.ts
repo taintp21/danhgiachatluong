@@ -15,7 +15,7 @@ export function buildSystemLogEntry(
   id: string,
   time: string,
   currentUserName: string,
-  currentUserRoleLabel: string,
+  currentUserRoleLabel: string
 ): SystemLogEntry {
   return {
     id,

@@ -18,13 +18,7 @@ const CATEGORIES: Array<'all' | CriterionCategory> = [
 ];
 
 export function CriteriaPage() {
-  const {
-    currentUser,
-    criteria,
-    navigate,
-    resetDefaultCriteria,
-    showToast,
-  } = useAppData();
+  const { currentUser, criteria, navigate, resetDefaultCriteria, showToast } = useAppData();
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
@@ -94,22 +88,29 @@ export function CriteriaPage() {
 
   const openAddModal = () => {
     if (!canManageCriteria) {
-      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền thêm tiêu chí.', 'error');
+      showToast(
+        'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền thêm tiêu chí.',
+        'error'
+      );
       return;
     }
     navigate('criterion-form');
   };
 
-
-
   if (!canManageCriteria) {
     return (
       <Layout title="Quản lý tiêu chí">
-        <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
+        <section
+          role="alert"
+          className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center"
+        >
           <Lock className="w-7 h-7 mx-auto mb-3 text-primary" />
-          <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
+          <h2 className="font-title text-[16px] font-semibold text-on-surface">
+            Không có quyền truy cập
+          </h2>
           <p className="mt-2 font-body text-[13px] text-on-surface-variant">
-            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem và chỉnh sửa bộ tiêu chí.
+            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được xem và chỉnh sửa
+            bộ tiêu chí.
           </p>
         </section>
       </Layout>
@@ -287,7 +288,8 @@ export function CriteriaPage() {
         }
       >
         <p className="font-body text-[13.5px] leading-relaxed text-on-surface-variant">
-          Các thay đổi về tiêu chí, điểm số và trạng thái hiển thị hiện tại sẽ bị ghi đè. Bạn có chắc chắn muốn tiếp tục không?
+          Các thay đổi về tiêu chí, điểm số và trạng thái hiển thị hiện tại sẽ bị ghi đè. Bạn có
+          chắc chắn muốn tiếp tục không?
         </p>
       </Modal>
     </Layout>

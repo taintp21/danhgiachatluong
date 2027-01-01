@@ -22,10 +22,7 @@ export type RouteId =
   | 'system-log';
 
 export type SubjectStatus =
-  | 'Đang hoạt động'
-  | 'Mới tiếp nhận'
-  | 'Đã chuyển công tác'
-  | 'Ngừng quản lý';
+  'Đang hoạt động' | 'Mới tiếp nhận' | 'Đã chuyển công tác' | 'Ngừng quản lý';
 
 export interface SubjectRecord {
   id: string;

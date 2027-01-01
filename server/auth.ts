@@ -37,16 +37,15 @@ function getAuthSecret(): string {
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim()) {
     return process.env.AUTH_SECRET.trim();
   }
-  const row = db
-    .prepare('SELECT value_json FROM app_settings WHERE key = ?')
-    .get('auth_secret') as { value_json: string } | undefined;
+  const row = db.prepare('SELECT value_json FROM app_settings WHERE key = ?').get('auth_secret') as
+    { value_json: string } | undefined;
   if (row) {
     return JSON.parse(row.value_json) as string;
   }
   const generated = crypto.randomBytes(32).toString('hex');
   db.prepare('INSERT OR REPLACE INTO app_settings (key, value_json) VALUES (?, ?)').run(
     'auth_secret',
-    JSON.stringify(generated),
+    JSON.stringify(generated)
   );
   return generated;
 }
@@ -68,12 +67,13 @@ export function signToken(user: Pick<SystemUser, 'id' | 'username' | 'roleKey'>)
     exp: Date.now() + 24 * 60 * 60 * 1000,
   };
   db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(user.id);
-  db.prepare('INSERT INTO user_sessions (user_id, session_id, created_at) VALUES (?, ?, ?)').run(user.id, claims.sid, new Date().toISOString());
+  db.prepare('INSERT INTO user_sessions (user_id, session_id, created_at) VALUES (?, ?, ?)').run(
+    user.id,
+    claims.sid,
+    new Date().toISOString()
+  );
   const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', getAuthSecret())
-    .update(payload)
-    .digest('base64url');
+  const sig = crypto.createHmac('sha256', getAuthSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
@@ -92,10 +92,13 @@ export function verifyToken(token: string): TokenClaims | null {
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as TokenClaims;
     if (!claims.exp || claims.exp < Date.now() || !claims.sid) return null;
-    const active = db.prepare('SELECT created_at FROM user_sessions WHERE user_id = ? AND session_id = ?').get(claims.userId, claims.sid) as { created_at: string } | undefined;
+    const active = db
+      .prepare('SELECT created_at FROM user_sessions WHERE user_id = ? AND session_id = ?')
+      .get(claims.userId, claims.sid) as { created_at: string } | undefined;
     if (!active) return null;
     const sessionCreatedAt = Date.parse(active.created_at);
-    if (!Number.isFinite(sessionCreatedAt) || Date.now() - sessionCreatedAt >= 24 * 60 * 60 * 1000) return null;
+    if (!Number.isFinite(sessionCreatedAt) || Date.now() - sessionCreatedAt >= 24 * 60 * 60 * 1000)
+      return null;
     return claims;
   } catch {
     return null;

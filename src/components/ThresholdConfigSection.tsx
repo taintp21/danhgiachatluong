@@ -1,10 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  ChevronDown,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { AlertCircle, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppData } from '../context/AppDataContext';
 import type { ThresholdTier, ThresholdTone } from '../types/emulation';
@@ -16,8 +11,6 @@ import {
   getNormalizedTiers,
   toneToClassificationKey,
 } from '../utils/thresholdUtils';
-
-
 
 const TONE_OPTIONS: Array<{ value: ThresholdTone; label: string; color: string }> = [
   { value: 'success', label: 'Xanh lá', color: '#16a34a' },
@@ -37,7 +30,8 @@ function toDraftTiers(tiersDesc: ThresholdTier[]): DraftTier[] {
     minScoreStr: String(t.minScore),
     requirement: t.requirement,
     tone: t.tone,
-    colorHex: t.colorHex ?? TONE_OPTIONS.find((option) => option.value === t.tone)?.color ?? '#64748b',
+    colorHex:
+      t.colorHex ?? TONE_OPTIONS.find((option) => option.value === t.tone)?.color ?? '#64748b',
     isBaseFloor: idx === lowestIdx && t.minScore === 0,
   }));
 }
@@ -46,9 +40,7 @@ interface ThresholdConfigSectionProps {
   defaultExpanded?: boolean;
 }
 
-export function ThresholdConfigSection({
-  defaultExpanded = false,
-}: ThresholdConfigSectionProps) {
+export function ThresholdConfigSection({ defaultExpanded = false }: ThresholdConfigSectionProps) {
   const { isAdmin, thresholds, updateThresholdRule, showToast } = useAppData();
 
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
@@ -60,7 +52,7 @@ export function ThresholdConfigSection({
   }, [defaultExpanded]);
   const savedDrafts = useMemo(
     () => toDraftTiers(getNormalizedTiers(thresholds.individual)),
-    [thresholds],
+    [thresholds]
   );
   const [draftTiers, setDraftTiers] = useState<DraftTier[]>(savedDrafts);
   const [error, setError] = useState('');
@@ -82,7 +74,7 @@ export function ThresholdConfigSection({
 
   const hasUnsavedChanges = useMemo(
     () => JSON.stringify(draftTiers) !== JSON.stringify(savedDrafts),
-    [draftTiers, savedDrafts],
+    [draftTiers, savedDrafts]
   );
 
   const previewNormalized = useMemo(() => {
@@ -98,7 +90,7 @@ export function ThresholdConfigSection({
   }, [draftTiers]);
 
   const validateAndBuildTiers = (
-    list: DraftTier[],
+    list: DraftTier[]
   ): { ok: true; tiers: ThresholdTier[] } | { ok: false; error: string } => {
     const built: ThresholdTier[] = [];
     const seenScores = new Set<number>();
@@ -149,7 +141,7 @@ export function ThresholdConfigSection({
   const handleInlineScoreChange = (id: string, val: string) => {
     if (!isAdmin) return;
     setDraftTiers((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, minScoreStr: val } : item)),
+      prev.map((item) => (item.id === id ? { ...item, minScoreStr: val } : item))
     );
   };
 
@@ -225,7 +217,7 @@ export function ThresholdConfigSection({
             key: toneToClassificationKey(editTone),
             requirement: editRequirement.trim(),
           }
-        : item,
+        : item
     );
 
     const check = validateAndBuildTiers(updatedList);
@@ -315,107 +307,109 @@ export function ThresholdConfigSection({
             className="overflow-hidden"
           >
             <div className="p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-label text-[13px] font-semibold text-on-surface">Một bộ ngưỡng áp dụng thống nhất cho toàn bộ quân nhân</p>
-            {hasUnsavedChanges && (
-              <span className="inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold text-warning">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>Có thay đổi chưa lưu</span>
-              </span>
-            )}
-          </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-label text-[13px] font-semibold text-on-surface">
+                  Một bộ ngưỡng áp dụng thống nhất cho toàn bộ quân nhân
+                </p>
+                {hasUnsavedChanges && (
+                  <span className="inline-flex items-center gap-1.5 font-label text-[12.5px] font-semibold text-warning">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>Có thay đổi chưa lưu</span>
+                  </span>
+                )}
+              </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg bg-error-container/70 border border-error/25 p-3.5 font-body text-[13px] text-on-error-container"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="border border-outline-variant rounded-xl overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left border-collapse">
-              <thead className="bg-surface-container-low/50 border-b border-outline-variant">
-                <tr>
-                  <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                    Mức xếp loại &amp; Yêu cầu
-                  </th>
-                  <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant w-32 whitespace-nowrap">
-                    Khoảng điểm
-                  </th>
-                  <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant w-32 whitespace-nowrap">
-                    Điểm sàn
-                  </th>
-                  <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant text-right w-36">
-                    Thao tác
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant">
-                {draftTiers.map((tier) => {
-                  const previewIdx = previewNormalized.findIndex((item) => item.id === tier.id);
-                  const rangeText =
-                    previewIdx >= 0 ? formatTierRange(previewNormalized, previewIdx) : '';
-                  return (
-                    <ThresholdTierRow
-                      key={tier.id}
-                      tier={tier}
-                      rangeText={rangeText}
-                      isAdmin={isAdmin}
-                      isEditing={isAdmin && editingRowId === tier.id}
-                      isConfirmingDelete={isAdmin && confirmDeleteId === tier.id}
-                      canDelete={isAdmin && !tier.isBaseFloor && draftTiers.length > 2}
-                      editState={{
-                        label: editLabel,
-                        minScore: editMinScore,
-                        colorHex: editColorHex,
-                        requirement: editRequirement,
-                      }}
-                      onEditStateChange={{
-                        setLabel: setEditLabel,
-                        setMinScore: setEditMinScore,
-                        setColorHex: setEditColorHex,
-                        setRequirement: setEditRequirement,
-                      }}
-                      onInlineScoreChange={handleInlineScoreChange}
-                      onSaveEdit={() => saveEditRow(tier)}
-                      onCancelEdit={cancelEditRow}
-                      onStartEdit={() => startEditRow(tier)}
-                      onConfirmDelete={() => handleConfirmDeleteRow(tier)}
-                      onBeginDelete={() => {
-                        setEditingRowId(null);
-                        setConfirmDeleteId(tier.id);
-                      }}
-                      onCancelDelete={() => setConfirmDeleteId(null)}
-                    />
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {isAdmin && (
-            <footer className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-              {(hasUnsavedChanges || editingRowId) && (
-                <button
-                  type="button"
-                  onClick={handleDiscardChanges}
-                  className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13.5px] font-medium hover:bg-surface-container-low transition-colors"
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-lg bg-error-container/70 border border-error/25 p-3.5 font-body text-[13px] text-on-error-container"
                 >
-                  Hủy thay đổi
-                </button>
+                  {error}
+                </div>
               )}
-              <button
-                type="button"
-                disabled={!hasUnsavedChanges}
-                onClick={handleApplyAll}
-                className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 disabled:opacity-45 transition-opacity"
-              >
-                Áp dụng
-              </button>
-            </footer>
-          )}
+
+              <div className="border border-outline-variant rounded-xl overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left border-collapse">
+                  <thead className="bg-surface-container-low/50 border-b border-outline-variant">
+                    <tr>
+                      <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                        Mức xếp loại &amp; Yêu cầu
+                      </th>
+                      <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant w-32 whitespace-nowrap">
+                        Khoảng điểm
+                      </th>
+                      <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant w-32 whitespace-nowrap">
+                        Điểm sàn
+                      </th>
+                      <th className="px-4 py-3 font-label text-[11.5px] font-semibold uppercase tracking-wider text-on-surface-variant text-right w-36">
+                        Thao tác
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant">
+                    {draftTiers.map((tier) => {
+                      const previewIdx = previewNormalized.findIndex((item) => item.id === tier.id);
+                      const rangeText =
+                        previewIdx >= 0 ? formatTierRange(previewNormalized, previewIdx) : '';
+                      return (
+                        <ThresholdTierRow
+                          key={tier.id}
+                          tier={tier}
+                          rangeText={rangeText}
+                          isAdmin={isAdmin}
+                          isEditing={isAdmin && editingRowId === tier.id}
+                          isConfirmingDelete={isAdmin && confirmDeleteId === tier.id}
+                          canDelete={isAdmin && !tier.isBaseFloor && draftTiers.length > 2}
+                          editState={{
+                            label: editLabel,
+                            minScore: editMinScore,
+                            colorHex: editColorHex,
+                            requirement: editRequirement,
+                          }}
+                          onEditStateChange={{
+                            setLabel: setEditLabel,
+                            setMinScore: setEditMinScore,
+                            setColorHex: setEditColorHex,
+                            setRequirement: setEditRequirement,
+                          }}
+                          onInlineScoreChange={handleInlineScoreChange}
+                          onSaveEdit={() => saveEditRow(tier)}
+                          onCancelEdit={cancelEditRow}
+                          onStartEdit={() => startEditRow(tier)}
+                          onConfirmDelete={() => handleConfirmDeleteRow(tier)}
+                          onBeginDelete={() => {
+                            setEditingRowId(null);
+                            setConfirmDeleteId(tier.id);
+                          }}
+                          onCancelDelete={() => setConfirmDeleteId(null)}
+                        />
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {isAdmin && (
+                <footer className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+                  {(hasUnsavedChanges || editingRowId) && (
+                    <button
+                      type="button"
+                      onClick={handleDiscardChanges}
+                      className="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-[13.5px] font-medium hover:bg-surface-container-low transition-colors"
+                    >
+                      Hủy thay đổi
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!hasUnsavedChanges}
+                    onClick={handleApplyAll}
+                    className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13.5px] font-semibold hover:opacity-90 disabled:opacity-45 transition-opacity"
+                  >
+                    Áp dụng
+                  </button>
+                </footer>
+              )}
             </div>
           </motion.div>
         )}

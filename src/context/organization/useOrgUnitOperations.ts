@@ -1,11 +1,13 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import {
-  apiCreateOrgUnit,
-  apiDeleteOrgUnit,
-  apiRenameOrgUnit,
-} from '../../utils/apiClient';
-import type { RoleType, SubjectRecord, SystemLogCategory, SystemLogEntry, SystemUser } from '../../types/emulation';
+import { apiCreateOrgUnit, apiDeleteOrgUnit, apiRenameOrgUnit } from '../../utils/apiClient';
+import type {
+  RoleType,
+  SubjectRecord,
+  SystemLogCategory,
+  SystemLogEntry,
+  SystemUser,
+} from '../../types/emulation';
 import {
   buildOrgUnitCreationPlan,
   buildOrgUnitDeletionPlan,
@@ -47,7 +49,8 @@ export function useOrgUnitOperations({
 }: UseOrgUnitOperationsInput) {
   const addOrgUnit = useCallback(
     (name: string, parentName: string | null = null) => {
-      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
+      if (role !== 'reviewer')
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền thêm đơn vị.' };
       const plan = buildOrgUnitCreationPlan(orgUnits, name, parentName);
       if (!plan.ok) return { ok: false, error: plan.error };
       const { cleanName, unitKey } = plan;
@@ -62,13 +65,21 @@ export function useOrgUnitOperations({
       if (canSyncApi()) apiCreateOrgUnit(cleanName, sysLog, parentName).catch(() => {});
       return { ok: true };
     },
-    [role, orgUnits, appendSystemLog, canSyncApi, triggerCrudLoading, setOrgUnits],
+    [role, orgUnits, appendSystemLog, canSyncApi, triggerCrudLoading, setOrgUnits]
   );
 
   const updateOrgUnit = useCallback(
     (prevName: string, nextName: string, parentName: string | null = null) => {
-      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
-      const plan = buildOrgUnitRenamePlan(orgUnits, users, subjects, prevName, nextName, parentName);
+      if (role !== 'reviewer')
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền sửa đơn vị.' };
+      const plan = buildOrgUnitRenamePlan(
+        orgUnits,
+        users,
+        subjects,
+        prevName,
+        nextName,
+        parentName
+      );
       if (!plan.ok) return { ok: false, error: plan.error };
       setOrgUnits(plan.orgUnits);
       setUsers(plan.users);
@@ -79,15 +90,27 @@ export function useOrgUnitOperations({
         target: plan.nextRoot,
         detail: `${prevName} → ${plan.nextRoot}`,
       });
-      if (canSyncApi()) apiRenameOrgUnit(prevName, plan.cleanNext, sysLog, parentName).catch(() => {});
+      if (canSyncApi())
+        apiRenameOrgUnit(prevName, plan.cleanNext, sysLog, parentName).catch(() => {});
       return { ok: true };
     },
-    [role, orgUnits, users, subjects, appendSystemLog, canSyncApi, setOrgUnits, setUsers, setSubjects],
+    [
+      role,
+      orgUnits,
+      users,
+      subjects,
+      appendSystemLog,
+      canSyncApi,
+      setOrgUnits,
+      setUsers,
+      setSubjects,
+    ]
   );
 
   const deleteOrgUnit = useCallback(
     (name: string, descendants: string[] = [name]) => {
-      if (role !== 'reviewer') return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
+      if (role !== 'reviewer')
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa đơn vị.' };
       triggerCrudLoading('Đang xóa đơn vị...');
       const plan = buildOrgUnitDeletionPlan(orgUnits, users, subjects, descendants);
       setOrgUnits(plan.orgUnits);
@@ -102,7 +125,18 @@ export function useOrgUnitOperations({
       if (canSyncApi()) apiDeleteOrgUnit(name, sysLog).catch(() => {});
       return { ok: true };
     },
-    [role, orgUnits, users, subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setOrgUnits, setUsers, setSubjects],
+    [
+      role,
+      orgUnits,
+      users,
+      subjects,
+      appendSystemLog,
+      canSyncApi,
+      triggerCrudLoading,
+      setOrgUnits,
+      setUsers,
+      setSubjects,
+    ]
   );
 
   return { addOrgUnit, updateOrgUnit, deleteOrgUnit };

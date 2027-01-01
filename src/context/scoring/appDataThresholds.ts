@@ -17,7 +17,7 @@ export function buildThresholdUpdatePlan(
   rule: ThresholdRule,
   currentUserName: string,
   auditId: string,
-  timestamp: string,
+  timestamp: string
 ): ThresholdUpdatePlan {
   const normalizedRule = rule.tiers ? buildRuleFromTiers(rule.tiers) : rule;
   const summary = formatThresholdSummary(normalizedRule);

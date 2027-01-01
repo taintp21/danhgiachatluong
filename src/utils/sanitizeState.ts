@@ -45,7 +45,11 @@ export function sanitizePersisted<T extends AnyRec>(p: T): T {
   }
 
   if (p.subjects !== undefined) {
-    out.subjects = cleanList(p.subjects, 'subject', (x) => isStr(x.id) && typeof x.name === 'string');
+    out.subjects = cleanList(
+      p.subjects,
+      'subject',
+      (x) => isStr(x.id) && typeof x.name === 'string'
+    );
   }
 
   if (p.criteria !== undefined) {
@@ -61,7 +65,7 @@ export function sanitizePersisted<T extends AnyRec>(p: T): T {
         validCategories.has(String(x.cat ?? '')) &&
         Number.isFinite(Number(x.max)) &&
         Number.isFinite(Number(x.def)) &&
-        isStr(x.levels),
+        isStr(x.levels)
     );
     out.criteria = criteria.length > 0 ? criteria : undefined;
   }

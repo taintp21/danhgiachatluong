@@ -39,7 +39,7 @@ export interface CriterionUpdatePlan {
 export function buildCriterionUpdatePlan(
   criteria: CriterionItem[],
   id: string,
-  updates: CriterionUpdates,
+  updates: CriterionUpdates
 ): CriterionUpdatePlan {
   const target = criteria.find((criterion) => criterion.id === id);
   const updatedMain = target ? { ...target, ...updates } : undefined;
@@ -56,11 +56,7 @@ export function buildCriterionUpdatePlan(
 
   const nextCriteria = criteria.map((criterion) => {
     if (criterion.id === id) return { ...criterion, ...updates };
-    if (
-      isMainCodeChanged &&
-      criterion.cat === 'Tiêu chí phụ' &&
-      criterion.parentCode === oldCode
-    ) {
+    if (isMainCodeChanged && criterion.cat === 'Tiêu chí phụ' && criterion.parentCode === oldCode) {
       return { ...criterion, parentCode: nextCode! };
     }
     return criterion;
@@ -68,7 +64,6 @@ export function buildCriterionUpdatePlan(
 
   return { target, updatedMain, affectedChildren, nextCriteria };
 }
-
 
 export interface CriterionTogglePlan {
   target: CriterionItem | undefined;
@@ -79,12 +74,12 @@ export interface CriterionTogglePlan {
 /** Prepare the selected criterion's active-state transition and next collection. */
 export function buildCriterionTogglePlan(
   criteria: CriterionItem[],
-  id: string,
+  id: string
 ): CriterionTogglePlan {
   const target = criteria.find((criterion) => criterion.id === id);
   const toggledTarget = target ? { ...target, active: !target.active } : undefined;
   const nextCriteria = criteria.map((criterion) =>
-    criterion.id === id ? { ...criterion, active: !criterion.active } : criterion,
+    criterion.id === id ? { ...criterion, active: !criterion.active } : criterion
   );
   return { target, toggledTarget, nextCriteria };
 }
@@ -97,7 +92,7 @@ export interface CriterionDeletionPlan {
 /** Prepare criterion removal while preserving the previous behavior for unknown IDs. */
 export function buildCriterionDeletionPlan(
   criteria: CriterionItem[],
-  id: string,
+  id: string
 ): CriterionDeletionPlan {
   return {
     target: criteria.find((criterion) => criterion.id === id),

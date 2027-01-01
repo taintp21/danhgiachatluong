@@ -21,7 +21,11 @@ export function UserScopeSelector({
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
   const getUnitTreeDisplay = (unit: string) => {
     const parts = unit.split(' / ');
-    if (parts.length > 1) return { label: formatOrgUnitDisplayName(unit, hiddenTopLevelUnit).split(' / ').pop() ?? unit, depth: parts.length - 1 };
+    if (parts.length > 1)
+      return {
+        label: formatOrgUnitDisplayName(unit, hiddenTopLevelUnit).split(' / ').pop() ?? unit,
+        depth: parts.length - 1,
+      };
     const byName = new Map(unitHierarchy.map((item) => [item.name, item]));
     const parents: string[] = [];
     let parent = byName.get(unit)?.parentName ?? null;
@@ -47,7 +51,8 @@ export function UserScopeSelector({
             Đã chọn {selectedScopes.length} / {orgUnits.length} đơn vị
           </p>
           <p className="font-body text-[12px] text-on-surface-variant">
-Mỗi lựa chọn chỉ áp dụng đúng đơn vị được chọn. Muốn phụ trách đơn vị trực thuộc, hãy chọn riêng đơn vị đó.
+            Mỗi lựa chọn chỉ áp dụng đúng đơn vị được chọn. Muốn phụ trách đơn vị trực thuộc, hãy
+            chọn riêng đơn vị đó.
           </p>
         </div>
         <button
@@ -85,12 +90,19 @@ Mỗi lựa chọn chỉ áp dụng đúng đơn vị được chọn. Muốn ph
                   : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low/70'
               }`}
             >
-              <span className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${checked || partiallyChecked ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant'}`}>
+              <span
+                className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${checked || partiallyChecked ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant'}`}
+              >
                 {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
                 {partiallyChecked && <Minus className="w-3 h-3 stroke-[2.5]" />}
               </span>
               <span className="min-w-0 flex-1 inline-flex items-center">
-                {depth > 0 && <CornerDownRight className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 shrink-0" aria-hidden="true" />}
+                {depth > 0 && (
+                  <CornerDownRight
+                    className="inline-block w-3.5 h-3.5 mr-1 text-on-surface-variant/60 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="block font-body text-[13px] truncate">{label}</span>
               </span>
             </button>

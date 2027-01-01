@@ -21,8 +21,7 @@ export function ProfilePage() {
   } = useAppData();
 
   const isMainAdminAccount =
-    currentUser?.id === 'usr-admin' ||
-    currentUser?.username.trim().toLowerCase() === 'admin';
+    currentUser?.id === 'usr-admin' || currentUser?.username.trim().toLowerCase() === 'admin';
   const isSystemAdminAccount =
     currentUser?.roleKey === 'reviewer' || currentUser?.role === 'Quản lý hệ thống';
 
@@ -52,8 +51,6 @@ export function ProfilePage() {
     setName(currentUser?.name ?? currentUserName);
     setAvatarUrl(currentUser?.avatarUrl ?? '');
   }, [currentUser?.id, currentUser?.name, currentUser?.avatarUrl, currentUserName]);
-
-
 
   const initialName = currentUser?.name ?? currentUserName;
   const initialAvatarUrl = currentUser?.avatarUrl ?? '';
@@ -113,7 +110,11 @@ export function ProfilePage() {
           onCancel={() => goBack('dashboard')}
         />
       </div>
-      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
+      <UnsavedChangesPrompt
+        open={unsavedPrompt.isBlocked}
+        onStay={unsavedPrompt.stay}
+        onLeave={unsavedPrompt.leave}
+      />
     </Layout>
   );
 }

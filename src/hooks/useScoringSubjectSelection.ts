@@ -16,17 +16,19 @@ export function useScoringSubjectSelection({
   selectedSubjectId,
 }: UseScoringSubjectSelectionArgs) {
   const activeSubjects = useMemo(
-    () => subjects.filter(
-      (subject) => subject.status === 'Đang hoạt động' || subject.status === 'Mới tiếp nhận',
-    ),
-    [subjects],
+    () =>
+      subjects.filter(
+        (subject) => subject.status === 'Đang hoạt động' || subject.status === 'Mới tiếp nhận'
+      ),
+    [subjects]
   );
 
   const initialSubject = useMemo(
-    () => selectedSubjectId
-      ? activeSubjects.find((subject) => subject.id === selectedSubjectId)
-      : undefined,
-    [activeSubjects, selectedSubjectId],
+    () =>
+      selectedSubjectId
+        ? activeSubjects.find((subject) => subject.id === selectedSubjectId)
+        : undefined,
+    [activeSubjects, selectedSubjectId]
   );
 
   const [unitFilter, setUnitFilter] = useState('all');
@@ -62,7 +64,7 @@ export function useScoringSubjectSelection({
 
   const currentSubject = useMemo(
     () => (subjectId ? activeSubjects.find((subject) => subject.id === subjectId) : undefined),
-    [activeSubjects, subjectId],
+    [activeSubjects, subjectId]
   );
 
   const scoreStatusMap = useMemo(() => {

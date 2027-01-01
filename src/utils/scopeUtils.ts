@@ -30,7 +30,12 @@ export function formatUserScopes(scopes: string[]): string {
 }
 
 function normalizeScopePath(value: string): string {
-  return value.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
+  return value
+    .split(' / ')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' / ')
+    .toLocaleLowerCase('vi');
 }
 
 function isSameOrDescendantUnit(unit: string, parent: string): boolean {
@@ -38,8 +43,8 @@ function isSameOrDescendantUnit(unit: string, parent: string): boolean {
   const normalizedParent = normalizeScopePath(parent);
   return Boolean(
     normalizedUnit &&
-      normalizedParent &&
-      (normalizedUnit === normalizedParent || normalizedUnit.startsWith(`${normalizedParent} / `)),
+    normalizedParent &&
+    (normalizedUnit === normalizedParent || normalizedUnit.startsWith(`${normalizedParent} / `))
   );
 }
 
@@ -56,7 +61,10 @@ export function unitScopeIncludes(parentUnit: string, targetUnit: string): boole
   return isSameOrDescendantUnit(targetUnit, parentUnit);
 }
 
-export function userHasStrictlyHigherScope(userScope: string | undefined | null, targetUnit: string): boolean {
+export function userHasStrictlyHigherScope(
+  userScope: string | undefined | null,
+  targetUnit: string
+): boolean {
   const target = normalizeScopePath(targetUnit);
   if (!target) return false;
   return parseUserScopes(userScope).some((scope) => {
@@ -65,8 +73,10 @@ export function userHasStrictlyHigherScope(userScope: string | undefined | null,
   });
 }
 
-
-export function userHasSuperiorScope(userScope: string | undefined | null, targetUnit: string): boolean {
+export function userHasSuperiorScope(
+  userScope: string | undefined | null,
+  targetUnit: string
+): boolean {
   const target = normalizeScopePath(targetUnit);
   if (!target) return false;
   return parseUserScopes(userScope).some((scope) => {
@@ -82,7 +92,7 @@ export function hasSystemWideScope(scope: string | undefined | null): boolean {
 
 export function scopesOverlap(
   firstScope: string | undefined | null,
-  secondScope: string | undefined | null,
+  secondScope: string | undefined | null
 ): boolean {
   const first = parseUserScopes(firstScope);
   const second = parseUserScopes(secondScope);
@@ -90,9 +100,11 @@ export function scopesOverlap(
     second.some((secondUnit) => {
       const normalizedFirst = normalizeScopePath(firstUnit);
       const normalizedSecond = normalizeScopePath(secondUnit);
-      return normalizedFirst === 'toàn hệ thống' ||
+      return (
+        normalizedFirst === 'toàn hệ thống' ||
         normalizedSecond === 'toàn hệ thống' ||
-        normalizedFirst === normalizedSecond;
-    }),
+        normalizedFirst === normalizedSecond
+      );
+    })
   );
 }

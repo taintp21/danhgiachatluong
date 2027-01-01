@@ -56,7 +56,7 @@ export function useCriterionOperations({
       });
       if (canSyncApi()) apiCreateCriterion(createdCriterion, sysLog).catch(() => {});
     },
-    [canManageCriteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria],
+    [canManageCriteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria]
   );
 
   const updateCriterion = useCallback(
@@ -80,7 +80,7 @@ export function useCriterionOperations({
         }
       }
     },
-    [canManageCriteria, criteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria]
   );
 
   const toggleCriterion = useCallback(
@@ -100,7 +100,7 @@ export function useCriterionOperations({
         if (canSyncApi()) apiUpdateCriterion(toggledTarget, sysLog).catch(() => {});
       }
     },
-    [canManageCriteria, criteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria]
   );
 
   const deleteCriterion = useCallback(
@@ -122,7 +122,7 @@ export function useCriterionOperations({
         apiDeleteCriterion(id).catch(() => {});
       }
     },
-    [canManageCriteria, criteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria],
+    [canManageCriteria, criteria, appendSystemLog, canSyncApi, triggerCrudLoading, setCriteria]
   );
 
   const resetDefaultCriteria = useCallback(() => {

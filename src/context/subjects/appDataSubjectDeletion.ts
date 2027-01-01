@@ -1,14 +1,13 @@
 import type { SubjectRecord } from '../../types/emulation';
 
 export type SubjectDeletionPlan =
-  | { ok: false; error: string }
-  | { ok: true; ids: string[]; targets: SubjectRecord[] };
+  { ok: false; error: string } | { ok: true; ids: string[]; targets: SubjectRecord[] };
 
 /** Resolve and validate the complete subject set before a single or bulk deletion. */
 export function buildSubjectDeletionPlan(
   subjects: SubjectRecord[],
   requestedIds: string[],
-  mode: 'single' | 'bulk',
+  mode: 'single' | 'bulk'
 ): SubjectDeletionPlan {
   if (mode === 'single' && requestedIds.length !== 1) {
     return { ok: false, error: 'Không tìm thấy hồ sơ cần xóa.' };

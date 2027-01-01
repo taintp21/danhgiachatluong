@@ -1,7 +1,4 @@
-import {
-  getRememberLogin,
-  IS_TAURI,
-} from '../../utils/apiClient';
+import { getRememberLogin, IS_TAURI } from '../../utils/apiClient';
 import { sanitizePersisted } from '../../utils/sanitizeState';
 import type {
   AuditLogEntry,
@@ -51,7 +48,8 @@ function loadPersistedRaw(): PersistedState {
     if (raw) {
       return JSON.parse(raw) as PersistedState;
     }
-    const v2Raw = (!IS_TAURI || getRememberLogin()) ? localStorage.getItem(LEGACY_STORAGE_KEYS[0]) : null;
+    const v2Raw =
+      !IS_TAURI || getRememberLogin() ? localStorage.getItem(LEGACY_STORAGE_KEYS[0]) : null;
     if (v2Raw) {
       const legacy = JSON.parse(v2Raw) as PersistedState;
       return {
@@ -64,7 +62,8 @@ function loadPersistedRaw(): PersistedState {
         users: legacy.users,
       };
     }
-    const v1Raw = (!IS_TAURI || getRememberLogin()) ? localStorage.getItem(LEGACY_STORAGE_KEYS[1]) : null;
+    const v1Raw =
+      !IS_TAURI || getRememberLogin() ? localStorage.getItem(LEGACY_STORAGE_KEYS[1]) : null;
     if (v1Raw) {
       const legacy = JSON.parse(v1Raw) as PersistedState;
       return {
@@ -84,7 +83,8 @@ export function loadPersisted(): PersistedState {
   const data = sanitizePersisted(loadPersistedRaw());
   // Chỉ dọn bộ dữ liệu demo cũ đã biết (100 tài khoản mã usr-N),
   // không đụng tới dữ liệu thực tế nếu người dùng đã tự nhập.
-  const hasLegacyDemoUsers = Array.isArray(data.users) &&
+  const hasLegacyDemoUsers =
+    Array.isArray(data.users) &&
     data.users.length >= 50 &&
     data.users.filter((u: SystemUser) => /^usr-\d+$/.test(u.id)).length >= 50;
   if (hasLegacyDemoUsers && !data.sampleDataRemoved) {
@@ -94,12 +94,19 @@ export function loadPersisted(): PersistedState {
     data.auditLogs = [];
     data.notifications = [];
     data.systemLogs = [];
-    data.users = (data.users ?? []).filter((u: SystemUser) =>
-      u.id === 'usr-admin' || u.id === 'usr-super-admin' ||
-      u.username === 'admin' || u.username === 'taipro'
+    data.users = (data.users ?? []).filter(
+      (u: SystemUser) =>
+        u.id === 'usr-admin' ||
+        u.id === 'usr-super-admin' ||
+        u.username === 'admin' ||
+        u.username === 'taipro'
     );
     data.sampleDataRemoved = true;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      /* ignore */
+    }
   }
   if (!IS_TAURI) return data;
   // Chỉ khôi phục trạng thái xác thực khi người dùng chủ động bật "Ghi nhớ đăng nhập".

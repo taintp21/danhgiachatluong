@@ -19,7 +19,9 @@ export function useUnsavedChangesPrompt(isDirty: boolean) {
 
   return {
     isBlocked: blocker.state === 'blocked',
-    markClean: () => { dirtyRef.current = false; },
+    markClean: () => {
+      dirtyRef.current = false;
+    },
     stay: () => {
       if (blocker.state === 'blocked') blocker.reset();
     },
@@ -64,7 +66,8 @@ export function UnsavedChangesPrompt({
       }
     >
       <p className="font-body text-[13.5px] leading-6 text-on-surface-variant">
-        Nếu rời khỏi trang lúc này, toàn bộ thay đổi trong biểu mẫu sẽ bị mất. Bạn có chắc chắn muốn tiếp tục?
+        Nếu rời khỏi trang lúc này, toàn bộ thay đổi trong biểu mẫu sẽ bị mất. Bạn có chắc chắn muốn
+        tiếp tục?
       </p>
     </Modal>
   );

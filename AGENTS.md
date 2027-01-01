@@ -51,6 +51,7 @@ Tài liệu này là chỉ dẫn bắt buộc cho AI coding agent (Codex, ChatGP
 ## 6. Kiểm tra trước khi bàn giao
 
 Tùy phạm vi thay đổi, thực hiện các kiểm tra phù hợp, tối thiểu:
+
 - Kiểm tra diff và xác nhận không có thay đổi ngoài phạm vi.
 - Chạy typecheck/lint/test/build có liên quan theo script thực tế trong repository.
 - Kiểm tra import/export, tham chiếu component/hàm, đường dẫn asset và kiểu dữ liệu.

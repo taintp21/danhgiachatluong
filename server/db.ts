@@ -42,37 +42,57 @@ export interface BackendStatePayload {
   systemLogs: SystemLogEntry[];
 }
 
-export interface LoginAttemptStatus { blocked: boolean; retryAfterSeconds: number; }
+export interface LoginAttemptStatus {
+  blocked: boolean;
+  retryAfterSeconds: number;
+}
 
 export function getLoginAttemptStatus(username: string, address: string): LoginAttemptStatus {
   const now = Date.now();
-  const key = crypto.createHash('sha256').update(`${username.toLowerCase()}|${address}`).digest('hex');
-  const row = db.prepare('SELECT window_started_at, attempts FROM login_attempts WHERE attempt_key = ?')
+  const key = crypto
+    .createHash('sha256')
+    .update(`${username.toLowerCase()}|${address}`)
+    .digest('hex');
+  const row = db
+    .prepare('SELECT window_started_at, attempts FROM login_attempts WHERE attempt_key = ?')
     .get(key) as { window_started_at: number; attempts: number } | undefined;
   if (!row || now - row.window_started_at >= 15 * 60 * 1000) {
     if (row) db.prepare('DELETE FROM login_attempts WHERE attempt_key = ?').run(key);
     return { blocked: false, retryAfterSeconds: 0 };
   }
   return row.attempts >= 10
-    ? { blocked: true, retryAfterSeconds: Math.max(1, Math.ceil((15 * 60 * 1000 - (now - row.window_started_at)) / 1000)) }
+    ? {
+        blocked: true,
+        retryAfterSeconds: Math.max(
+          1,
+          Math.ceil((15 * 60 * 1000 - (now - row.window_started_at)) / 1000)
+        ),
+      }
     : { blocked: false, retryAfterSeconds: 0 };
 }
 
 export function recordFailedLogin(username: string, address: string): LoginAttemptStatus {
   const now = Date.now();
-  const key = crypto.createHash('sha256').update(`${username.toLowerCase()}|${address}`).digest('hex');
+  const key = crypto
+    .createHash('sha256')
+    .update(`${username.toLowerCase()}|${address}`)
+    .digest('hex');
   db.prepare('DELETE FROM login_attempts WHERE window_started_at <= ?').run(now - 15 * 60 * 1000);
-  db.prepare(`INSERT INTO login_attempts (attempt_key, window_started_at, attempts)
+  db.prepare(
+    `INSERT INTO login_attempts (attempt_key, window_started_at, attempts)
     VALUES (?, ?, 1)
     ON CONFLICT(attempt_key) DO UPDATE SET
       attempts = CASE WHEN ? - window_started_at >= 900000 THEN 1 ELSE attempts + 1 END,
-      window_started_at = CASE WHEN ? - window_started_at >= 900000 THEN ? ELSE window_started_at END`)
-    .run(key, now, now, now, now);
+      window_started_at = CASE WHEN ? - window_started_at >= 900000 THEN ? ELSE window_started_at END`
+  ).run(key, now, now, now, now);
   return getLoginAttemptStatus(username, address);
 }
 
 export function clearFailedLogins(username: string, address: string): void {
-  const key = crypto.createHash('sha256').update(`${username.toLowerCase()}|${address}`).digest('hex');
+  const key = crypto
+    .createHash('sha256')
+    .update(`${username.toLowerCase()}|${address}`)
+    .digest('hex');
   db.prepare('DELETE FROM login_attempts WHERE attempt_key = ?').run(key);
 }
 
@@ -232,33 +252,47 @@ export async function initDatabase(): Promise<void> {
   // Additive migrations: optimistic versions for mutable resources and single active session per account.
   const ensureColumn = (table: string, column: string) => {
     const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
-    if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 1`);
+    if (!columns.some((item) => item.name === column))
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 1`);
   };
   ensureColumn('subjects', 'version');
   const subjectColumns = db.prepare('PRAGMA table_info(subjects)').all() as Array<{ name: string }>;
-  if (!subjectColumns.some((column) => column.name === 'scoring_locked')) db.exec('ALTER TABLE subjects ADD COLUMN scoring_locked INTEGER NOT NULL DEFAULT 0');
-  if (!subjectColumns.some((column) => column.name === 'manual_scorer_ids_json')) db.exec("ALTER TABLE subjects ADD COLUMN manual_scorer_ids_json TEXT NOT NULL DEFAULT '[]'");
-  const scoreManualColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
-  if (!scoreManualColumns.some((column) => column.name === 'manual_score')) db.exec('ALTER TABLE scores ADD COLUMN manual_score INTEGER NOT NULL DEFAULT 0');
-  if (!scoreManualColumns.some((column) => column.name === 'manual_note')) db.exec("ALTER TABLE scores ADD COLUMN manual_note TEXT NOT NULL DEFAULT ''");
+  if (!subjectColumns.some((column) => column.name === 'scoring_locked'))
+    db.exec('ALTER TABLE subjects ADD COLUMN scoring_locked INTEGER NOT NULL DEFAULT 0');
+  if (!subjectColumns.some((column) => column.name === 'manual_scorer_ids_json'))
+    db.exec("ALTER TABLE subjects ADD COLUMN manual_scorer_ids_json TEXT NOT NULL DEFAULT '[]'");
+  const scoreManualColumns = db.prepare('PRAGMA table_info(scores)').all() as Array<{
+    name: string;
+  }>;
+  if (!scoreManualColumns.some((column) => column.name === 'manual_score'))
+    db.exec('ALTER TABLE scores ADD COLUMN manual_score INTEGER NOT NULL DEFAULT 0');
+  if (!scoreManualColumns.some((column) => column.name === 'manual_note'))
+    db.exec("ALTER TABLE scores ADD COLUMN manual_note TEXT NOT NULL DEFAULT ''");
   ensureColumn('scores', 'finalized');
   ensureColumn('criteria', 'version');
   ensureColumn('users', 'version');
   ensureColumn('org_units', 'version');
-  const orgUnitColumns = db.prepare('PRAGMA table_info(org_units)').all() as Array<{ name: string }>;
-  if (!orgUnitColumns.some((column) => column.name === 'parent_name')) db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
+  const orgUnitColumns = db.prepare('PRAGMA table_info(org_units)').all() as Array<{
+    name: string;
+  }>;
+  if (!orgUnitColumns.some((column) => column.name === 'parent_name'))
+    db.exec('ALTER TABLE org_units ADD COLUMN parent_name TEXT');
   ensureColumn('app_settings', 'version');
   const ensureNullableTextColumn = (table: string, column: string) => {
     const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
-    if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+    if (!columns.some((item) => item.name === column))
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
   };
   ensureNullableTextColumn('scores', 'demo_batch_id');
   ensureNullableTextColumn('audit_logs', 'demo_batch_id');
 
   // Give every unit a stable, branch-qualified key so equal leaf names can exist under different parents.
-  const legacyOrgRows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
+  const legacyOrgRows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{
+    name: string;
+    parent_name: string | null;
+  }>;
   const legacyOrgByName = new Map<string, (typeof legacyOrgRows)[number]>(
-    legacyOrgRows.map((row) => [row.name, row] as const),
+    legacyOrgRows.map((row) => [row.name, row] as const)
   );
   const resolvedOrgPaths = new Map<string, string>();
   const resolvingOrgNames = new Set<string>();
@@ -278,31 +312,45 @@ export async function initDatabase(): Promise<void> {
   const orgPathChanges = new Map<string, string>(
     legacyOrgRows
       .map((row) => [row.name, resolvedOrgPaths.get(row.name) ?? row.name] as const)
-      .filter(([oldName, newName]) => oldName !== newName),
+      .filter(([oldName, newName]) => oldName !== newName)
   );
   if (orgPathChanges.size > 0) {
     db.exec('BEGIN');
     try {
       const tempNames = new Map<string, string>(
-        [...orgPathChanges.keys()].map((oldName, index) => [oldName, `__org_migrate_${index}_${Date.now()}__`] as const),
+        [...orgPathChanges.keys()].map(
+          (oldName, index) => [oldName, `__org_migrate_${index}_${Date.now()}__`] as const
+        )
       );
-      const usersToMigrate = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
-      const updateSubjectGroup = db.prepare('UPDATE subjects SET group_name = ? WHERE group_name = ?');
+      const usersToMigrate = db.prepare('SELECT id, scope FROM users').all() as Array<{
+        id: string;
+        scope: string;
+      }>;
+      const updateSubjectGroup = db.prepare(
+        'UPDATE subjects SET group_name = ? WHERE group_name = ?'
+      );
       for (const [oldName, tempName] of tempNames) {
         db.prepare('UPDATE org_units SET name = ? WHERE name = ?').run(tempName, oldName);
         updateSubjectGroup.run(tempName, oldName);
       }
-      const updateUserScope = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
+      const updateUserScope = db.prepare(
+        'UPDATE users SET scope = ?, version = version + 1 WHERE id = ?'
+      );
       for (const user of usersToMigrate) {
         const parts = user.scope.split(',').map((part) => part.trim());
         const updated = parts.map((part) => tempNames.get(part) ?? part);
-        if (updated.some((part, index) => part !== parts[index])) updateUserScope.run(updated.join(', '), user.id);
+        if (updated.some((part, index) => part !== parts[index]))
+          updateUserScope.run(updated.join(', '), user.id);
       }
       for (const [oldName, tempName] of tempNames) {
         const row = legacyOrgByName.get(oldName)!;
         const newName = orgPathChanges.get(oldName)!;
-        const newParent = row.parent_name ? (resolvedOrgPaths.get(row.parent_name) ?? row.parent_name) : null;
-        db.prepare('UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?').run(newName, newParent, tempName);
+        const newParent = row.parent_name
+          ? (resolvedOrgPaths.get(row.parent_name) ?? row.parent_name)
+          : null;
+        db.prepare(
+          'UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?'
+        ).run(newName, newParent, tempName);
         updateSubjectGroup.run(newName, tempName);
       }
       for (const user of usersToMigrate) {
@@ -311,7 +359,8 @@ export async function initDatabase(): Promise<void> {
           const oldName = [...tempNames.entries()].find(([, tempName]) => tempName === part)?.[0];
           return oldName ? orgPathChanges.get(oldName)! : part;
         });
-        if (updated.some((part, index) => part !== parts[index])) updateUserScope.run(updated.join(', '), user.id);
+        if (updated.some((part, index) => part !== parts[index]))
+          updateUserScope.run(updated.join(', '), user.id);
       }
       db.exec('COMMIT');
     } catch (error) {
@@ -337,20 +386,29 @@ export async function initDatabase(): Promise<void> {
     WHERE UPPER(TRIM(subject_code)) = 'HSQ-BS' OR id LIKE 'HSQ-BS%';
   `);
   db.prepare("UPDATE subjects SET type = 'Quân nhân' WHERE type = 'Cá nhân'").run();
-  const savedThresholds = db.prepare("SELECT value_json FROM app_settings WHERE key = 'thresholds'").get() as { value_json: string } | undefined;
+  const savedThresholds = db
+    .prepare("SELECT value_json FROM app_settings WHERE key = 'thresholds'")
+    .get() as { value_json: string } | undefined;
   if (savedThresholds) {
     try {
-      const legacyThresholds = JSON.parse(savedThresholds.value_json) as { individual?: ThresholdConfig['individual']; collective?: ThresholdConfig['individual'] };
+      const legacyThresholds = JSON.parse(savedThresholds.value_json) as {
+        individual?: ThresholdConfig['individual'];
+        collective?: ThresholdConfig['individual'];
+      };
       const sharedRule = legacyThresholds.individual ?? legacyThresholds.collective;
       if (sharedRule) {
-        db.prepare("UPDATE app_settings SET value_json = ?, version = version + 1 WHERE key = 'thresholds'").run(JSON.stringify({ individual: sharedRule }));
+        db.prepare(
+          "UPDATE app_settings SET value_json = ?, version = version + 1 WHERE key = 'thresholds'"
+        ).run(JSON.stringify({ individual: sharedRule }));
       }
     } catch {
       // Keep the existing row intact; normal state validation will fall back to defaults.
     }
   }
   // Clear legacy military codes and remove stored join dates; both fields are no longer used.
-  db.prepare("UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''").run();
+  db.prepare(
+    "UPDATE subjects SET military_code = NULL WHERE military_code IS NOT NULL AND military_code <> ''"
+  ).run();
   db.prepare("UPDATE subjects SET joined = '' WHERE joined IS NOT NULL AND joined <> ''").run();
   // The scoring formula is fixed in code; discard obsolete per-database formula selections.
   db.prepare("DELETE FROM app_settings WHERE key IN ('formula', 'login_title')").run();
@@ -385,8 +443,17 @@ function seedMissingDefaultCriteria(): void {
     for (const c of INITIAL_CRITERIA) {
       if (findByCode.get(c.code)) continue;
       insert.run(
-        c.id, c.code, c.parentCode ?? null, c.name, c.desc, c.cat,
-        c.max, c.def, c.rangeLabel ?? null, c.levels, c.active ? 1 : 0,
+        c.id,
+        c.code,
+        c.parentCode ?? null,
+        c.name,
+        c.desc,
+        c.cat,
+        c.max,
+        c.def,
+        c.rangeLabel ?? null,
+        c.levels,
+        c.active ? 1 : 0
       );
     }
     db.exec('COMMIT');
@@ -416,8 +483,10 @@ async function ensureInitialAdminAccount(): Promise<void> {
   if (!row.password_hash.startsWith('$argon2id$')) {
     const initialAdmin = INITIAL_USERS.find((user) => user.username === 'admin');
     const passwordHash = await hashPassword(initialAdmin?.password ?? 'admin');
-    db.prepare('UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?')
-      .run(passwordHash, row.id);
+    db.prepare('UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?').run(
+      passwordHash,
+      row.id
+    );
     db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(row.id);
   }
 }
@@ -443,7 +512,11 @@ export function sanitizeUser(user: SystemUser): SystemUser {
 }
 
 export function readOrgUnitHierarchy(): Array<{ name: string; parentName: string | null }> {
-  return (db.prepare('SELECT name, parent_name AS parentName FROM org_units ORDER BY sort_order ASC, name ASC').all() as Array<{ name: string; parentName: string | null }>);
+  return db
+    .prepare(
+      'SELECT name, parent_name AS parentName FROM org_units ORDER BY sort_order ASC, name ASC'
+    )
+    .all() as Array<{ name: string; parentName: string | null }>;
 }
 
 export function readOrgUnits(): string[] {
@@ -455,20 +528,28 @@ export function readOrgUnits(): string[] {
 
 export function reorderOrgUnitsDb(names: string[], systemLog?: SystemLogEntry): void {
   const current = readOrgUnits();
-  if (names.length !== current.length || new Set(names).size !== names.length || current.some((name) => !names.includes(name))) {
+  if (
+    names.length !== current.length ||
+    new Set(names).size !== names.length ||
+    current.some((name) => !names.includes(name))
+  ) {
     throw new Error('Thứ tự đơn vị gửi lên không hợp lệ.');
   }
   runInTx(() => {
-    const update = db.prepare('UPDATE org_units SET sort_order = ?, version = version + 1 WHERE name = ?');
+    const update = db.prepare(
+      'UPDATE org_units SET sort_order = ?, version = version + 1 WHERE name = ?'
+    );
     names.forEach((name, index) => update.run(index, name));
     appendSystemLogDb(systemLog);
   });
 }
 
-export function readUsers(includePasswordHash = false): Array<SystemUser & { passwordHash?: string }> {
+export function readUsers(
+  includePasswordHash = false
+): Array<SystemUser & { passwordHash?: string }> {
   const rows = db
     .prepare(
-      "SELECT * FROM users ORDER BY CASE WHEN id = 'usr-admin' OR LOWER(username) = 'admin' THEN 0 ELSE 1 END",
+      "SELECT * FROM users ORDER BY CASE WHEN id = 'usr-admin' OR LOWER(username) = 'admin' THEN 0 ELSE 1 END"
     )
     .all() as Array<{
     id: string;
@@ -531,7 +612,9 @@ export function readFullState(): BackendStatePayload {
     position: r.position,
     group: r.group_name,
     joined: r.joined,
-    status: ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'].includes(r.status)
+    status: ['Đang hoạt động', 'Mới tiếp nhận', 'Đã chuyển công tác', 'Ngừng quản lý'].includes(
+      r.status
+    )
       ? r.status
       : 'Đang hoạt động',
     note: r.note,
@@ -728,7 +811,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
     const existingHash = existingUsers.get(user.id);
     const passwordHash = user.password?.trim()
       ? await hashPassword(user.password)
-      : existingHash || await unusablePasswordHash();
+      : existingHash || (await unusablePasswordHash());
     passwordHashes.set(user.id, passwordHash);
   }
 
@@ -755,7 +838,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         u.active ? 1 : 0,
         u.isSuperAdmin ? 1 : 0,
         u.avatarUrl ?? null,
-        pwHash,
+        pwHash
       );
     }
 
@@ -778,7 +861,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         s.joined,
         s.status,
         s.note ?? '',
-        JSON.stringify(s.changes ?? []),
+        JSON.stringify(s.changes ?? [])
       );
     }
 
@@ -799,7 +882,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         c.def,
         c.rangeLabel ?? null,
         c.levels,
-        c.active ? 1 : 0,
+        c.active ? 1 : 0
       );
     }
 
@@ -825,7 +908,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         sc.manualNote ?? '',
         sc.status,
         sc.updated,
-        sc.updatedBy,
+        sc.updatedBy
       );
     }
 
@@ -845,7 +928,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         a.next,
         a.reason,
         a.user,
-        a.status,
+        a.status
       );
     }
 
@@ -861,7 +944,7 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
         t.target,
         t.thresholds,
         t.changeDetails ? JSON.stringify(t.changeDetails) : null,
-        t.user,
+        t.user
       );
     }
 
@@ -880,12 +963,21 @@ export async function saveFullState(state: BackendStatePayload): Promise<void> {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const l of state.systemLogs) {
-      insertSysLog.run(l.id, l.time, l.category, l.action, l.target, l.detail, l.actor, l.actorRole);
+      insertSysLog.run(
+        l.id,
+        l.time,
+        l.category,
+        l.action,
+        l.target,
+        l.detail,
+        l.actor,
+        l.actorRole
+      );
     }
 
     db.prepare('INSERT OR REPLACE INTO app_settings (key, value_json) VALUES (?, ?)').run(
       'thresholds',
-      JSON.stringify(state.thresholds),
+      JSON.stringify(state.thresholds)
     );
     db.exec('COMMIT');
   } catch (err) {
@@ -910,25 +1002,39 @@ export function appendSystemLogDb(log?: SystemLogEntry): void {
   if (!log) return;
   db.prepare(
     `INSERT OR REPLACE INTO system_logs (id, time, category, action, target, detail, actor, actor_role)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(log.id, log.time, log.category, log.action, log.target, log.detail, log.actor, log.actorRole);
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    log.id,
+    log.time,
+    log.category,
+    log.action,
+    log.target,
+    log.detail,
+    log.actor,
+    log.actorRole
+  );
 }
 
-export function getResourceVersion(resource: 'subjects' | 'criteria' | 'users', id: string): number {
-  const row = db.prepare(`SELECT version FROM ${resource} WHERE id = ?`).get(id) as { version: number } | undefined;
+export function getResourceVersion(
+  resource: 'subjects' | 'criteria' | 'users',
+  id: string
+): number {
+  const row = db.prepare(`SELECT version FROM ${resource} WHERE id = ?`).get(id) as
+    { version: number } | undefined;
   return row?.version ?? 0;
 }
 
 export function getScoreVersion(subjectId: string, period: string): number {
-  const row = db.prepare('SELECT version FROM scores WHERE subject_id = ? AND period = ?')
+  const row = db
+    .prepare('SELECT version FROM scores WHERE subject_id = ? AND period = ?')
     .get(subjectId, period) as { version: number } | undefined;
   return row?.version ?? 0;
 }
 
 export function getProcessedScoreRequest(requestId: string): number | null {
-  const row = db.prepare(
-    'SELECT response_version FROM idempotency_requests WHERE request_id = ?',
-  ).get(requestId) as { response_version: number } | undefined;
+  const row = db
+    .prepare('SELECT response_version FROM idempotency_requests WHERE request_id = ?')
+    .get(requestId) as { response_version: number } | undefined;
   return row?.response_version ?? null;
 }
 
@@ -936,13 +1042,13 @@ export function upsertScoreDb(
   sc: ScoreEntry,
   auditLog?: AuditLogEntry,
   systemLog?: SystemLogEntry,
-  requestId?: string,
+  requestId?: string
 ): number {
   return runInTx(() => {
     if (requestId) {
-      const processed = db.prepare(
-        'SELECT response_version FROM idempotency_requests WHERE request_id = ?',
-      ).get(requestId) as { response_version: number } | undefined;
+      const processed = db
+        .prepare('SELECT response_version FROM idempotency_requests WHERE request_id = ?')
+        .get(requestId) as { response_version: number } | undefined;
       if (processed) return processed.response_version;
     }
 
@@ -952,7 +1058,7 @@ export function upsertScoreDb(
         subject_id, period, criteria_json, self_criteria_json, criterion_notes_json,
         article14_violation, article14_items_json, events_json, manual_adjust,
         reason, final_score, manual_score, manual_note, finalized, status, updated, updated_by, version, demo_batch_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       sc.subjectId,
       sc.period,
@@ -972,13 +1078,13 @@ export function upsertScoreDb(
       sc.updated,
       sc.updatedBy,
       nextVersion,
-      sc.demoBatchId ?? null,
+      sc.demoBatchId ?? null
     );
 
     if (auditLog) {
       db.prepare(
         `INSERT OR REPLACE INTO audit_logs (id, time, month, subject_id, subject_name, prev, next, reason, user_name, status, demo_batch_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         auditLog.id,
         auditLog.time,
@@ -990,14 +1096,14 @@ export function upsertScoreDb(
         auditLog.reason,
         auditLog.user,
         auditLog.status,
-        auditLog.demoBatchId ?? null,
+        auditLog.demoBatchId ?? null
       );
     }
 
     appendSystemLogDb(systemLog);
     if (requestId) {
       db.prepare(
-        'INSERT INTO idempotency_requests (request_id, response_version, created_at) VALUES (?, ?, ?)',
+        'INSERT INTO idempotency_requests (request_id, response_version, created_at) VALUES (?, ?, ?)'
       ).run(requestId, nextVersion, new Date().toISOString());
       // Keep the idempotency ledger bounded; retries older than 30 days are
       // outside the supported retry window.
@@ -1006,7 +1112,6 @@ export function upsertScoreDb(
     return nextVersion;
   });
 }
-
 
 export interface DemoScoreBatchSummary {
   id: string;
@@ -1036,26 +1141,44 @@ function listMonthsInclusive(start: string, end: string): string[] {
   while (year < endYear || (year === endYear && month <= endMonth)) {
     months.push(`${year}-${String(month).padStart(2, '0')}`);
     month += 1;
-    if (month > 12) { month = 1; year += 1; }
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
   }
   return months;
 }
 
 export function readDemoScoreBatches(): DemoScoreBatchSummary[] {
-  return (db.prepare(`
+  return (
+    db
+      .prepare(
+        `
     SELECT b.id, b.created_at, b.created_by, b.period_start, b.period_end,
       b.subject_count, COUNT(s.subject_id) AS score_count
     FROM demo_score_batches b
     LEFT JOIN scores s ON s.demo_batch_id = b.id
     GROUP BY b.id
     ORDER BY b.created_at DESC
-  `).all() as Array<{
-    id: string; created_at: string; created_by: string; period_start: string;
-    period_end: string; subject_count: number; score_count: number;
-  }>).map((row) => ({
-    id: row.id, createdAt: row.created_at, createdBy: row.created_by,
-    periodStart: row.period_start, periodEnd: row.period_end,
-    subjectCount: row.subject_count, scoreCount: row.score_count,
+  `
+      )
+      .all() as Array<{
+      id: string;
+      created_at: string;
+      created_by: string;
+      period_start: string;
+      period_end: string;
+      subject_count: number;
+      score_count: number;
+    }>
+  ).map((row) => ({
+    id: row.id,
+    createdAt: row.created_at,
+    createdBy: row.created_by,
+    periodStart: row.period_start,
+    periodEnd: row.period_end,
+    subjectCount: row.subject_count,
+    scoreCount: row.score_count,
   }));
 }
 
@@ -1066,26 +1189,43 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
   const batchId = `demo-${crypto.randomUUID()}`;
   const createdAt = new Date().toISOString();
   return runInTx(() => {
-    const subjects = db.prepare(`
+    const subjects = db
+      .prepare(
+        `
       SELECT id, name FROM subjects
       ORDER BY group_name, name
-    `).all() as Array<{ id: string; name: string }>;
-    if (subjects.length === 0) throw new Error('Chưa có quân nhân trong cơ sở dữ liệu để tạo dữ liệu mẫu.');
+    `
+      )
+      .all() as Array<{ id: string; name: string }>;
+    if (subjects.length === 0)
+      throw new Error('Chưa có quân nhân trong cơ sở dữ liệu để tạo dữ liệu mẫu.');
 
-    const allCriteria = db.prepare(`
+    const allCriteria = db
+      .prepare(
+        `
       SELECT id, code, parent_code, cat, max_score, active
       FROM criteria
       WHERE active = 1
       ORDER BY code
-    `).all() as Array<{
-      id: string; code: string; parent_code: string | null;
-      cat: string; max_score: number; active: number;
+    `
+      )
+      .all() as Array<{
+      id: string;
+      code: string;
+      parent_code: string | null;
+      cat: string;
+      max_score: number;
+      active: number;
     }>;
-    const subCriteria = allCriteria.filter((item) => item.cat === 'Tiêu chí phụ' && item.parent_code);
+    const subCriteria = allCriteria.filter(
+      (item) => item.cat === 'Tiêu chí phụ' && item.parent_code
+    );
     const parentsWithChildren = new Set(subCriteria.map((item) => item.parent_code));
     const scorable = [
       ...subCriteria,
-      ...allCriteria.filter((item) => item.cat === 'Tiêu chí chính' && !parentsWithChildren.has(item.code)),
+      ...allCriteria.filter(
+        (item) => item.cat === 'Tiêu chí chính' && !parentsWithChildren.has(item.code)
+      ),
     ];
     if (scorable.length === 0) throw new Error('Chưa có tiêu chí chấm điểm đang hoạt động.');
 
@@ -1114,68 +1254,122 @@ export function createDemoScoreBatch(createdBy: string): DemoScoreBatchSummary {
           criteriaSum += value;
         }
         const eventSeed = demoHash(`${subject.id}|${period}|events`);
-        const events: Array<{ id: string; title: string; points: number; type: 'bonus' | 'penalty'; date: string }> = [];
+        const events: Array<{
+          id: string;
+          title: string;
+          points: number;
+          type: 'bonus' | 'penalty';
+          date: string;
+        }> = [];
         const [year, month] = period.split('-').map(Number);
         const eventDate = `${period}-${String(5 + Math.floor(eventSeed * 20)).padStart(2, '0')}`;
         let bonus = 0;
         let penalty = 0;
         if (eventSeed > 0.28) {
           bonus = Math.round((0.5 + eventSeed * 1.5) * 10) / 10;
-          events.push({ id: `demo-event-${batchId}-${subject.id}-${period}-b`, title: 'Hoàn thành tốt nhiệm vụ đột xuất', points: bonus, type: 'bonus', date: eventDate });
+          events.push({
+            id: `demo-event-${batchId}-${subject.id}-${period}-b`,
+            title: 'Hoàn thành tốt nhiệm vụ đột xuất',
+            points: bonus,
+            type: 'bonus',
+            date: eventDate,
+          });
         }
-        if (eventSeed < 0.34 || (Math.floor(eventSeed * 100) % 7 === 0)) {
+        if (eventSeed < 0.34 || Math.floor(eventSeed * 100) % 7 === 0) {
           penalty = Math.round((0.5 + demoHash(`${subject.id}|${period}|penalty`) * 1.5) * 10) / 10;
-          events.push({ id: `demo-event-${batchId}-${subject.id}-${period}-p`, title: 'Nhắc nhở, rút kinh nghiệm trong thực hiện nhiệm vụ', points: -penalty, type: 'penalty', date: eventDate });
+          events.push({
+            id: `demo-event-${batchId}-${subject.id}-${period}-p`,
+            title: 'Nhắc nhở, rút kinh nghiệm trong thực hiện nhiệm vụ',
+            points: -penalty,
+            type: 'penalty',
+            date: eventDate,
+          });
         }
-        const finalScore = Math.round(Math.max(0, criteriaSum + Math.min(5, bonus) - penalty) * 10) / 10;
+        const finalScore =
+          Math.round(Math.max(0, criteriaSum + Math.min(5, bonus) - penalty) * 10) / 10;
         const updated = `${year}-${String(month).padStart(2, '0')}-28`;
-        const reason = 'DỮ LIỆU MẪU — phục vụ kiểm thử và trình diễn, không phải kết quả đánh giá chính thức.';
+        const reason =
+          'DỮ LIỆU MẪU — phục vụ kiểm thử và trình diễn, không phải kết quả đánh giá chính thức.';
         const result = insertScore.run(
-          subject.id, period, JSON.stringify(criteriaBreakdown), JSON.stringify(events),
-          reason, finalScore, updated, 'Dữ liệu mẫu', batchId,
+          subject.id,
+          period,
+          JSON.stringify(criteriaBreakdown),
+          JSON.stringify(events),
+          reason,
+          finalScore,
+          updated,
+          'Dữ liệu mẫu',
+          batchId
         );
         if (Number(result.changes) === 0) continue;
         scoreCount += 1;
         insertedSubjects.add(subject.id);
         const monthLabel = `${String(month).padStart(2, '0')}/${year}`;
         insertAudit.run(
-          `demo-audit-${batchId}-${subject.id}-${period}`, `${updated}T12:00:00.000Z`,
-          monthLabel, subject.id, subject.name, finalScore, reason, createdBy, batchId,
+          `demo-audit-${batchId}-${subject.id}-${period}`,
+          `${updated}T12:00:00.000Z`,
+          monthLabel,
+          subject.id,
+          subject.name,
+          finalScore,
+          reason,
+          createdBy,
+          batchId
         );
       }
     }
-    if (scoreCount === 0) throw new Error('Không có kết quả mới để tạo. Các quân nhân trong kỳ này có thể đã có điểm.');
-    db.prepare(`
+    if (scoreCount === 0)
+      throw new Error('Không có kết quả mới để tạo. Các quân nhân trong kỳ này có thể đã có điểm.');
+    db.prepare(
+      `
       INSERT INTO demo_score_batches (id, created_at, created_by, period_start, period_end, subject_count, score_count)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(batchId, createdAt, createdBy, periodStart, periodEnd, insertedSubjects.size, scoreCount);
+    `
+    ).run(batchId, createdAt, createdBy, periodStart, periodEnd, insertedSubjects.size, scoreCount);
     appendSystemLogDb({
-      id: `syslog-${batchId}`, time: createdAt, category: 'Hệ thống',
-      action: 'Tạo dữ liệu chấm điểm mẫu', target: batchId,
+      id: `syslog-${batchId}`,
+      time: createdAt,
+      category: 'Hệ thống',
+      action: 'Tạo dữ liệu chấm điểm mẫu',
+      target: batchId,
       detail: `Tạo ${scoreCount} kết quả cho ${insertedSubjects.size} quân nhân, kỳ ${periodStart} đến ${periodEnd}.`,
-      actor: createdBy, actorRole: 'Quản lý hệ thống',
+      actor: createdBy,
+      actorRole: 'Quản lý hệ thống',
     });
     return {
-      id: batchId, createdAt, createdBy, periodStart, periodEnd,
-      subjectCount: insertedSubjects.size, scoreCount,
+      id: batchId,
+      createdAt,
+      createdBy,
+      periodStart,
+      periodEnd,
+      subjectCount: insertedSubjects.size,
+      scoreCount,
     };
   });
 }
 
-
 export function deleteAllDemoScoreBatches(deletedBy: string): number {
   return runInTx(() => {
-    const batchCount = db.prepare('SELECT COUNT(*) AS count FROM demo_score_batches').get() as { count: number };
+    const batchCount = db.prepare('SELECT COUNT(*) AS count FROM demo_score_batches').get() as {
+      count: number;
+    };
     if (batchCount.count === 0) return 0;
-    db.prepare('DELETE FROM audit_logs WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)').run();
-    db.prepare('DELETE FROM scores WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)').run();
+    db.prepare(
+      'DELETE FROM audit_logs WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)'
+    ).run();
+    db.prepare(
+      'DELETE FROM scores WHERE demo_batch_id IN (SELECT id FROM demo_score_batches)'
+    ).run();
     db.prepare('DELETE FROM demo_score_batches').run();
     appendSystemLogDb({
-      id: `syslog-demo-delete-all-${crypto.randomUUID()}`, time: new Date().toISOString(),
-      category: 'Hệ thống', action: 'Xóa toàn bộ dữ liệu chấm điểm mẫu',
+      id: `syslog-demo-delete-all-${crypto.randomUUID()}`,
+      time: new Date().toISOString(),
+      category: 'Hệ thống',
+      action: 'Xóa toàn bộ dữ liệu chấm điểm mẫu',
       target: 'Tất cả các đợt dữ liệu mẫu',
       detail: `Đã xóa ${batchCount.count} đợt dữ liệu mẫu cùng kết quả và lịch sử liên quan; hồ sơ quân nhân và dữ liệu thật được giữ nguyên.`,
-      actor: deletedBy, actorRole: 'Quản lý hệ thống',
+      actor: deletedBy,
+      actorRole: 'Quản lý hệ thống',
     });
     return batchCount.count;
   });
@@ -1183,16 +1377,22 @@ export function deleteAllDemoScoreBatches(deletedBy: string): number {
 
 export function deleteDemoScoreBatch(batchId: string, deletedBy: string): void {
   runInTx(() => {
-    const batch = db.prepare('SELECT id FROM demo_score_batches WHERE id = ?').get(batchId) as { id: string } | undefined;
+    const batch = db.prepare('SELECT id FROM demo_score_batches WHERE id = ?').get(batchId) as
+      { id: string } | undefined;
     if (!batch) throw new Error('Không tìm thấy đợt dữ liệu mẫu.');
     db.prepare('DELETE FROM audit_logs WHERE demo_batch_id = ?').run(batchId);
     db.prepare('DELETE FROM scores WHERE demo_batch_id = ?').run(batchId);
     db.prepare('DELETE FROM demo_score_batches WHERE id = ?').run(batchId);
     appendSystemLogDb({
-      id: `syslog-demo-delete-${crypto.randomUUID()}`, time: new Date().toISOString(),
-      category: 'Hệ thống', action: 'Xóa đợt dữ liệu chấm điểm mẫu',
-      target: batchId, detail: 'Đã xóa kết quả chấm điểm và lịch sử thuộc đợt dữ liệu mẫu; hồ sơ quân nhân và dữ liệu thật được giữ nguyên.',
-      actor: deletedBy, actorRole: 'Quản lý hệ thống',
+      id: `syslog-demo-delete-${crypto.randomUUID()}`,
+      time: new Date().toISOString(),
+      category: 'Hệ thống',
+      action: 'Xóa đợt dữ liệu chấm điểm mẫu',
+      target: batchId,
+      detail:
+        'Đã xóa kết quả chấm điểm và lịch sử thuộc đợt dữ liệu mẫu; hồ sơ quân nhân và dữ liệu thật được giữ nguyên.',
+      actor: deletedBy,
+      actorRole: 'Quản lý hệ thống',
     });
   });
 }
@@ -1222,7 +1422,7 @@ export function deleteSubjectsDb(ids: string[], systemLogs: SystemLogEntry[] = [
 
 export function createSubjectDb(
   subject: Omit<SubjectRecord, 'id'>,
-  systemLog?: SystemLogEntry,
+  systemLog?: SystemLogEntry
 ): SubjectRecord {
   const createdSubject: SubjectRecord = { ...subject, id: crypto.randomUUID() };
   const version = upsertSubjectDb(createdSubject, systemLog);
@@ -1239,7 +1439,7 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       `INSERT OR REPLACE INTO subjects (
         id, subject_code, military_code, type, name, rank, org_level, position,
         group_name, joined, status, note, scoring_locked, manual_scorer_ids_json, changes_json, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       s.id,
       s.subjectCode ?? null,
@@ -1256,7 +1456,7 @@ export function upsertSubjectDb(s: SubjectRecord, systemLog?: SystemLogEntry): n
       s.scoringLocked ? 1 : 0,
       JSON.stringify(s.manualScorerIds ?? []),
       JSON.stringify(s.changes ?? []),
-      version,
+      version
     );
     appendSystemLogDb(systemLog);
     return version;
@@ -1269,7 +1469,7 @@ export function upsertCriterionDb(c: CriterionItem, systemLog?: SystemLogEntry):
     db.prepare(
       `INSERT OR REPLACE INTO criteria (
         id, code, parent_code, name, description, cat, max_score, def_score, range_label, levels, active, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       c.id,
       c.code,
@@ -1282,7 +1482,7 @@ export function upsertCriterionDb(c: CriterionItem, systemLog?: SystemLogEntry):
       c.rangeLabel ?? null,
       c.levels,
       c.active ? 1 : 0,
-      version,
+      version
     );
     appendSystemLogDb(systemLog);
     return version;
@@ -1298,14 +1498,14 @@ export function deleteCriterionDb(id: string, systemLog?: SystemLogEntry): void 
 
 export function replaceAllCriteriaDb(
   criteriaList: CriterionItem[],
-  systemLog?: SystemLogEntry,
+  systemLog?: SystemLogEntry
 ): void {
   runInTx(() => {
     db.prepare('DELETE FROM criteria').run();
     const insert = db.prepare(
       `INSERT INTO criteria (
         id, code, parent_code, name, description, cat, max_score, def_score, range_label, levels, active
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     for (const c of criteriaList) {
       insert.run(
@@ -1319,7 +1519,7 @@ export function replaceAllCriteriaDb(
         c.def,
         c.rangeLabel ?? null,
         c.levels,
-        c.active ? 1 : 0,
+        c.active ? 1 : 0
       );
     }
     appendSystemLogDb(systemLog);
@@ -1327,12 +1527,11 @@ export function replaceAllCriteriaDb(
 }
 
 export async function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): Promise<number> {
-  const existing = db
-    .prepare('SELECT password_hash FROM users WHERE id = ?')
-    .get(u.id) as { password_hash: string } | undefined;
+  const existing = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(u.id) as
+    { password_hash: string } | undefined;
   const pwHash = u.password?.trim()
     ? await hashPassword(u.password)
-    : existing?.password_hash || await unusablePasswordHash();
+    : existing?.password_hash || (await unusablePasswordHash());
 
   return runInTx(() => {
     const version = getResourceVersion('users', u.id) + 1;
@@ -1340,10 +1539,12 @@ export async function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): P
     db.prepare(
       `INSERT OR REPLACE INTO users (
         id, username, name, role, role_key, scope, active, is_super_admin, avatar_url, password_hash, version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       u.id,
-      String(u.username ?? '').trim().toLowerCase(),
+      String(u.username ?? '')
+        .trim()
+        .toLowerCase(),
       u.name,
       u.role,
       u.roleKey,
@@ -1352,21 +1553,31 @@ export async function upsertUserDb(u: SystemUser, systemLog?: SystemLogEntry): P
       u.isSuperAdmin ? 1 : 0,
       u.avatarUrl ?? null,
       pwHash,
-      version,
+      version
     );
     appendSystemLogDb(systemLog);
     return version;
   });
 }
 
-export function addOrgUnitDb(name: string, systemLog?: SystemLogEntry, parentName: string | null = null): void {
+export function addOrgUnitDb(
+  name: string,
+  systemLog?: SystemLogEntry,
+  parentName: string | null = null
+): void {
   runInTx(() => {
     const cleanName = name.trim();
     const key = parentName ? `${parentName} / ${cleanName}` : cleanName;
     const exists = db.prepare('SELECT 1 FROM org_units WHERE name = ?').get(key);
     if (exists) throw new Error('Đơn vị đã tồn tại trong nhánh này.');
-    const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), -1) as m FROM org_units').get() as { m: number }).m;
-    db.prepare('INSERT INTO org_units (name, sort_order, parent_name) VALUES (?, ?, ?)').run(key, maxOrder + 1, parentName || null);
+    const maxOrder = (
+      db.prepare('SELECT COALESCE(MAX(sort_order), -1) as m FROM org_units').get() as { m: number }
+    ).m;
+    db.prepare('INSERT INTO org_units (name, sort_order, parent_name) VALUES (?, ?, ?)').run(
+      key,
+      maxOrder + 1,
+      parentName || null
+    );
     appendSystemLogDb(systemLog);
   });
 }
@@ -1375,17 +1586,32 @@ export function renameOrgUnitDb(
   prevName: string,
   nextName: string,
   systemLog?: SystemLogEntry,
-  parentName: string | null = null,
+  parentName: string | null = null
 ): void {
   runInTx(() => {
-    const rows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
+    const rows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{
+      name: string;
+      parent_name: string | null;
+    }>;
     const descendants = getOrgUnitDescendants(prevName);
     const newRoot = parentName ? `${parentName} / ${nextName.trim()}` : nextName.trim();
-    const mapping = new Map(descendants.map((oldName) => [oldName, oldName === prevName ? newRoot : newRoot + oldName.slice(prevName.length)]));
-    const temporary = new Map(descendants.map((oldName, index) => [oldName, `__org_move_${Date.now()}_${index}__`]));
-    const users = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
+    const mapping = new Map(
+      descendants.map((oldName) => [
+        oldName,
+        oldName === prevName ? newRoot : newRoot + oldName.slice(prevName.length),
+      ])
+    );
+    const temporary = new Map(
+      descendants.map((oldName, index) => [oldName, `__org_move_${Date.now()}_${index}__`])
+    );
+    const users = db.prepare('SELECT id, scope FROM users').all() as Array<{
+      id: string;
+      scope: string;
+    }>;
     const updateUser = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
-    const updateSubject = db.prepare('UPDATE subjects SET group_name = ?, version = version + 1 WHERE group_name = ?');
+    const updateSubject = db.prepare(
+      'UPDATE subjects SET group_name = ?, version = version + 1 WHERE group_name = ?'
+    );
 
     for (const [oldName, tempName] of temporary) {
       db.prepare('UPDATE org_units SET name = ? WHERE name = ?').run(tempName, oldName);
@@ -1394,14 +1620,22 @@ export function renameOrgUnitDb(
     for (const user of users) {
       const parts = user.scope.split(',').map((part) => part.trim());
       const updated = parts.map((part) => temporary.get(part) ?? part);
-      if (updated.some((part, index) => part !== parts[index])) updateUser.run(updated.join(', '), user.id);
+      if (updated.some((part, index) => part !== parts[index]))
+        updateUser.run(updated.join(', '), user.id);
     }
 
     for (const [oldName, tempName] of temporary) {
       const finalName = mapping.get(oldName)!;
       const oldParent = rows.find((row) => row.name === oldName)?.parent_name ?? null;
-      const finalParent = oldName === prevName ? parentName : (oldParent ? mapping.get(oldParent) ?? oldParent : null);
-      db.prepare('UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?').run(finalName, finalParent, tempName);
+      const finalParent =
+        oldName === prevName
+          ? parentName
+          : oldParent
+            ? (mapping.get(oldParent) ?? oldParent)
+            : null;
+      db.prepare(
+        'UPDATE org_units SET name = ?, parent_name = ?, version = version + 1 WHERE name = ?'
+      ).run(finalName, finalParent, tempName);
       updateSubject.run(finalName, tempName);
     }
     for (const user of users) {
@@ -1410,18 +1644,27 @@ export function renameOrgUnitDb(
         const oldName = [...temporary.entries()].find(([, tempName]) => tempName === part)?.[0];
         return oldName ? mapping.get(oldName)! : part;
       });
-      if (updated.some((part, index) => part !== parts[index])) updateUser.run(updated.join(', '), user.id);
+      if (updated.some((part, index) => part !== parts[index]))
+        updateUser.run(updated.join(', '), user.id);
     }
     appendSystemLogDb(systemLog);
   });
 }
 
 export function getOrgUnitDescendants(name: string): string[] {
-  const rows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{ name: string; parent_name: string | null }>;
+  const rows = db.prepare('SELECT name, parent_name FROM org_units').all() as Array<{
+    name: string;
+    parent_name: string | null;
+  }>;
   const children = new Map<string, string[]>();
-  for (const row of rows) if (row.parent_name) children.set(row.parent_name, [...(children.get(row.parent_name) ?? []), row.name]);
+  for (const row of rows)
+    if (row.parent_name)
+      children.set(row.parent_name, [...(children.get(row.parent_name) ?? []), row.name]);
   const result: string[] = [];
-  const visit = (current: string) => { result.push(current); for (const child of children.get(current) ?? []) visit(child); };
+  const visit = (current: string) => {
+    result.push(current);
+    for (const child of children.get(current) ?? []) visit(child);
+  };
   visit(name);
   return result;
 }
@@ -1432,15 +1675,27 @@ export function deleteOrgUnitDb(name: string, systemLog?: SystemLogEntry): void 
     if (descendants.length) {
       const placeholders = descendants.map(() => '?').join(', ');
       db.prepare('DELETE FROM org_units WHERE name IN (' + placeholders + ')').run(...descendants);
-      const affectedSubjects = db.prepare('SELECT id FROM subjects WHERE group_name IN (' + placeholders + ')').all(...descendants) as Array<{ id: string }>;
+      const affectedSubjects = db
+        .prepare('SELECT id FROM subjects WHERE group_name IN (' + placeholders + ')')
+        .all(...descendants) as Array<{ id: string }>;
       const removeScores = db.prepare('DELETE FROM scores WHERE subject_id = ?');
       const removeAudits = db.prepare('DELETE FROM audit_logs WHERE subject_id = ?');
       const removeSubject = db.prepare('DELETE FROM subjects WHERE id = ?');
-      for (const subject of affectedSubjects) { removeScores.run(subject.id); removeAudits.run(subject.id); removeSubject.run(subject.id); }
-      const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{ id: string; scope: string }>;
+      for (const subject of affectedSubjects) {
+        removeScores.run(subject.id);
+        removeAudits.run(subject.id);
+        removeSubject.run(subject.id);
+      }
+      const allUsers = db.prepare('SELECT id, scope FROM users').all() as Array<{
+        id: string;
+        scope: string;
+      }>;
       const update = db.prepare('UPDATE users SET scope = ?, version = version + 1 WHERE id = ?');
       for (const user of allUsers) {
-        const parts = user.scope.split(',').map((part) => part.trim()).filter(Boolean);
+        const parts = user.scope
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean);
         const kept = parts.filter((part) => !descendants.includes(part));
         if (kept.length !== parts.length) update.run(kept.join(', '), user.id);
       }
@@ -1452,64 +1707,71 @@ export function deleteOrgUnitDb(name: string, systemLog?: SystemLogEntry): void 
 export function saveThresholdsDb(
   thresholds: ThresholdConfig,
   audit?: ThresholdAuditEntry,
-  systemLog?: SystemLogEntry,
+  systemLog?: SystemLogEntry
 ): void {
   runInTx(() => {
-    db.prepare(`INSERT INTO app_settings (key, value_json, version) VALUES ('thresholds', ?, 1) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`).run(JSON.stringify(thresholds));
+    db.prepare(
+      `INSERT INTO app_settings (key, value_json, version) VALUES ('thresholds', ?, 1) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`
+    ).run(JSON.stringify(thresholds));
     if (audit) {
       db.prepare(
         `INSERT OR REPLACE INTO threshold_audits (id, time, target, thresholds, change_details_json, user_name)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?)`
       ).run(
         audit.id,
         audit.time,
         audit.target,
         audit.thresholds,
         audit.changeDetails ? JSON.stringify(audit.changeDetails) : null,
-        audit.user,
+        audit.user
       );
     }
     appendSystemLogDb(systemLog);
   });
 }
 
-
 const DEFAULT_LOGIN_BACKGROUND = '/assets/login-background-single.png';
 
 function readAppSettingValue<T>(key: string): T | null {
   const row = db.prepare('SELECT value_json FROM app_settings WHERE key = ?').get(key) as
-    | { value_json: string }
-    | undefined;
+    { value_json: string } | undefined;
   if (!row) return null;
-  try { return JSON.parse(row.value_json) as T; } catch { return null; }
+  try {
+    return JSON.parse(row.value_json) as T;
+  } catch {
+    return null;
+  }
 }
 
 function writeAppSettingValue(key: string, value: unknown): void {
-  db.prepare(`INSERT INTO app_settings (key, value_json, version)
+  db.prepare(
+    `INSERT INTO app_settings (key, value_json, version)
     VALUES (?, ?, 1)
-    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`)
-    .run(key, JSON.stringify(value));
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, version = app_settings.version + 1`
+  ).run(key, JSON.stringify(value));
 }
 
 export function readLoginSettingsDb(): { background: string } {
   const background = readAppSettingValue<unknown>('login_background');
   return {
-    background: typeof background === 'string' && background.trim() ? background : DEFAULT_LOGIN_BACKGROUND,
+    background:
+      typeof background === 'string' && background.trim() ? background : DEFAULT_LOGIN_BACKGROUND,
   };
 }
 
 export function saveLoginSettingsDb(background: string): void {
-  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(background) &&
-      background !== DEFAULT_LOGIN_BACKGROUND) {
+  if (
+    !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(background) &&
+    background !== DEFAULT_LOGIN_BACKGROUND
+  ) {
     throw new Error('Ảnh nền không hợp lệ. Vui lòng chọn ảnh PNG, JPEG hoặc WebP.');
   }
-  if (background.length > 8 * 1024 * 1024) throw new Error('Ảnh nền sau xử lý vượt quá dung lượng cho phép.');
+  if (background.length > 8 * 1024 * 1024)
+    throw new Error('Ảnh nền sau xử lý vượt quá dung lượng cho phép.');
   runInTx(() => {
     writeAppSettingValue('login_background', background);
   });
 }
-
-
 
 /**
  * Chốt điểm cuối tháng cho các quân nhân đang hoạt động chưa có kết quả.
@@ -1523,15 +1785,25 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
   return runInTx(() => {
     if (readAppSettingValue<boolean>(markerKey)) return 0;
 
-    const mainCriteria = db.prepare(
-      "SELECT code, max_score FROM criteria WHERE cat = 'Tiêu chí chính' AND active = 1",
-    ).all() as Array<{ code: string; max_score: number }>;
-    const allSubCriteria = db.prepare(
-      "SELECT code, parent_code, max_score, active FROM criteria WHERE cat = 'Tiêu chí phụ'",
-    ).all() as Array<{ code: string; parent_code: string | null; max_score: number; active: number }>;
+    const mainCriteria = db
+      .prepare("SELECT code, max_score FROM criteria WHERE cat = 'Tiêu chí chính' AND active = 1")
+      .all() as Array<{ code: string; max_score: number }>;
+    const allSubCriteria = db
+      .prepare(
+        "SELECT code, parent_code, max_score, active FROM criteria WHERE cat = 'Tiêu chí phụ'"
+      )
+      .all() as Array<{
+      code: string;
+      parent_code: string | null;
+      max_score: number;
+      active: number;
+    }>;
     const knownMainCodes = new Set(
-      (db.prepare("SELECT code FROM criteria WHERE cat = 'Tiêu chí chính'").all() as Array<{ code: string }>)
-        .map((item) => item.code),
+      (
+        db.prepare("SELECT code FROM criteria WHERE cat = 'Tiêu chí chính'").all() as Array<{
+          code: string;
+        }>
+      ).map((item) => item.code)
     );
     const selectedCriteria = [
       ...mainCriteria.flatMap((main) => {
@@ -1541,17 +1813,19 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
           : [{ code: main.code, max_score: main.max_score }];
       }),
       ...allSubCriteria.filter(
-        (item) => item.active === 1 && (!item.parent_code || !knownMainCodes.has(item.parent_code)),
+        (item) => item.active === 1 && (!item.parent_code || !knownMainCodes.has(item.parent_code))
       ),
     ];
     const criteriaBreakdown = Object.fromEntries(
-      selectedCriteria.map((item) => [item.code, item.max_score]),
+      selectedCriteria.map((item) => [item.code, item.max_score])
     );
-    const subjects = db.prepare(
-      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NULL))",
-    ).all() as Array<{ id: string; name: string }>;
+    const subjects = db
+      .prepare(
+        "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NULL))"
+      )
+      .all() as Array<{ id: string; name: string }>;
     const existingScore = db.prepare(
-      'SELECT finalized, criteria_json, events_json, article14_violation, final_score FROM scores WHERE subject_id = ? AND period = ?',
+      'SELECT finalized, criteria_json, events_json, article14_violation, final_score FROM scores WHERE subject_id = ? AND period = ?'
     );
     const insertScore = db.prepare(`
       INSERT INTO scores (
@@ -1571,12 +1845,17 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Hệ thống tự động', 'Đã lưu')
     `);
     const insertNotification = db.prepare(
-      'INSERT INTO notifications (id, message, time, read) VALUES (?, ?, ?, 0)',
+      'INSERT INTO notifications (id, message, time, read) VALUES (?, ?, ?, 0)'
     );
     const now = new Date();
     const dateParts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
     }).formatToParts(now);
     const part = (type: string) => dateParts.find((item) => item.type === type)?.value ?? '';
     const dateText = `${part('day')}/${part('month')}/${part('year')}`;
@@ -1587,22 +1866,33 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
     const calculateBreakdownFinalScore = (
       breakdown: Record<string, number>,
       eventsJson: string,
-      article14Violation: boolean,
+      article14Violation: boolean
     ): number => {
       if (article14Violation) return 0;
       const criteriaTotal = Object.values(breakdown).reduce(
         (sum, value) => sum + (Number.isFinite(value) ? value : 0),
-        0,
+        0
       );
       const events = JSON.parse(eventsJson) as Array<{ points: number }>;
-      const bonus = Math.min(5, events.filter((event) => event.points >= 0).reduce((sum, event) => sum + event.points, 0));
-      const penalty = events.filter((event) => event.points < 0).reduce((sum, event) => sum + Math.abs(event.points), 0);
+      const bonus = Math.min(
+        5,
+        events.filter((event) => event.points >= 0).reduce((sum, event) => sum + event.points, 0)
+      );
+      const penalty = events
+        .filter((event) => event.points < 0)
+        .reduce((sum, event) => sum + Math.abs(event.points), 0);
       return Math.round(Math.max(0, criteriaTotal + bonus - penalty) * 10) / 10;
     };
 
     for (const subject of subjects) {
       const existing = existingScore.get(subject.id, period) as
-        | { finalized: number; criteria_json: string | null; events_json: string; article14_violation: number; final_score: number }
+        | {
+            finalized: number;
+            criteria_json: string | null;
+            events_json: string;
+            article14_violation: number;
+            final_score: number;
+          }
         | undefined;
       if (existing && existing.finalized !== 0) continue;
 
@@ -1615,9 +1905,14 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
       if (existing) {
         try {
           const parsedCriteria = existing.criteria_json
-            ? JSON.parse(existing.criteria_json) as Record<string, number>
+            ? (JSON.parse(existing.criteria_json) as Record<string, number>)
             : null;
-          if (parsedCriteria && typeof parsedCriteria === 'object' && !Array.isArray(parsedCriteria)) finalBreakdown = parsedCriteria;
+          if (
+            parsedCriteria &&
+            typeof parsedCriteria === 'object' &&
+            !Array.isArray(parsedCriteria)
+          )
+            finalBreakdown = parsedCriteria;
         } catch {
           finalBreakdown = criteriaBreakdown;
         }
@@ -1626,17 +1921,45 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
         previousScore = existing.final_score;
       }
 
-      const finalScore = calculateBreakdownFinalScore(finalBreakdown, eventsJson, article14Violation);
+      const finalScore = calculateBreakdownFinalScore(
+        finalBreakdown,
+        eventsJson,
+        article14Violation
+      );
       if (existing) {
-        finalizeDraft.run(JSON.stringify(finalBreakdown), finalScore, reason, dateText, subject.id, period);
+        finalizeDraft.run(
+          JSON.stringify(finalBreakdown),
+          finalScore,
+          reason,
+          dateText,
+          subject.id,
+          period
+        );
       } else {
-        insertScore.run(subject.id, period, JSON.stringify(finalBreakdown), JSON.stringify(finalBreakdown), reason, finalScore, dateText);
+        insertScore.run(
+          subject.id,
+          period,
+          JSON.stringify(finalBreakdown),
+          JSON.stringify(finalBreakdown),
+          reason,
+          finalScore,
+          dateText
+        );
       }
-      insertAudit.run(crypto.randomUUID(), timeText, monthText, subject.id, subject.name, previousScore, finalScore, reason);
+      insertAudit.run(
+        crypto.randomUUID(),
+        timeText,
+        monthText,
+        subject.id,
+        subject.name,
+        previousScore,
+        finalScore,
+        reason
+      );
       insertNotification.run(
         crypto.randomUUID(),
         `Hệ thống đã tự động chốt điểm thi đua ${subject.name} (${finalScore.toFixed(1)}) cho tháng ${monthText}.`,
-        'Vừa xong',
+        'Vừa xong'
       );
       saved += 1;
     }

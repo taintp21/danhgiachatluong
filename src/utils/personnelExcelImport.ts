@@ -21,7 +21,7 @@ export async function parsePersonnelExcelFile(
   file: File,
   subjects: SubjectRecord[],
   unitHierarchy: UnitHierarchyItem[],
-  orgUnits: string[],
+  orgUnits: string[]
 ): Promise<ParsedPersonnelExcel | null> {
   const importHierarchy = unitHierarchy.length
     ? unitHierarchy
@@ -37,17 +37,24 @@ export async function parsePersonnelExcelFile(
   const rows: PersonnelImportRow[] = [];
 
   // Compare business identity fields, never Excel or database-generated IDs.
-  const normalizeDuplicateField = (value: unknown) => String(value ?? '')
-    .normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
+  const normalizeDuplicateField = (value: unknown) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLocaleLowerCase('vi-VN');
   const duplicateKey = (
-    subject: Pick<SubjectRecord, 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>,
-  ) => [
-    subject.subjectCode,
-    subject.name,
-    subject.rank,
-    subject.position,
-    normalizeOrgUnitLookupName(subject.group),
-  ].map(normalizeDuplicateField).join('|');
+    subject: Pick<SubjectRecord, 'subjectCode' | 'name' | 'rank' | 'position' | 'group'>
+  ) =>
+    [
+      subject.subjectCode,
+      subject.name,
+      subject.rank,
+      subject.position,
+      normalizeOrgUnitLookupName(subject.group),
+    ]
+      .map(normalizeDuplicateField)
+      .join('|');
 
   const existingKeys = new Set(subjects.map(duplicateKey));
   const importedKeys = new Set<string>();
@@ -58,23 +65,25 @@ export async function parsePersonnelExcelFile(
     'Ngừng quản lý',
   ];
   const normalizePersonnelGroup = (value: string): string => {
-    const normalized = value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('vi-VN');
+    const normalized = value
+      .normalize('NFC')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLocaleUpperCase('vi-VN');
     if (
-      normalized.includes('QUÂN NHÂN CHUYÊN NGHIỆP')
-      || /(?:^|[^A-Z0-9])QNCN(?:$|[^A-Z0-9])/.test(normalized)
-    ) return 'QNCN';
-    if (
-      normalized.includes('SĨ QUAN')
-      || /(?:^|[^A-Z0-9])SQ(?:$|[^A-Z0-9])/.test(normalized)
-    ) return 'SQ';
+      normalized.includes('QUÂN NHÂN CHUYÊN NGHIỆP') ||
+      /(?:^|[^A-Z0-9])QNCN(?:$|[^A-Z0-9])/.test(normalized)
+    )
+      return 'QNCN';
+    if (normalized.includes('SĨ QUAN') || /(?:^|[^A-Z0-9])SQ(?:$|[^A-Z0-9])/.test(normalized))
+      return 'SQ';
     return '';
   };
 
   worksheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
-    const cells = Array.from(
-      { length: 7 },
-      (_, index) => String(row.getCell(index + 1).text || '').trim(),
+    const cells = Array.from({ length: 7 }, (_, index) =>
+      String(row.getCell(index + 1).text || '').trim()
     );
     if (cells.every((value) => !value)) return;
 
@@ -87,7 +96,7 @@ export async function parsePersonnelExcelFile(
     if (!subjectCode || !['SQ', 'QNCN'].includes(subjectCode)) {
       rowErrors.push('Nhóm không đúng danh mục');
     }
-    if (!MILITARY_RANKS.includes(level as typeof MILITARY_RANKS[number])) {
+    if (!MILITARY_RANKS.includes(level as (typeof MILITARY_RANKS)[number])) {
       rowErrors.push('Cấp bậc không nằm trong danh mục');
     }
 
@@ -97,7 +106,10 @@ export async function parsePersonnelExcelFile(
       rowErrors.push('Thiếu thông tin đơn vị');
     } else {
       // Accept parent/child paths such as "Tiểu đoàn 93 / Đại đội 1".
-      const pathParts = group.split(/\s*(?:\/|>|›|→)\s*/).map((part) => part.trim()).filter(Boolean);
+      const pathParts = group
+        .split(/\s*(?:\/|>|›|→)\s*/)
+        .map((part) => part.trim())
+        .filter(Boolean);
       const hierarchySource = importHierarchy.length
         ? importHierarchy
         : orgUnits.map((name) => ({ name, parentName: null as string | null }));
@@ -106,18 +118,16 @@ export async function parsePersonnelExcelFile(
       const singleRoot = rootUnits.length === 1 ? rootUnits[0] : null;
       const normalizedParts = pathParts.map(normalizeOrgUnitLookupName);
       const normalizedRoot = singleRoot ? normalizeOrgUnitLookupName(singleRoot.name) : '';
-      const lookupParts = singleRoot && normalizedParts[0] !== normalizedRoot
-        ? [normalizedRoot, ...normalizedParts]
-        : normalizedParts;
+      const lookupParts =
+        singleRoot && normalizedParts[0] !== normalizedRoot
+          ? [normalizedRoot, ...normalizedParts]
+          : normalizedParts;
 
       const hierarchyByName = new Map<string, UnitHierarchyItem>();
       hierarchySource.forEach((unit) => {
         hierarchyByName.set(normalizeOrgUnitLookupName(unit.name), unit);
       });
-      const getUnitPath = (
-        unit: UnitHierarchyItem,
-        seen = new Set<string>(),
-      ): string[] => {
+      const getUnitPath = (unit: UnitHierarchyItem, seen = new Set<string>()): string[] => {
         const unitKey = normalizeOrgUnitLookupName(unit.name);
         if (seen.has(unitKey)) {
           const fallbackParts = unit.name.split(/\s*\/\s*/).filter(Boolean);
@@ -126,7 +136,10 @@ export async function parsePersonnelExcelFile(
         seen.add(unitKey);
 
         // Current data stores full paths; older data may store a leaf and parentName.
-        const storedParts = unit.name.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
+        const storedParts = unit.name
+          .split(/\s*\/\s*/)
+          .map((part) => part.trim())
+          .filter(Boolean);
         if (storedParts.length > 1) return storedParts;
         if (!unit.parentName) return [unit.name];
 
@@ -142,18 +155,30 @@ export async function parsePersonnelExcelFile(
       const matchingUnits = leafCandidates.filter((unit) => {
         if (lookupParts.length === 1) return true;
         const candidatePath = getUnitPath(unit).map(normalizeOrgUnitLookupName);
-        return candidatePath.length === lookupParts.length
-          && candidatePath.every((part, index) => part === lookupParts[index]);
+        return (
+          candidatePath.length === lookupParts.length &&
+          candidatePath.every((part, index) => part === lookupParts[index])
+        );
       });
 
       if (matchingUnits.length === 1) {
         resolvedGroup = matchingUnits[0].name;
         unitDisplay = getUnitPath(matchingUnits[0]).join(' / ');
       } else if (matchingUnits.length > 1) {
-        rowErrors.push('Đường dẫn đơn vị “' + group + '” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.');
+        rowErrors.push(
+          'Đường dẫn đơn vị “' +
+            group +
+            '” khớp với nhiều đơn vị trong hệ thống. Vui lòng nhập rõ đơn vị cha.'
+        );
       } else if (leafCandidates.length > 0 && lookupParts.length > 1) {
         const availablePaths = leafCandidates.map((unit) => getUnitPath(unit).join(' / '));
-        rowErrors.push('Đường dẫn “' + group + '” không khớp cây đơn vị. Đường dẫn hiện có: ' + availablePaths.join('; ') + '.');
+        rowErrors.push(
+          'Đường dẫn “' +
+            group +
+            '” không khớp cây đơn vị. Đường dẫn hiện có: ' +
+            availablePaths.join('; ') +
+            '.'
+        );
       } else {
         rowErrors.push('Không tồn tại đơn vị trong hệ thống: “' + group + '”');
       }
@@ -177,7 +202,9 @@ export async function parsePersonnelExcelFile(
     if (!rowErrors.length) {
       const key = duplicateKey(candidate);
       if (existingKeys.has(key)) {
-        rowErrors.push('Hồ sơ quân nhân đã tồn tại trong hệ thống (trùng tên, cấp bậc, chức vụ và đơn vị)');
+        rowErrors.push(
+          'Hồ sơ quân nhân đã tồn tại trong hệ thống (trùng tên, cấp bậc, chức vụ và đơn vị)'
+        );
       } else if (importedKeys.has(key)) {
         rowErrors.push('Bị trùng với một dòng khác trong file Excel');
       } else {

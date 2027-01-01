@@ -65,7 +65,7 @@ const ROUTE_PATHS: Record<RouteId, string> = {
 
 export function buildUrlForRoute(
   route: RouteId,
-  options?: { subjectId?: string; scrollToId?: string },
+  options?: { subjectId?: string; scrollToId?: string }
 ): string {
   const basePath = ROUTE_PATHS[route] || '/tong-quan';
   const subjectId = options?.subjectId?.trim();
@@ -93,7 +93,7 @@ export function buildUrlForRoute(
 
 export function parseLocationToRoute(
   pathname: string,
-  hash: string,
+  hash: string
 ): {
   route: RouteId;
   subjectId: string;
@@ -224,4 +224,3 @@ export function parseLocationToRoute(
 export function getRouteLabel(route: RouteId): string {
   return ROUTE_LABELS[route] || 'Tổng quan';
 }
-

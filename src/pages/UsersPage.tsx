@@ -4,19 +4,12 @@ import { Layout } from '../components/Layout';
 import { UsersTable } from '../components/UsersTable';
 import { UsersToolbar } from '../components/UsersToolbar';
 import { useAppData } from '../context/AppDataContext';
-import { MAIN_ADMIN_SCOPE, SYSTEM_ADMIN_SCOPE } from '../data/initialData';
+import { SYSTEM_ADMIN_SCOPE } from '../data/initialData';
 import { scopesOverlap, userHasScope } from '../utils/scopeUtils';
 import { getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions } from '../utils/orgUnitDisplay';
 
 export function UsersPage() {
-  const {
-    isAdmin,
-    currentUser,
-    users,
-    orgUnits,
-    navigate,
-    showToast,
-  } = useAppData();
+  const { isAdmin, currentUser, users, orgUnits, navigate, showToast } = useAppData();
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -26,10 +19,8 @@ export function UsersPage() {
   const pageSize = 10;
 
   const visibleUsers = useMemo(
-    () => isAdmin
-      ? users
-      : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope)),
-    [users, isAdmin, currentUser?.scope],
+    () => (isAdmin ? users : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope))),
+    [users, isAdmin, currentUser?.scope]
   );
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, []);
   const scopedOrgUnits = isAdmin
@@ -53,7 +44,7 @@ export function UsersPage() {
           (activeScopeFilter === 'all' ||
             u.scope === activeScopeFilter ||
             userHasScope(u.scope, activeScopeFilter)) &&
-          (statusFilter === 'all' || (statusFilter === 'active' ? u.active : !u.active)),
+          (statusFilter === 'all' || (statusFilter === 'active' ? u.active : !u.active))
       )
       .sort((a, b) => {
         const aIsMainAdmin = a.id === 'usr-admin' || a.username.toLowerCase() === 'admin';
@@ -75,10 +66,15 @@ export function UsersPage() {
     navigate('user-form');
   };
 
-
-
   return (
-    <Layout title="Quản lý tài khoản" subtitle={isAdmin ? `${visibleUsers.length} tài khoản` : `${visibleUsers.length} tài khoản trong phạm vi phụ trách`}>
+    <Layout
+      title="Quản lý tài khoản"
+      subtitle={
+        isAdmin
+          ? `${visibleUsers.length} tài khoản`
+          : `${visibleUsers.length} tài khoản trong phạm vi phụ trách`
+      }
+    >
       {!isAdmin && (
         <section
           role="status"
@@ -86,7 +82,9 @@ export function UsersPage() {
         >
           <Lock className="w-4 h-4 shrink-0 text-primary" />
           <p className="font-body text-[13px]">
-            Chế độ chỉ xem: Chỉ tài khoản <span className="font-semibold text-on-surface">Quản lý hệ thống</span> mới có quyền thêm, sửa hoặc khóa tài khoản.
+            Chế độ chỉ xem: Chỉ tài khoản{' '}
+            <span className="font-semibold text-on-surface">Quản lý hệ thống</span> mới có quyền
+            thêm, sửa hoặc khóa tài khoản.
           </p>
         </section>
       )}
@@ -99,10 +97,22 @@ export function UsersPage() {
         visibleOrgUnits={visibleOrgUnits}
         hiddenTopLevelUnit={hiddenTopLevelUnit}
         isAdmin={isAdmin}
-        onSearchChange={(value) => { setSearch(value); setPage(1); }}
-        onRoleFilterChange={(value) => { setRoleFilter(value); setPage(1); }}
-        onScopeFilterChange={(value) => { setScopeFilter(value); setPage(1); }}
-        onStatusFilterChange={(value) => { setStatusFilter(value); setPage(1); }}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        onRoleFilterChange={(value) => {
+          setRoleFilter(value);
+          setPage(1);
+        }}
+        onScopeFilterChange={(value) => {
+          setScopeFilter(value);
+          setPage(1);
+        }}
+        onStatusFilterChange={(value) => {
+          setStatusFilter(value);
+          setPage(1);
+        }}
         onCreate={openAddModal}
       />
 
@@ -114,7 +124,6 @@ export function UsersPage() {
         pageSize={pageSize}
         onPageChange={setPage}
       />
-
     </Layout>
   );
 }

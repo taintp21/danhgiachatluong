@@ -24,11 +24,7 @@ import type {
   ThresholdAuditEntry,
   ThresholdConfig,
 } from '../../types/emulation';
-import {
-  LEGACY_STORAGE_KEYS,
-  STORAGE_KEY,
-  type PersistedState,
-} from './appDataPersistence';
+import { LEGACY_STORAGE_KEYS, STORAGE_KEY, type PersistedState } from './appDataPersistence';
 import { buildUrlForRoute } from '../navigation/appDataNavigation';
 
 interface UseAppDataLifecycleInput {
@@ -135,9 +131,7 @@ export function useAppDataLifecycle({
     return () => {
       cancelled = true;
     };
-  }, [
-    applyBackendState, routerNavigate,
-  ]);
+  }, [applyBackendState, routerNavigate]);
 
   useEffect(() => {
     try {
@@ -180,7 +174,18 @@ export function useAppDataLifecycle({
       // ignore storage errors
     }
   }, [
-    isAuthenticated, role, loggedInUsername, subjects, scores, auditLogs,
-    criteria, users, orgUnits, thresholds, thresholdAudits, notifications, systemLogs,
+    isAuthenticated,
+    role,
+    loggedInUsername,
+    subjects,
+    scores,
+    auditLogs,
+    criteria,
+    users,
+    orgUnits,
+    thresholds,
+    thresholdAudits,
+    notifications,
+    systemLogs,
   ]);
 }

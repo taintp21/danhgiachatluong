@@ -116,7 +116,10 @@ export function ReportComparisonSections({
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {unitComparison.map((row) => (
-                  <tr key={row.unit} className="hover:bg-surface-container-low/40 transition-colors">
+                  <tr
+                    key={row.unit}
+                    className="hover:bg-surface-container-low/40 transition-colors"
+                  >
                     <td className="px-5 py-3 font-body text-[13.5px] text-on-surface font-medium">
                       {row.unit}
                     </td>

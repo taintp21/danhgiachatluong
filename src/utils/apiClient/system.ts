@@ -14,8 +14,6 @@ export async function apiAppendSystemLog(systemLog: SystemLogEntry): Promise<voi
   });
 }
 
-
-
 export async function apiGetDemoScoreBatches(): Promise<DemoScoreBatch[]> {
   const res = await apiFetch<{ ok: boolean; batches: DemoScoreBatch[] }>('/api/demo-score-batches');
   return res.batches;

@@ -29,7 +29,9 @@ export function usePersonnelImport({
     imported: number;
     failed: number;
   } | null>(null);
-  const [pendingImport, setPendingImport] = useState<Array<Omit<SubjectRecord, 'id' | 'changes'>>>([]);
+  const [pendingImport, setPendingImport] = useState<Array<Omit<SubjectRecord, 'id' | 'changes'>>>(
+    []
+  );
   const [importFileName, setImportFileName] = useState('');
   const [importRows, setImportRows] = useState<PersonnelImportRow[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -55,7 +57,7 @@ export function usePersonnelImport({
       if (errorCount) {
         showToast(
           `Đã đọc ${parsed.rows.length} dòng: ${parsed.preview.length} hợp lệ, ${errorCount} dòng lỗi. Xem chi tiết trong bảng xem trước.`,
-          'error',
+          'error'
         );
       } else if (!parsed.preview.length) {
         showToast('File không có dòng dữ liệu để nhập.', 'error');
@@ -89,7 +91,11 @@ export function usePersonnelImport({
         setImportProgress({ current: index + 1, total, imported, failed });
       }
       const summary = imported
-        ? 'Đã nhập ' + imported + ' quân nhân từ file Excel' + (failed ? ', ' + failed + ' dòng không nhập được' : '') + '.'
+        ? 'Đã nhập ' +
+          imported +
+          ' quân nhân từ file Excel' +
+          (failed ? ', ' + failed + ' dòng không nhập được' : '') +
+          '.'
         : 'Không có dòng hợp lệ nào được nhập từ file Excel.';
       showToast(summary, imported ? 'success' : 'error');
       setPendingImport([]);

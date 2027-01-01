@@ -10,12 +10,17 @@ export function PersonnelServiceHistory({ person }: { person: SubjectRecord }) {
         <ul className="divide-y divide-outline-variant/70">
           <li className="py-3 flex items-start justify-between gap-3">
             <div>
-              <p className="font-body text-[14px] text-on-surface font-medium">Công tác tại {person.group}</p>
+              <p className="font-body text-[14px] text-on-surface font-medium">
+                Công tác tại {person.group}
+              </p>
               <p className="font-body text-[13px] text-on-surface-variant">
-                {person.position}{person.note ? ` · ${person.note}` : ''}
+                {person.position}
+                {person.note ? ` · ${person.note}` : ''}
               </p>
             </div>
-            <span className="font-mono text-[12px] text-on-surface-variant tabular-nums shrink-0">{person.joined}</span>
+            <span className="font-mono text-[12px] text-on-surface-variant tabular-nums shrink-0">
+              {person.joined}
+            </span>
           </li>
         </ul>
       </article>
@@ -26,7 +31,9 @@ export function PersonnelServiceHistory({ person }: { person: SubjectRecord }) {
         </h3>
         <ul className="divide-y divide-outline-variant/70">
           {person.changes.map((change, index) => (
-            <li key={index} className="py-3 font-body text-[13px] text-on-surface">{change}</li>
+            <li key={index} className="py-3 font-body text-[13px] text-on-surface">
+              {change}
+            </li>
           ))}
         </ul>
       </article>

@@ -1,11 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigation } from 'react-router-dom';
-import {
-  ArrowUp,
-  CheckCircle2,
-  Loader2,
-  X,
-} from 'lucide-react';
+import { ArrowUp, CheckCircle2, Loader2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppData } from '../context/AppDataContext';
 import { PageSkeleton } from './Skeleton';
@@ -52,7 +47,6 @@ export function Layout({
   const navigation = useNavigation();
   const isNavigating = navigation.state !== 'idle';
 
-
   useEffect(() => {
     document.title = `${title} | Phần mềm đánh giá chất lượng cán bộ, đảng viên`;
   }, [title, currentRoute, selectedSubjectId]);
@@ -68,7 +62,6 @@ export function Layout({
     const timeoutId = window.setTimeout(() => setShowNavigationSkeleton(true), 120);
     return () => window.clearTimeout(timeoutId);
   }, [navigation.state]);
-
 
   useEffect(() => {
     const updateScrollTopVisibility = () => {
@@ -112,7 +105,15 @@ export function Layout({
   };
 
   return (
-    <div className="app-workspace min-h-screen flex font-body antialiased" style={{ backgroundImage: "var(--td-app-background)", backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" }}>
+    <div
+      className="app-workspace min-h-screen flex font-body antialiased"
+      style={{
+        backgroundImage: 'var(--td-app-background)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed',
+      }}
+    >
       {/* Global Top Loading Bar (Navigation & CRUD) */}
       {((showNavigationSkeleton && isNavigating) || isCrudLoading) && (
         <div
@@ -137,7 +138,11 @@ export function Layout({
         <main
           className={`flex-1 px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 ${maxWidthClass} w-full mx-auto`}
         >
-          {isAppBooting || showNavigationSkeleton ? <PageSkeleton route={currentRoute} /> : children}
+          {isAppBooting || showNavigationSkeleton ? (
+            <PageSkeleton route={currentRoute} />
+          ) : (
+            children
+          )}
         </main>
       </div>
 
@@ -201,13 +206,17 @@ export function Layout({
               </button>
             )}
           </div>
-          <button type="button" onClick={dismissToast} aria-label="Đóng thông báo" title="Đóng thông báo" className="shrink-0 -mr-1 -mt-1 rounded-md p-1 text-inverse-on-surface/75 hover:bg-white/10 hover:text-white transition-colors">
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label="Đóng thông báo"
+            title="Đóng thông báo"
+            className="shrink-0 -mr-1 -mt-1 rounded-md p-1 text-inverse-on-surface/75 hover:bg-white/10 hover:text-white transition-colors"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
-
-
     </div>
   );
 }

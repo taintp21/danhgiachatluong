@@ -80,13 +80,16 @@ export function CriterionFormPage() {
 
   const mainGroups = useMemo(
     () => criteria.filter((c) => c.cat === 'Tiêu chí chính' && c.id !== editingCriterion?.id),
-    [criteria, editingCriterion?.id],
+    [criteria, editingCriterion?.id]
   );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageCriteria) {
-      showToast('Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền chỉnh sửa tiêu chí.', 'error');
+      showToast(
+        'Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới có quyền chỉnh sửa tiêu chí.',
+        'error'
+      );
       return;
     }
     const critName = critNameRef.current?.value ?? '';
@@ -120,8 +123,7 @@ export function CriterionFormPage() {
         : undefined;
 
     if (editingCriterion) {
-      const nextDef =
-        critCat === 'Điểm trừ' ? Math.min(editingCriterion.def, maxVal) : maxVal;
+      const nextDef = critCat === 'Điểm trừ' ? Math.min(editingCriterion.def, maxVal) : maxVal;
 
       updateCriterion(editingCriterion.id, {
         code: cleanCode,
@@ -161,10 +163,16 @@ export function CriterionFormPage() {
   if (!canManageCriteria) {
     return (
       <Layout title="Quản lý tiêu chí">
-        <section role="alert" className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center">
-          <h2 className="font-title text-[16px] font-semibold text-on-surface">Không có quyền truy cập</h2>
+        <section
+          role="alert"
+          className="max-w-2xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-center"
+        >
+          <h2 className="font-title text-[16px] font-semibold text-on-surface">
+            Không có quyền truy cập
+          </h2>
           <p className="mt-2 font-body text-[13px] text-on-surface-variant">
-            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được thêm hoặc chỉnh sửa tiêu chí.
+            Chỉ tài khoản có phạm vi Toàn hệ thống hoặc Chỉ huy Trung đoàn mới được thêm hoặc chỉnh
+            sửa tiêu chí.
           </p>
         </section>
       </Layout>
@@ -173,7 +181,9 @@ export function CriterionFormPage() {
 
   return (
     <Layout
-      title={isEditing ? 'Quản lý tiêu chí / Chỉnh sửa tiêu chí' : 'Quản lý tiêu chí / Thêm tiêu chí mới'}
+      title={
+        isEditing ? 'Quản lý tiêu chí / Chỉnh sửa tiêu chí' : 'Quản lý tiêu chí / Thêm tiêu chí mới'
+      }
       backAction={{
         label: 'Quay lại Quản lý tiêu chí',
         onClick: () => goBack('criteria'),
@@ -181,7 +191,11 @@ export function CriterionFormPage() {
       maxWidthClass="max-w-4xl"
     >
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6">
-        <form onSubmit={handleSubmit} onChangeCapture={() => setHasUnsavedChanges(true)} className="flex flex-col gap-5">
+        <form
+          onSubmit={handleSubmit}
+          onChangeCapture={() => setHasUnsavedChanges(true)}
+          className="flex flex-col gap-5"
+        >
           <CriterionFormFields
             editingCriterion={editingCriterion}
             mainGroups={mainGroups}
@@ -217,7 +231,11 @@ export function CriterionFormPage() {
           </div>
         </form>
       </section>
-      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
+      <UnsavedChangesPrompt
+        open={unsavedPrompt.isBlocked}
+        onStay={unsavedPrompt.stay}
+        onLeave={unsavedPrompt.leave}
+      />
     </Layout>
   );
 }

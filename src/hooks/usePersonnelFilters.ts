@@ -58,7 +58,7 @@ export function buildPersonnelKpis(subjects: SubjectRecord[]): PersonnelKpis {
 /** Build stable depth-first unit ordering independently from text/filter changes. */
 export function buildPersonnelUnitOrder(
   unitHierarchy: PersonnelUnitHierarchyNode[],
-  orgUnits: string[],
+  orgUnits: string[]
 ): Map<string, number> {
   const hierarchy = new Map<string, string | null>();
   unitHierarchy.forEach(({ name, parentName }) => hierarchy.set(name, parentName));
@@ -75,11 +75,12 @@ export function buildPersonnelUnitOrder(
 
   const unitOrder = new Map<string, number>();
   let nextOrder = 0;
-  const visit = (parent: string | null) => (children.get(parent) ?? []).forEach((name) => {
-    if (unitOrder.has(name)) return;
-    unitOrder.set(name, nextOrder++);
-    visit(name);
-  });
+  const visit = (parent: string | null) =>
+    (children.get(parent) ?? []).forEach((name) => {
+      if (unitOrder.has(name)) return;
+      unitOrder.set(name, nextOrder++);
+      visit(name);
+    });
   visit(null);
   return unitOrder;
 }
@@ -105,7 +106,7 @@ export function usePersonnelFilters({
   const kpis = useMemo(() => buildPersonnelKpis(scopedSubjects), [scopedSubjects]);
   const unitOrder = useMemo(
     () => buildPersonnelUnitOrder(unitHierarchy, orgUnits),
-    [unitHierarchy, orgUnits],
+    [unitHierarchy, orgUnits]
   );
 
   const filtered = useMemo(() => {

@@ -31,8 +31,10 @@ export function BonusPenaltyScoringSection({
 }: BonusPenaltyScoringSectionProps) {
   const { addCriterion, updateCriterion, deleteCriterion, showToast } = useAppData();
   const [bonusPenaltyExpanded, setBonusPenaltyExpanded] = useState(false);
-  const { bonusPresets, penaltyPresets, findEventForPreset, legacyEvents } =
-    useScoringEventPresets(criteria, events);
+  const { bonusPresets, penaltyPresets, findEventForPreset, legacyEvents } = useScoringEventPresets(
+    criteria,
+    events
+  );
 
   const {
     addingCategory,
@@ -75,51 +77,52 @@ export function BonusPenaltyScoringSection({
 
   return (
     <>
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
-            <header
-              className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${
-                bonusPenaltyExpanded ? 'border-b border-outline-variant' : ''
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setBonusPenaltyExpanded((prev) => !prev)}
-                aria-expanded={bonusPenaltyExpanded}
-                className="flex items-center gap-3 text-left min-w-0 flex-1"
-              >
-                {bonusPenaltyExpanded ? (
-                  <ChevronDown className="w-5 h-5 text-on-surface-variant shrink-0" />
-                ) : (
-                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" />
-                )}
-                <span className="w-7 h-7 rounded-lg bg-warning text-on-warning font-mono text-[14px] font-bold inline-flex items-center justify-center shrink-0 shadow-xs">
-                  2
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-title text-[15px] sm:text-[16px] leading-6 font-semibold text-on-surface">
-                    Điểm cộng (tối đa 05 điểm) &amp; Điểm trừ vi phạm
-                  </h2>
-                  <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
-                    Tích chọn trực tiếp các nội dung điểm cộng và điểm trừ tương ứng
-                  </p>
-                </div>
-              </button>
-              <div className="shrink-0 flex items-center gap-2.5">
-                <span className="font-mono text-[13px] font-semibold text-success tabular-nums">
-                  +{appliedBonus.toFixed(1)}
-                </span>
-                <span className="text-outline-variant">·</span>
-                <span className="font-mono text-[13px] font-semibold text-error tabular-nums">
-                  -{penaltyTotal.toFixed(1)}
-                </span>
-              </div>
-            </header>
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
+        <header
+          className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${
+            bonusPenaltyExpanded ? 'border-b border-outline-variant' : ''
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setBonusPenaltyExpanded((prev) => !prev)}
+            aria-expanded={bonusPenaltyExpanded}
+            className="flex items-center gap-3 text-left min-w-0 flex-1"
+          >
+            {bonusPenaltyExpanded ? (
+              <ChevronDown className="w-5 h-5 text-on-surface-variant shrink-0" />
+            ) : (
+              <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" />
+            )}
+            <span className="w-7 h-7 rounded-lg bg-warning text-on-warning font-mono text-[14px] font-bold inline-flex items-center justify-center shrink-0 shadow-xs">
+              2
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-title text-[15px] sm:text-[16px] leading-6 font-semibold text-on-surface">
+                Điểm cộng (tối đa 05 điểm) &amp; Điểm trừ vi phạm
+              </h2>
+              <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
+                Tích chọn trực tiếp các nội dung điểm cộng và điểm trừ tương ứng
+              </p>
+            </div>
+          </button>
+          <div className="shrink-0 flex items-center gap-2.5">
+            <span className="font-mono text-[13px] font-semibold text-success tabular-nums">
+              +{appliedBonus.toFixed(1)}
+            </span>
+            <span className="text-outline-variant">·</span>
+            <span className="font-mono text-[13px] font-semibold text-error tabular-nums">
+              -{penaltyTotal.toFixed(1)}
+            </span>
+          </div>
+        </header>
 
-            {bonusPenaltyExpanded && (
-            <div className="@container p-4 sm:p-6 flex flex-col gap-4">
+        {bonusPenaltyExpanded && (
+          <div className="@container p-4 sm:p-6 flex flex-col gap-4">
             {rawBonusTotal > 5 && (
               <div className="rounded-lg bg-warning-container p-3 font-body text-[13px] text-on-warning-container">
-                Tổng điểm cộng từ các mục đạt {rawBonusTotal.toFixed(1)} điểm — theo quy định mục 2, hệ thống tự động giới hạn mức cộng tối đa là 5.0 điểm.
+                Tổng điểm cộng từ các mục đạt {rawBonusTotal.toFixed(1)} điểm — theo quy định mục 2,
+                hệ thống tự động giới hạn mức cộng tối đa là 5.0 điểm.
               </div>
             )}
 
@@ -140,11 +143,19 @@ export function BonusPenaltyScoringSection({
                 onUpdatePresetCount={updatePresetEventCount}
                 onUpdateEventCount={(id, raw) => {
                   const count = Math.max(1, Math.min(999, Math.floor(Number(raw) || 1)));
-                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, count } : event));
+                  setEvents((previous) =>
+                    previous.map((event) => (event.id === id ? { ...event, count } : event))
+                  );
                 }}
                 onUpdateEventPoints={(id, raw) => {
                   const points = Math.max(0, Math.min(999, Math.floor(Number(raw) || 0)));
-                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, points: event.type === 'penalty' ? -points : points } : event));
+                  setEvents((previous) =>
+                    previous.map((event) =>
+                      event.id === id
+                        ? { ...event, points: event.type === 'penalty' ? -points : points }
+                        : event
+                    )
+                  );
                 }}
                 onEditPreset={openInlineEdit}
                 onEditCodeChange={setEditCritCode}
@@ -179,11 +190,19 @@ export function BonusPenaltyScoringSection({
                 onUpdatePresetCount={updatePresetEventCount}
                 onUpdateEventCount={(id, raw) => {
                   const count = Math.max(1, Math.min(999, Math.floor(Number(raw) || 1)));
-                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, count } : event));
+                  setEvents((previous) =>
+                    previous.map((event) => (event.id === id ? { ...event, count } : event))
+                  );
                 }}
                 onUpdateEventPoints={(id, raw) => {
                   const points = Math.max(0, Math.min(999, Math.floor(Number(raw) || 0)));
-                  setEvents((previous) => previous.map((event) => event.id === id ? { ...event, points: event.type === 'penalty' ? -points : points } : event));
+                  setEvents((previous) =>
+                    previous.map((event) =>
+                      event.id === id
+                        ? { ...event, points: event.type === 'penalty' ? -points : points }
+                        : event
+                    )
+                  );
                 }}
                 onEditPreset={openInlineEdit}
                 onEditCodeChange={setEditCritCode}
@@ -203,9 +222,9 @@ export function BonusPenaltyScoringSection({
                 }
               />
             </div>
-            </div>
-            )}
-          </section>
+          </div>
+        )}
+      </section>
 
       <Modal
         open={Boolean(deletingPreset)}

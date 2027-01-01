@@ -4,7 +4,7 @@ import { apiCheckSession } from '../utils/apiClient';
 export function useSessionMonitor(
   enabled: boolean,
   onSessionInvalid: (event: Event) => void,
-  onVersionConflict: (event: Event) => void,
+  onVersionConflict: (event: Event) => void
 ) {
   useEffect(() => {
     if (!enabled) return;

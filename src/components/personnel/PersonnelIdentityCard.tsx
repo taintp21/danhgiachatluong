@@ -37,7 +37,9 @@ export function PersonnelIdentityCard({
               <h2 className="font-headline text-[18px] sm:text-[20px] leading-7 font-semibold text-on-surface tracking-tight">
                 {person.name}
               </h2>
-              <span className={`inline-flex items-center gap-1 font-label text-[12px] font-medium ${statusTextClass}`}>
+              <span
+                className={`inline-flex items-center gap-1 font-label text-[12px] font-medium ${statusTextClass}`}
+              >
                 {person.status === 'Đã chuyển công tác' ? (
                   <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
                 ) : person.status === 'Ngừng quản lý' ? (
@@ -69,10 +71,14 @@ export function PersonnelIdentityCard({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 pt-4 border-t border-outline-variant/60">
         <div>
           <p className="font-label text-[12px] text-on-surface-variant">Đơn vị hiện tại</p>
-          <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">{person.group}</p>
+          <p className="font-title text-[14px] font-semibold text-on-surface mt-0.5">
+            {person.group}
+          </p>
         </div>
         <div>
-          <p className="font-label text-[12px] text-on-surface-variant">Hạng tháng {currentMonthLabel}</p>
+          <p className="font-label text-[12px] text-on-surface-variant">
+            Hạng tháng {currentMonthLabel}
+          </p>
           <p className="font-mono text-[20px] font-semibold text-primary tabular-nums mt-0.5">
             {currentMonthRecord?.rank && currentMonthRecord?.score !== null
               ? `#${currentMonthRecord.rank} (${currentMonthRecord.score.toFixed(1)})`

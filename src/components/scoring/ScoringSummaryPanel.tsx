@@ -67,14 +67,18 @@ export function ScoringSummaryPanel({
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="font-body text-[13px] text-on-surface-variant">Điểm trừ vi phạm (mục 2)</dt>
+              <dt className="font-body text-[13px] text-on-surface-variant">
+                Điểm trừ vi phạm (mục 2)
+              </dt>
               <dd className="font-mono text-[14px] text-error font-medium tabular-nums">
                 -{penaltyTotal.toFixed(1)}
               </dd>
             </div>
             {article14Penalty > 0 && (
               <div className="flex items-center justify-between">
-                <dt className="font-body text-[13px] text-on-surface-variant">Vi phạm Điều 14 (mức trừ cố định)</dt>
+                <dt className="font-body text-[13px] text-on-surface-variant">
+                  Vi phạm Điều 14 (mức trừ cố định)
+                </dt>
                 <dd className="font-mono text-[14px] text-error font-medium tabular-nums">
                   -{article14Penalty.toFixed(1)}
                 </dd>

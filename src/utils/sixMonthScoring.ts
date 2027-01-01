@@ -12,7 +12,7 @@ export interface CompletedSixMonthOption {
 /** Chu kỳ đánh giá 6 tháng: 11–04 và 05–10 trong năm đánh giá 11–10. */
 export function getCompletedSixMonthOptions(
   periods: string[],
-  now = new Date(),
+  now = new Date()
 ): CompletedSixMonthOption[] {
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -30,25 +30,29 @@ export function getCompletedSixMonthOptions(
 
   return [...startYears]
     .sort((a, b) => b - a)
-    .flatMap((startYear) => ([1, 2] as const).flatMap((half) => {
-      const startPeriod = half === 1 ? `${startYear}-11` : `${startYear + 1}-05`;
-      const endPeriod = half === 1 ? `${startYear + 1}-04` : `${startYear + 1}-10`;
-      if (endPeriod >= `${currentYear}-${String(currentMonth).padStart(2, '0')}`) return [];
-      return [{
-        value: `${startYear}-${half}`,
-        startYear,
-        half,
-        startPeriod,
-        endPeriod,
-        label: `6 tháng ${half === 1 ? 'I' : 'II'} / ${startYear}–${startYear + 1} (${startPeriod.slice(5)}/${startPeriod.slice(0, 4)}–${endPeriod.slice(5)}/${endPeriod.slice(0, 4)})`,
-      }];
-    }));
+    .flatMap((startYear) =>
+      ([1, 2] as const).flatMap((half) => {
+        const startPeriod = half === 1 ? `${startYear}-11` : `${startYear + 1}-05`;
+        const endPeriod = half === 1 ? `${startYear + 1}-04` : `${startYear + 1}-10`;
+        if (endPeriod >= `${currentYear}-${String(currentMonth).padStart(2, '0')}`) return [];
+        return [
+          {
+            value: `${startYear}-${half}`,
+            startYear,
+            half,
+            startPeriod,
+            endPeriod,
+            label: `6 tháng ${half === 1 ? 'I' : 'II'} / ${startYear}–${startYear + 1} (${startPeriod.slice(5)}/${startPeriod.slice(0, 4)}–${endPeriod.slice(5)}/${endPeriod.slice(0, 4)})`,
+          },
+        ];
+      })
+    );
 }
 
 export function calculateSixMonthScore(
   monthlyScores: Pick<ScoreEntry, 'period' | 'finalScore' | 'article14Violation'>[],
   startYear: number,
-  half: 1 | 2,
+  half: 1 | 2
 ): { score: number; article14Violation: boolean } {
   const scoresByPeriod = new Map(monthlyScores.map((entry) => [entry.period, entry]));
   let total = 0;

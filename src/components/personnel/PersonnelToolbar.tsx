@@ -43,11 +43,13 @@ export function PersonnelToolbar({
 }: PersonnelToolbarProps) {
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
 
-
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4 shadow-xs">
       <div className="flex-1 min-w-[220px] max-w-md w-full">
-        <label htmlFor="person-search" className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5">
+        <label
+          htmlFor="person-search"
+          className="block font-label text-[12px] font-medium text-on-surface-variant mb-1.5"
+        >
           Tìm kiếm quân nhân
         </label>
         <div className="relative">
@@ -74,7 +76,11 @@ export function PersonnelToolbar({
             <span>Xóa đã chọn ({selectedSubjectIds.length})</span>
           </button>
         )}
-        <PersonnelImportAction subjects={subjects} unitHierarchy={unitHierarchy} orgUnits={orgUnits} />
+        <PersonnelImportAction
+          subjects={subjects}
+          unitHierarchy={unitHierarchy}
+          orgUnits={orgUnits}
+        />
         <button
           type="button"
           onClick={onExport}

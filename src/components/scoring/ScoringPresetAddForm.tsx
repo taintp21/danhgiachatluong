@@ -27,20 +27,23 @@ export function ScoringPresetAddForm({
 }: ScoringPresetAddFormProps) {
   const title = mode === 'bonus' ? 'điểm cộng' : 'điểm trừ';
   const placeholder = mode === 'bonus' ? 'VD: C3' : 'VD: T4';
-  const styles = mode === 'bonus'
-    ? {
-        border: 'border-success/40',
-        focusBorder: 'focus:border-success',
-        button: 'bg-success text-on-success',
-      }
-    : {
-        border: 'border-error/40',
-        focusBorder: 'focus:border-error',
-        button: 'bg-error text-on-error',
-      };
+  const styles =
+    mode === 'bonus'
+      ? {
+          border: 'border-success/40',
+          focusBorder: 'focus:border-success',
+          button: 'bg-success text-on-success',
+        }
+      : {
+          border: 'border-error/40',
+          focusBorder: 'focus:border-error',
+          button: 'bg-error text-on-error',
+        };
 
   return (
-    <div className={`mt-2 p-3 rounded border ${styles.border} bg-surface-container-lowest flex flex-col gap-2.5`}>
+    <div
+      className={`mt-2 p-3 rounded border ${styles.border} bg-surface-container-lowest flex flex-col gap-2.5`}
+    >
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label className="block font-label text-[11px] font-medium text-on-surface-variant mb-1">

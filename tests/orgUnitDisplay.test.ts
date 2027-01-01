@@ -18,7 +18,10 @@ test('keeps the only root selectable and shortens child labels', () => {
 
   assert.equal(hiddenRoot, 'Chỉ huy Trung đoàn');
   assert.deepEqual(getOrgUnitFilterOptions(units, hiddenRoot), units);
-  assert.equal(formatOrgUnitFilterLabel('Chỉ huy Trung đoàn / Ban Tham mưu', hiddenRoot), 'Ban Tham mưu');
+  assert.equal(
+    formatOrgUnitFilterLabel('Chỉ huy Trung đoàn / Ban Tham mưu', hiddenRoot),
+    'Ban Tham mưu'
+  );
 });
 
 test('keeps the only root when it has no child units', () => {

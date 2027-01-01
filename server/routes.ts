@@ -33,7 +33,12 @@ import {
 import { requireAuth, requireCriteriaScope, type AuthenticatedRequest } from './middleware/auth';
 import { createAuthRouter } from './routes/authRoutes';
 import { writeQueue, WriteQueueFullError } from './writeQueue';
-import { scopesOverlap, userHasScope, userHasStrictlyHigherScope, userHasSuperiorScope } from '../src/utils/scopeUtils';
+import {
+  scopesOverlap,
+  userHasScope,
+  userHasStrictlyHigherScope,
+  userHasSuperiorScope,
+} from '../src/utils/scopeUtils';
 import type {
   AuditLogEntry,
   CriterionItem,
@@ -46,13 +51,19 @@ import type {
 } from '../src/types/emulation';
 
 /** Tên đăng nhập luôn được lưu ở dạng chữ thường, không có khoảng trắng đầu/cuối. */
-const normalizeUsername = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+const normalizeUsername = (value: unknown): string =>
+  String(value ?? '')
+    .trim()
+    .toLowerCase();
 
 function isTopLevelOrgUnit(targetUnit: string): boolean {
   return readOrgUnitHierarchy().some((unit) => unit.name === targetUnit && !unit.parentName);
 }
 
-function canScoreLockedSubject(user: Pick<SystemUser, 'id' | 'scope'>, subject: SubjectRecord): boolean {
+function canScoreLockedSubject(
+  user: Pick<SystemUser, 'id' | 'scope'>,
+  subject: SubjectRecord
+): boolean {
   return isTopLevelOrgUnit(subject.group)
     ? Boolean(subject.manualScorerIds?.includes(user.id))
     : userHasStrictlyHigherScope(user.scope, subject.group);
@@ -64,18 +75,30 @@ function isEligibleLockedScorer(userScope: string | undefined | null, targetUnit
     : userHasStrictlyHigherScope(userScope, targetUnit);
 }
 
-function rejectVersionConflict(res: Response, resource: 'subjects' | 'criteria' | 'users', id: string, expected: unknown): boolean {
+function rejectVersionConflict(
+  res: Response,
+  resource: 'subjects' | 'criteria' | 'users',
+  id: string,
+  expected: unknown
+): boolean {
   if (!Number.isInteger(expected) || (expected as number) < 0) return false;
   const currentVersion = getResourceVersion(resource, id);
   if (currentVersion === expected) return false;
-  res.status(409).json({ ok: false, code: 'RESOURCE_VERSION_CONFLICT', error: 'Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trước khi lưu.', currentVersion });
+  res
+    .status(409)
+    .json({
+      ok: false,
+      code: 'RESOURCE_VERSION_CONFLICT',
+      error: 'Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trước khi lưu.',
+      currentVersion,
+    });
   return true;
 }
 
-
 function validateAccountFields(username: unknown, name: unknown): string | null {
   const cleanUsername = String(username ?? '');
-  if (cleanUsername.length < 6 && cleanUsername.toLowerCase() !== 'admin') return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
+  if (cleanUsername.length < 6 && cleanUsername.toLowerCase() !== 'admin')
+    return 'Tên đăng nhập phải có ít nhất 6 ký tự.';
   if (!/^[\x21-\x7E]+$/.test(cleanUsername)) {
     return 'Tên đăng nhập không được chứa dấu hoặc khoảng trắng.';
   }
@@ -98,36 +121,41 @@ export function createApiRouter(): Router {
       return;
     }
 
-    void writeQueue.enqueue(() => new Promise<void>((resolve, reject) => {
-      // A client may disconnect while this request is waiting in the queue.
-      // Skip it so a closed response cannot hold the queue forever.
-      if (res.destroyed) {
-        resolve();
-        return;
-      }
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        resolve();
-      };
-      res.once('finish', finish);
-      res.once('close', finish);
-      try {
-        next();
-      } catch (error) {
-        reject(error);
-      }
-    })).catch((error: unknown) => {
-      if (res.headersSent || res.destroyed) return;
-      if (error instanceof WriteQueueFullError) {
-        res.setHeader('Retry-After', '2');
-        res.status(503).json({ ok: false, error: error.message, code: 'WRITE_QUEUE_FULL' });
-        return;
-      }
-      console.error('[WRITE_QUEUE] Request failed:', error);
-      res.status(500).json({ ok: false, error: 'Không thể xử lý yêu cầu ghi dữ liệu.' });
-    });
+    void writeQueue
+      .enqueue(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            // A client may disconnect while this request is waiting in the queue.
+            // Skip it so a closed response cannot hold the queue forever.
+            if (res.destroyed) {
+              resolve();
+              return;
+            }
+            let settled = false;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              resolve();
+            };
+            res.once('finish', finish);
+            res.once('close', finish);
+            try {
+              next();
+            } catch (error) {
+              reject(error);
+            }
+          })
+      )
+      .catch((error: unknown) => {
+        if (res.headersSent || res.destroyed) return;
+        if (error instanceof WriteQueueFullError) {
+          res.setHeader('Retry-After', '2');
+          res.status(503).json({ ok: false, error: error.message, code: 'WRITE_QUEUE_FULL' });
+          return;
+        }
+        console.error('[WRITE_QUEUE] Request failed:', error);
+        res.status(500).json({ ok: false, error: 'Không thể xử lý yêu cầu ghi dữ liệu.' });
+      });
   });
 
   // Public liveness probe: expose no database, queue, path or configuration details.
@@ -145,9 +173,15 @@ export function createApiRouter(): Router {
   router.get('/bootstrap', requireAuth, (req: AuthenticatedRequest, res) => {
     const state = readFullState();
     const authUser = readUsers(false).find((u) => u.id === req.auth?.userId);
-    const admin = Boolean(authUser?.isSuperAdmin || authUser?.roleKey === 'reviewer' || authUser?.role === 'Quản lý hệ thống');
+    const admin = Boolean(
+      authUser?.isSuperAdmin ||
+      authUser?.roleKey === 'reviewer' ||
+      authUser?.role === 'Quản lý hệ thống'
+    );
     if (!admin && authUser) {
-      state.users = state.users.filter((candidate) => scopesOverlap(candidate.scope, authUser.scope));
+      state.users = state.users.filter((candidate) =>
+        scopesOverlap(candidate.scope, authUser.scope)
+      );
     }
     res.json({
       ok: true,
@@ -163,36 +197,62 @@ export function createApiRouter(): Router {
   router.put('/state', requireAuth, (_req, res) => {
     res.status(410).json({
       ok: false,
-      error: 'API đồng bộ toàn bộ trạng thái đã ngừng hỗ trợ để tránh ghi đè dữ liệu giữa các máy. Hãy dùng API theo từng nghiệp vụ.',
+      error:
+        'API đồng bộ toàn bộ trạng thái đã ngừng hỗ trợ để tránh ghi đè dữ liệu giữa các máy. Hãy dùng API theo từng nghiệp vụ.',
       code: 'FULL_STATE_SYNC_DISABLED',
     });
   });
 
   router.get('/subjects', requireAuth, (req: AuthenticatedRequest, res) => {
-    let { subjects } = readFullState();
+    const { subjects } = readFullState();
     res.json({ ok: true, subjects });
   });
 
   router.post('/subjects', requireAuth, (req: AuthenticatedRequest, res) => {
     const { subject, systemLog } = (req.body ?? {}) as {
-      subject?: Omit<SubjectRecord, 'id'>; systemLog?: SystemLogEntry;
+      subject?: Omit<SubjectRecord, 'id'>;
+      systemLog?: SystemLogEntry;
     };
     if (!subject?.name) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin quân nhân.' });
       return;
     }
     const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
-    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
-    if ((subject.scoringLocked || subject.group === 'Chỉ huy Trung đoàn' || (subject.manualScorerIds?.length ?? 0) > 0) && !isAdmin) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được cấu hình hồ sơ chấm điểm đặc biệt.' });
+    const isAdmin = Boolean(
+      actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống'
+    );
+    if (
+      (subject.scoringLocked ||
+        subject.group === 'Chỉ huy Trung đoàn' ||
+        (subject.manualScorerIds?.length ?? 0) > 0) &&
+      !isAdmin
+    ) {
+      res
+        .status(403)
+        .json({
+          ok: false,
+          error: 'Chỉ Quản lý hệ thống mới được cấu hình hồ sơ chấm điểm đặc biệt.',
+        });
       return;
     }
     if (subject.scoringLocked && isTopLevelOrgUnit(subject.group)) {
       const activeUsers = readUsers(false).filter((item) => item.active);
-      const scorerIds = Array.isArray(subject.manualScorerIds) ? [...new Set(subject.manualScorerIds)] : [];
-      const eligibleIds = new Set(activeUsers.filter((item) => isEligibleLockedScorer(item.scope, subject.group)).map((item) => item.id));
+      const scorerIds = Array.isArray(subject.manualScorerIds)
+        ? [...new Set(subject.manualScorerIds)]
+        : [];
+      const eligibleIds = new Set(
+        activeUsers
+          .filter((item) => isEligibleLockedScorer(item.scope, subject.group))
+          .map((item) => item.id)
+      );
       if (!scorerIds.length || scorerIds.some((id) => !eligibleIds.has(id))) {
-        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động cho quân nhân thuộc đơn vị cấp cao nhất.' });
+        res
+          .status(400)
+          .json({
+            ok: false,
+            error:
+              'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động cho quân nhân thuộc đơn vị cấp cao nhất.',
+          });
         return;
       }
     } else if (subject.scoringLocked) {
@@ -204,7 +264,9 @@ export function createApiRouter(): Router {
 
   router.put('/subjects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
     const { subject, systemLog, expectedVersion } = (req.body ?? {}) as {
-      subject?: SubjectRecord; systemLog?: SystemLogEntry; expectedVersion?: number;
+      subject?: SubjectRecord;
+      systemLog?: SystemLogEntry;
+      expectedVersion?: number;
     };
     if (!subject?.id || subject.id !== req.params.id) {
       res.status(400).json({ ok: false, error: 'ID hồ sơ quân nhân không khớp.' });
@@ -213,19 +275,44 @@ export function createApiRouter(): Router {
     if (rejectVersionConflict(res, 'subjects', subject.id, expectedVersion)) return;
     const existingSubject = readFullState().subjects.find((item) => item.id === subject.id);
     const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
-    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
-    const scorerAssignmentsChanged = JSON.stringify(existingSubject?.manualScorerIds ?? []) !== JSON.stringify(subject.manualScorerIds ?? []);
-    const changesSpecialScoringConfig = Boolean(subject.scoringLocked || subject.group === 'Chỉ huy Trung đoàn' || (subject.manualScorerIds?.length ?? 0) > 0);
+    const isAdmin = Boolean(
+      actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống'
+    );
+    const scorerAssignmentsChanged =
+      JSON.stringify(existingSubject?.manualScorerIds ?? []) !==
+      JSON.stringify(subject.manualScorerIds ?? []);
+    const changesSpecialScoringConfig = Boolean(
+      subject.scoringLocked ||
+      subject.group === 'Chỉ huy Trung đoàn' ||
+      (subject.manualScorerIds?.length ?? 0) > 0
+    );
     if (changesSpecialScoringConfig && !isAdmin) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được thay đổi khóa chấm hoặc tài khoản được chỉ định.' });
+      res
+        .status(403)
+        .json({
+          ok: false,
+          error: 'Chỉ Quản lý hệ thống mới được thay đổi khóa chấm hoặc tài khoản được chỉ định.',
+        });
       return;
     }
     if (subject.scoringLocked && isTopLevelOrgUnit(subject.group)) {
       const activeUsers = readUsers(false).filter((item) => item.active);
-      const scorerIds = Array.isArray(subject.manualScorerIds) ? [...new Set(subject.manualScorerIds)] : [];
-      const eligibleIds = new Set(activeUsers.filter((item) => isEligibleLockedScorer(item.scope, subject.group)).map((item) => item.id));
+      const scorerIds = Array.isArray(subject.manualScorerIds)
+        ? [...new Set(subject.manualScorerIds)]
+        : [];
+      const eligibleIds = new Set(
+        activeUsers
+          .filter((item) => isEligibleLockedScorer(item.scope, subject.group))
+          .map((item) => item.id)
+      );
       if (!scorerIds.length || scorerIds.some((id) => !eligibleIds.has(id))) {
-        res.status(400).json({ ok: false, error: 'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động cho quân nhân thuộc đơn vị cấp cao nhất.' });
+        res
+          .status(400)
+          .json({
+            ok: false,
+            error:
+              'Vui lòng chỉ định ít nhất một tài khoản đang hoạt động cho quân nhân thuộc đơn vị cấp cao nhất.',
+          });
         return;
       }
     } else if (subject.scoringLocked) {
@@ -236,14 +323,22 @@ export function createApiRouter(): Router {
   });
   router.delete('/subjects/bulk-delete', requireAuth, (req: AuthenticatedRequest, res) => {
     const user = readUsers(false).find((item) => item.id === req.auth?.userId);
-    const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    const isAdmin = Boolean(
+      user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống'
+    );
     if (!isAdmin) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' });
+      res
+        .status(403)
+        .json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' });
       return;
     }
     const body = (req.body ?? {}) as { ids?: unknown; systemLogs?: SystemLogEntry[] };
-    if (!Array.isArray(body.ids) || body.ids.length === 0 || body.ids.length > 1000 ||
-      !body.ids.every((id): id is string => typeof id === 'string' && id.trim().length > 0)) {
+    if (
+      !Array.isArray(body.ids) ||
+      body.ids.length === 0 ||
+      body.ids.length > 1000 ||
+      !body.ids.every((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    ) {
       res.status(400).json({ ok: false, error: 'Danh sách hồ sơ cần xóa không hợp lệ.' });
       return;
     }
@@ -251,7 +346,12 @@ export function createApiRouter(): Router {
     const existingIds = new Set(readFullState().subjects.map((subject) => subject.id));
     const missingIds = ids.filter((id) => !existingIds.has(id));
     if (missingIds.length > 0) {
-      res.status(404).json({ ok: false, error: `Không tìm thấy ${missingIds.length} hồ sơ trong danh sách cần xóa. Dữ liệu chưa bị thay đổi.` });
+      res
+        .status(404)
+        .json({
+          ok: false,
+          error: `Không tìm thấy ${missingIds.length} hồ sơ trong danh sách cần xóa. Dữ liệu chưa bị thay đổi.`,
+        });
       return;
     }
     deleteSubjectsDb(ids, Array.isArray(body.systemLogs) ? body.systemLogs : []);
@@ -260,9 +360,13 @@ export function createApiRouter(): Router {
 
   router.delete('/subjects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
     const user = readUsers(false).find((item) => item.id === req.auth?.userId);
-    const isAdmin = Boolean(user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống');
+    const isAdmin = Boolean(
+      user?.isSuperAdmin || user?.roleKey === 'reviewer' || user?.role === 'Quản lý hệ thống'
+    );
     if (!isAdmin) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' });
+      res
+        .status(403)
+        .json({ ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' });
       return;
     }
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -276,12 +380,15 @@ export function createApiRouter(): Router {
     res.json({ ok: true });
   });
 
-
   const requireSystemAdminActor = (req: AuthenticatedRequest, res: Response) => {
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    const allowed = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    const allowed = Boolean(
+      actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống'
+    );
     if (!allowed || !actor) {
-      res.status(403).json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được quản lý dữ liệu mẫu.' });
+      res
+        .status(403)
+        .json({ ok: false, error: 'Chỉ Quản lý hệ thống mới được quản lý dữ liệu mẫu.' });
       return null;
     }
     return actor;
@@ -305,7 +412,6 @@ export function createApiRouter(): Router {
       });
     }
   });
-
 
   router.delete('/demo-score-batches', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = requireSystemAdminActor(req, res);
@@ -343,7 +449,7 @@ export function createApiRouter(): Router {
   router.get('/scores', requireAuth, (req: AuthenticatedRequest, res) => {
     const period = typeof req.query.period === 'string' ? req.query.period : '';
     const state = readFullState();
-    let scores = state.scores;
+    const scores = state.scores;
     res.json({
       ok: true,
       scores: period ? scores.filter((s) => s.period === period) : scores,
@@ -363,48 +469,96 @@ export function createApiRouter(): Router {
       return;
     }
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    const actorIsAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    const actorIsAdmin = Boolean(
+      actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống'
+    );
     const scoreState = readFullState();
     const subject = scoreState.subjects.find((item) => item.id === score.subjectId);
-    const existingScore = scoreState.scores.find((item) => item.subjectId === score.subjectId && item.period === score.period);
+    const existingScore = scoreState.scores.find(
+      (item) => item.subjectId === score.subjectId && item.period === score.period
+    );
     if (!subject) {
       res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ quân nhân cần chấm điểm.' });
       return;
     }
-    const requiresManualScoring = Boolean(subject.scoringLocked && !isTopLevelOrgUnit(subject.group));
-    const canEnterManualScore = requiresManualScoring && Boolean(actor && canScoreLockedSubject(actor, subject));
+    const requiresManualScoring = Boolean(
+      subject.scoringLocked && !isTopLevelOrgUnit(subject.group)
+    );
+    const canEnterManualScore =
+      requiresManualScoring && Boolean(actor && canScoreLockedSubject(actor, subject));
     if (!requiresManualScoring && !actorIsAdmin && !userHasScope(actor?.scope, subject.group)) {
-      res.status(403).json({ ok: false, error: 'Tài khoản chỉ được chấm điểm quân nhân thuộc đúng đơn vị được phân quyền.' });
+      res
+        .status(403)
+        .json({
+          ok: false,
+          error: 'Tài khoản chỉ được chấm điểm quân nhân thuộc đúng đơn vị được phân quyền.',
+        });
       return;
     }
     if (requiresManualScoring) {
       if (!score.manualScore) {
-        res.status(403).json({ ok: false, error: 'Quân nhân đã khóa chấm điểm phải được chấm bằng một điểm tổng kết thủ công.' });
+        res
+          .status(403)
+          .json({
+            ok: false,
+            error: 'Quân nhân đã khóa chấm điểm phải được chấm bằng một điểm tổng kết thủ công.',
+          });
         return;
       }
       if (!canEnterManualScore) {
-        res.status(403).json({ ok: false, error: 'Chỉ tài khoản được chỉ định mới được nhập điểm tổng kết thủ công cho quân nhân đã khóa.' });
+        res
+          .status(403)
+          .json({
+            ok: false,
+            error:
+              'Chỉ tài khoản được chỉ định mới được nhập điểm tổng kết thủ công cho quân nhân đã khóa.',
+          });
         return;
       }
       if (!Number.isFinite(score.finalScore) || score.finalScore < 0 || score.finalScore > 100) {
-        res.status(400).json({ ok: false, error: 'Điểm tổng kết phải nằm trong khoảng từ 0 đến 100.' });
+        res
+          .status(400)
+          .json({ ok: false, error: 'Điểm tổng kết phải nằm trong khoảng từ 0 đến 100.' });
         return;
       }
     } else if (score.manualScore) {
-      res.status(400).json({ ok: false, error: 'Chỉ quân nhân thuộc đơn vị cấp cao nhất và đã bật Khóa chấm điểm quân nhân mới được dùng hình thức nhập điểm thủ công.' });
+      res
+        .status(400)
+        .json({
+          ok: false,
+          error:
+            'Chỉ quân nhân thuộc đơn vị cấp cao nhất và đã bật Khóa chấm điểm quân nhân mới được dùng hình thức nhập điểm thủ công.',
+        });
       return;
     }
     if (typeof requestId !== 'string' || requestId.trim().length < 8 || requestId.length > 128) {
-      res.status(400).json({ ok: false, error: 'Thiếu mã requestId hợp lệ để chống ghi trùng.', code: 'REQUEST_ID_REQUIRED' });
+      res
+        .status(400)
+        .json({
+          ok: false,
+          error: 'Thiếu mã requestId hợp lệ để chống ghi trùng.',
+          code: 'REQUEST_ID_REQUIRED',
+        });
       return;
     }
     const processedVersion = getProcessedScoreRequest(requestId.trim());
     if (processedVersion !== null) {
-      res.json({ ok: true, score: { ...score, version: processedVersion }, version: processedVersion, replayed: true });
+      res.json({
+        ok: true,
+        score: { ...score, version: processedVersion },
+        version: processedVersion,
+        replayed: true,
+      });
       return;
     }
     if (!Number.isInteger(expectedVersion) || (expectedVersion as number) < 0) {
-      res.status(400).json({ ok: false, error: 'Thiếu phiên bản dữ liệu để kiểm tra xung đột.', code: 'EXPECTED_VERSION_REQUIRED' });
+      res
+        .status(400)
+        .json({
+          ok: false,
+          error: 'Thiếu phiên bản dữ liệu để kiểm tra xung đột.',
+          code: 'EXPECTED_VERSION_REQUIRED',
+        });
       return;
     }
     const currentVersion = getScoreVersion(score.subjectId, score.period);
@@ -415,7 +569,8 @@ export function createApiRouter(): Router {
       if (!canReviseSavedScore) {
         res.status(403).json({
           ok: false,
-          error: 'Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.',
+          error:
+            'Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.',
           code: 'SCORE_REVISION_FORBIDDEN',
         });
         return;
@@ -448,7 +603,11 @@ export function createApiRouter(): Router {
   });
 
   router.post('/criteria', requireAuth, requireCriteriaScope, (req, res) => {
-    const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as { criterion?: CriterionItem; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as {
+      criterion?: CriterionItem;
+      systemLog?: SystemLogEntry;
+      expectedVersion?: number;
+    };
     if (!criterion?.id || !criterion.name) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin tiêu chí.' });
       return;
@@ -459,7 +618,11 @@ export function createApiRouter(): Router {
   });
 
   router.put('/criteria/:id', requireAuth, requireCriteriaScope, (req, res) => {
-    const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as { criterion?: CriterionItem; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    const { criterion, systemLog, expectedVersion } = (req.body ?? {}) as {
+      criterion?: CriterionItem;
+      systemLog?: SystemLogEntry;
+      expectedVersion?: number;
+    };
     if (!criterion?.id || criterion.id !== req.params.id) {
       res.status(400).json({ ok: false, error: 'ID tiêu chí không khớp.' });
       return;
@@ -491,7 +654,9 @@ export function createApiRouter(): Router {
 
   router.get('/users', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = readUsers(false).find((item) => item.id === req.auth?.userId);
-    const isAdmin = Boolean(actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống');
+    const isAdmin = Boolean(
+      actor?.isSuperAdmin || actor?.roleKey === 'reviewer' || actor?.role === 'Quản lý hệ thống'
+    );
     let users = readUsers(false);
     if (!isAdmin && actor) {
       users = users.filter((candidate) => scopesOverlap(candidate.scope, actor.scope));
@@ -500,7 +665,11 @@ export function createApiRouter(): Router {
   });
 
   router.post('/users', requireAuth, async (req, res) => {
-    const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    const { user, systemLog, expectedVersion } = (req.body ?? {}) as {
+      user?: SystemUser;
+      systemLog?: SystemLogEntry;
+      expectedVersion?: number;
+    };
     if (!user?.id || !user.username) {
       res.status(400).json({ ok: false, error: 'Thiếu thông tin tài khoản.' });
       return;
@@ -517,7 +686,11 @@ export function createApiRouter(): Router {
   });
 
   router.put('/users/:id', requireAuth, async (req, res) => {
-    const { user, systemLog, expectedVersion } = (req.body ?? {}) as { user?: SystemUser; systemLog?: SystemLogEntry; expectedVersion?: number; }
+    const { user, systemLog, expectedVersion } = (req.body ?? {}) as {
+      user?: SystemUser;
+      systemLog?: SystemLogEntry;
+      expectedVersion?: number;
+    };
     if (!user?.id || user.id !== req.params.id) {
       res.status(400).json({ ok: false, error: 'ID tài khoản không khớp.' });
       return;
@@ -538,7 +711,13 @@ export function createApiRouter(): Router {
 
   router.post('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
+    if (
+      !actor ||
+      !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')
+    ) {
+      res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' });
+      return;
+    }
     const { name, parentName, systemLog } = (req.body ?? {}) as {
       name?: string;
       parentName?: string | null;
@@ -554,7 +733,11 @@ export function createApiRouter(): Router {
     }
     const cleanParent = parentName?.trim() || null;
     const unitKey = cleanParent ? `${cleanParent} / ${name.trim()}` : name.trim();
-    if (readOrgUnits().some((unit) => unit.toLocaleLowerCase('vi') === unitKey.toLocaleLowerCase('vi'))) {
+    if (
+      readOrgUnits().some(
+        (unit) => unit.toLocaleLowerCase('vi') === unitKey.toLocaleLowerCase('vi')
+      )
+    ) {
       res.status(409).json({ ok: false, error: 'Đơn vị đã tồn tại trong nhánh này.' });
       return;
     }
@@ -564,7 +747,13 @@ export function createApiRouter(): Router {
 
   router.put('/org-units', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
+    if (
+      !actor ||
+      !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')
+    ) {
+      res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' });
+      return;
+    }
     const { prevName, nextName, parentName, systemLog } = (req.body ?? {}) as {
       prevName?: string;
       nextName?: string;
@@ -582,13 +771,26 @@ export function createApiRouter(): Router {
       res.status(400).json({ ok: false, error: 'Đơn vị cấp trên không tồn tại.' });
       return;
     }
-    if (cleanParent && (cleanParent === cleanPrev || getOrgUnitDescendants(cleanPrev).includes(cleanParent))) {
-      res.status(400).json({ ok: false, error: 'Không thể chọn chính đơn vị này hoặc đơn vị cấp dưới làm đơn vị cấp trên.' });
+    if (
+      cleanParent &&
+      (cleanParent === cleanPrev || getOrgUnitDescendants(cleanPrev).includes(cleanParent))
+    ) {
+      res
+        .status(400)
+        .json({
+          ok: false,
+          error: 'Không thể chọn chính đơn vị này hoặc đơn vị cấp dưới làm đơn vị cấp trên.',
+        });
       return;
     }
     const nextKey = cleanParent ? `${cleanParent} / ${cleanNext}` : cleanNext;
     const descendants = new Set(getOrgUnitDescendants(cleanPrev));
-    if (readOrgUnits().some((unit) => !descendants.has(unit) && unit.toLocaleLowerCase('vi') === nextKey.toLocaleLowerCase('vi'))) {
+    if (
+      readOrgUnits().some(
+        (unit) =>
+          !descendants.has(unit) && unit.toLocaleLowerCase('vi') === nextKey.toLocaleLowerCase('vi')
+      )
+    ) {
       res.status(409).json({ ok: false, error: 'Đơn vị đích đã tồn tại trong nhánh này.' });
       return;
     }
@@ -598,11 +800,17 @@ export function createApiRouter(): Router {
 
   router.put('/org-units/order', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) {
+    if (
+      !actor ||
+      !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')
+    ) {
       res.status(403).json({ ok: false, error: 'Không có quyền sắp xếp đơn vị.' });
       return;
     }
-    const { names, systemLog } = (req.body ?? {}) as { names?: unknown; systemLog?: SystemLogEntry };
+    const { names, systemLog } = (req.body ?? {}) as {
+      names?: unknown;
+      systemLog?: SystemLogEntry;
+    };
     if (!Array.isArray(names) || !names.every((name): name is string => typeof name === 'string')) {
       res.status(400).json({ ok: false, error: 'Danh sách thứ tự đơn vị không hợp lệ.' });
       return;
@@ -611,7 +819,12 @@ export function createApiRouter(): Router {
       reorderOrgUnitsDb(names, systemLog);
       res.json({ ok: true, orgUnits: readOrgUnits(), hierarchy: readOrgUnitHierarchy() });
     } catch (error) {
-      res.status(400).json({ ok: false, error: error instanceof Error ? error.message : 'Không thể lưu thứ tự đơn vị.' });
+      res
+        .status(400)
+        .json({
+          ok: false,
+          error: error instanceof Error ? error.message : 'Không thể lưu thứ tự đơn vị.',
+        });
     }
   });
 
@@ -622,7 +835,13 @@ export function createApiRouter(): Router {
 
   router.delete('/org-units/:name', requireAuth, (req: AuthenticatedRequest, res) => {
     const actor = readUsers(false).find((user) => user.id === req.auth?.userId);
-    if (!actor || !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')) { res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' }); return; }
+    if (
+      !actor ||
+      !(actor.isSuperAdmin || actor.roleKey === 'reviewer' || actor.role === 'Quản lý hệ thống')
+    ) {
+      res.status(403).json({ ok: false, error: 'Không có quyền quản lý đơn vị.' });
+      return;
+    }
     const { systemLog } = (req.body ?? {}) as { systemLog?: SystemLogEntry };
     const rawName = Array.isArray(req.params.name) ? req.params.name[0] : req.params.name;
     deleteOrgUnitDb(decodeURIComponent(rawName), systemLog);

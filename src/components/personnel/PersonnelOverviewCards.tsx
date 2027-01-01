@@ -13,7 +13,10 @@ export function PersonnelOverviewCards({
   setCodeFilter,
 }: PersonnelOverviewCardsProps) {
   return (
-    <section aria-label="Quân số quân nhân" className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
+    <section
+      aria-label="Quân số quân nhân"
+      className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch"
+    >
       <button
         type="button"
         onClick={() => setCodeFilter('all')}
@@ -22,11 +25,19 @@ export function PersonnelOverviewCards({
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Tất cả</span>
-          <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><Users className="w-4 h-4" /></div>
+          <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">
+            Tất cả
+          </span>
+          <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110">
+            <Users className="w-4 h-4" />
+          </div>
         </div>
-        <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.totalCount}</p>
-        <p className="font-body text-[12px] text-on-surface-variant">{kpis.totalActive} đang hoạt động</p>
+        <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
+          {kpis.totalCount}
+        </p>
+        <p className="font-body text-[12px] text-on-surface-variant">
+          {kpis.totalActive} đang hoạt động
+        </p>
       </button>
 
       <button
@@ -37,11 +48,25 @@ export function PersonnelOverviewCards({
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Sĩ quan (SQ)</span>
-          <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><svg className="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg></div>
+          <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">
+            Sĩ quan (SQ)
+          </span>
+          <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110">
+            <svg
+              className="w-4 h-4 text-amber-500 fill-amber-500"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+          </div>
         </div>
-        <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.sqCount}</p>
-        <p className="font-body text-[12px] text-on-surface-variant">{kpis.sqActive} đang hoạt động</p>
+        <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
+          {kpis.sqCount}
+        </p>
+        <p className="font-body text-[12px] text-on-surface-variant">
+          {kpis.sqActive} đang hoạt động
+        </p>
       </button>
 
       <button
@@ -52,11 +77,19 @@ export function PersonnelOverviewCards({
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">Quân nhân chuyên nghiệp (QNCN)</span>
-          <div className="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110"><BadgeCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" /></div>
+          <span className="font-label text-[12px] font-medium text-on-surface-variant group-hover:text-primary transition-colors">
+            Quân nhân chuyên nghiệp (QNCN)
+          </span>
+          <div className="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-110">
+            <BadgeCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+          </div>
         </div>
-        <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">{kpis.qncnCount}</p>
-        <p className="font-body text-[12px] text-on-surface-variant">{kpis.qncnActive} đang hoạt động</p>
+        <p className="font-display text-[32px] leading-[38px] font-bold text-on-surface tabular-nums tracking-tight">
+          {kpis.qncnCount}
+        </p>
+        <p className="font-body text-[12px] text-on-surface-variant">
+          {kpis.qncnActive} đang hoạt động
+        </p>
       </button>
     </section>
   );

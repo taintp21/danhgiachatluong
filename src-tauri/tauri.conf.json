@@ -61,9 +61,7 @@
     },
     "windows": {
       "nsis": {
-        "languages": [
-          "Vietnamese"
-        ],
+        "languages": ["Vietnamese"],
         "customLanguageFiles": {
           "Vietnamese": "windows/nsis/Vietnamese.nsh"
         }

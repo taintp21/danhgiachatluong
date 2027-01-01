@@ -8,7 +8,13 @@ import {
   apiUpdateSubject,
   fetchBootstrapState,
 } from '../../utils/apiClient';
-import type { AuditLogEntry, ScoreEntry, SubjectRecord, SystemLogCategory, SystemLogEntry } from '../../types/emulation';
+import type {
+  AuditLogEntry,
+  ScoreEntry,
+  SubjectRecord,
+  SystemLogCategory,
+  SystemLogEntry,
+} from '../../types/emulation';
 import {
   buildArchivedSubject,
   buildTransferredSubject,
@@ -55,12 +61,22 @@ export function useSubjectOperations({
   applyBackendState,
 }: UseSubjectOperationsInput) {
   const addSubject = useCallback(
-    async (record: Omit<SubjectRecord, 'id' | 'changes'>, options?: { suppressLoading?: boolean }) => {
+    async (
+      record: Omit<SubjectRecord, 'id' | 'changes'>,
+      options?: { suppressLoading?: boolean }
+    ) => {
       const incomingDisplayCode = (record.militaryCode ?? '').trim();
-      if (incomingDisplayCode && subjects.some((s) =>
-        (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') === incomingDisplayCode.toLocaleLowerCase('vi'),
-      )) return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
-      if (!canSyncApi()) return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
+      if (
+        incomingDisplayCode &&
+        subjects.some(
+          (s) =>
+            (s.militaryCode ?? '').trim().toLocaleLowerCase('vi') ===
+            incomingDisplayCode.toLocaleLowerCase('vi')
+        )
+      )
+        return { ok: false, error: 'Hồ sơ quân nhân đã tồn tại trong hệ thống.' };
+      if (!canSyncApi())
+        return { ok: false, error: 'Chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại.' };
       const formattedRecord = formatNewSubjectRecord(record);
       const newRecord = createSubjectRecordWithHistory(formattedRecord);
       if (!options?.suppressLoading) triggerCrudLoading('Đang lưu hồ sơ quân nhân...');
@@ -77,12 +93,15 @@ export function useSubjectOperations({
         setSubjects((prev) => [createdSubject, ...prev]);
         return { ok: true };
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Không thể lưu hồ sơ quân nhân vào cơ sở dữ liệu.';
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Không thể lưu hồ sơ quân nhân vào cơ sở dữ liệu.';
         showToast(message, 'error');
         return { ok: false, error: message };
       }
     },
-    [subjects, appendSystemLog, canSyncApi, showToast, triggerCrudLoading, setSubjects],
+    [subjects, appendSystemLog, canSyncApi, showToast, triggerCrudLoading, setSubjects]
   );
 
   const updateSubject = useCallback(
@@ -92,7 +111,7 @@ export function useSubjectOperations({
       const updatedTarget = buildUpdatedSubject(target, formattedPartial, getTodayVN());
       triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
-        prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
+        prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item))
       );
       if (target && updatedTarget) {
         const nextGroup = formattedPartial.group ?? target.group;
@@ -108,7 +127,7 @@ export function useSubjectOperations({
         }
       }
     },
-    [subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setSubjects],
+    [subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setSubjects]
   );
 
   const transferSubject = useCallback(
@@ -118,7 +137,7 @@ export function useSubjectOperations({
       const updatedTarget = buildTransferredSubject(target, dateVN, dest, cleanReason);
       triggerCrudLoading('Đang điều chuyển quân nhân...');
       setSubjects((prev) =>
-        prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
+        prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item))
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
@@ -135,7 +154,7 @@ export function useSubjectOperations({
         }
       }
     },
-    [subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setSubjects],
+    [subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setSubjects]
   );
 
   const archiveSubject = useCallback(
@@ -144,7 +163,7 @@ export function useSubjectOperations({
       const updatedTarget = buildArchivedSubject(target, getTodayVN());
       triggerCrudLoading('Đang cập nhật hồ sơ quân nhân...');
       setSubjects((prev) =>
-        prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item)),
+        prev.map((item) => (item.id === id && updatedTarget ? updatedTarget : item))
       );
       if (target && updatedTarget) {
         const sysLog = appendSystemLog({
@@ -158,12 +177,13 @@ export function useSubjectOperations({
         }
       }
     },
-    [subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setSubjects],
+    [subjects, appendSystemLog, canSyncApi, triggerCrudLoading, setSubjects]
   );
 
   const deleteSubject = useCallback(
     async (id: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin)
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
       const plan = buildSubjectDeletionPlan(subjects, [id], 'single');
       if (!plan.ok) return { ok: false, error: plan.error };
       const [target] = plan.targets;
@@ -180,27 +200,45 @@ export function useSubjectOperations({
         setAuditLogs((prev) => prev.filter((entry) => entry.subjectId !== id));
         return { ok: true };
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Không thể xóa hồ sơ trên máy chủ.';
+        const message =
+          error instanceof Error ? error.message : 'Không thể xóa hồ sơ trên máy chủ.';
         showToast(message, 'error');
-        if (canSyncApi()) fetchBootstrapState().then(applyBackendState).catch(() => undefined);
+        if (canSyncApi())
+          fetchBootstrapState()
+            .then(applyBackendState)
+            .catch(() => undefined);
         return { ok: false, error: message };
       }
     },
-    [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState, setSubjects, setScores, setAuditLogs],
+    [
+      isAdmin,
+      subjects,
+      appendSystemLog,
+      canSyncApi,
+      showToast,
+      applyBackendState,
+      setSubjects,
+      setScores,
+      setAuditLogs,
+    ]
   );
 
   const deleteSubjects = useCallback(
     async (ids: string[]): Promise<{ ok: boolean; error?: string }> => {
-      if (!isAdmin) return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
+      if (!isAdmin)
+        return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền xóa hồ sơ quân nhân.' };
       const plan = buildSubjectDeletionPlan(subjects, ids, 'bulk');
       if (!plan.ok) return { ok: false, error: plan.error };
       const { ids: uniqueIds, targets } = plan;
-      const systemLogs = targets.map((target) => appendSystemLog({
-        category: 'Quân nhân',
-        action: 'Xóa hồ sơ quân nhân',
-        target: target.name,
-        detail: 'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
-      }));
+      const systemLogs = targets.map((target) =>
+        appendSystemLog({
+          category: 'Quân nhân',
+          action: 'Xóa hồ sơ quân nhân',
+          target: target.name,
+          detail:
+            'Đã xóa hồ sơ quân nhân cùng dữ liệu chấm điểm và lịch sử điểm liên quan trong thao tác xóa hàng loạt.',
+        })
+      );
       try {
         if (canSyncApi()) await apiDeleteSubjects(uniqueIds, systemLogs);
         const deleted = new Set(uniqueIds);
@@ -209,14 +247,35 @@ export function useSubjectOperations({
         setAuditLogs((prev) => prev.filter((entry) => !deleted.has(entry.subjectId)));
         return { ok: true };
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Không thể xóa các hồ sơ trên máy chủ.';
+        const message =
+          error instanceof Error ? error.message : 'Không thể xóa các hồ sơ trên máy chủ.';
         showToast(message, 'error');
-        if (canSyncApi()) fetchBootstrapState().then(applyBackendState).catch(() => undefined);
+        if (canSyncApi())
+          fetchBootstrapState()
+            .then(applyBackendState)
+            .catch(() => undefined);
         return { ok: false, error: message };
       }
     },
-    [isAdmin, subjects, appendSystemLog, canSyncApi, showToast, applyBackendState, setSubjects, setScores, setAuditLogs],
+    [
+      isAdmin,
+      subjects,
+      appendSystemLog,
+      canSyncApi,
+      showToast,
+      applyBackendState,
+      setSubjects,
+      setScores,
+      setAuditLogs,
+    ]
   );
 
-  return { addSubject, updateSubject, transferSubject, archiveSubject, deleteSubject, deleteSubjects };
+  return {
+    addSubject,
+    updateSubject,
+    transferSubject,
+    archiveSubject,
+    deleteSubject,
+    deleteSubjects,
+  };
 }

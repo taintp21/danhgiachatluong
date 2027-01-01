@@ -18,7 +18,9 @@ test('normalizes user fields and falls back when all user records are invalid', 
   const result = sanitizePersisted({
     users: [{ id: 'u1', username: 'admin' }],
   });
-  assert.deepEqual(result.users, [{ id: 'u1', username: 'admin', name: '', scope: '', active: true }]);
+  assert.deepEqual(result.users, [
+    { id: 'u1', username: 'admin', name: '', scope: '', active: true },
+  ]);
 
   const invalid = sanitizePersisted({ users: [{ id: '', username: 'invalid' }] });
   assert.equal(invalid.users, undefined);

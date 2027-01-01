@@ -186,7 +186,9 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     } catch {
       lastNetworkError = true;
       if (attempt + 1 < attempts) {
-        await new Promise((resolve) => window.setTimeout(resolve, Math.min(200 + attempt * 100, 500)));
+        await new Promise((resolve) =>
+          window.setTimeout(resolve, Math.min(200 + attempt * 100, 500))
+        );
       }
     }
   }
@@ -195,7 +197,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
       IS_TAURI
         ? 'Dịch vụ dữ liệu cục bộ chưa khởi động được. Hãy thử đóng và mở lại ứng dụng; nếu vẫn lỗi, kiểm tra data/backend-error.log.'
         : 'Không kết nối được tới máy chủ. Kiểm tra địa chỉ máy chủ và mạng LAN.',
-      0,
+      0
     );
   }
   if (!res) {
@@ -204,10 +206,19 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   const data = (await res.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
   if (!res.ok) {
     if (res.status === 401 && path !== '/api/auth/login') {
-      window.dispatchEvent(new CustomEvent('td:session-invalid', { detail: data.error || 'Phiên đăng nhập đã bị thay thế trên thiết bị khác.' }));
+      window.dispatchEvent(
+        new CustomEvent('td:session-invalid', {
+          detail: data.error || 'Phiên đăng nhập đã bị thay thế trên thiết bị khác.',
+        })
+      );
     }
     if (res.status === 409) {
-      window.dispatchEvent(new CustomEvent('td:version-conflict', { detail: data.error || 'Dữ liệu vừa được cập nhật ở máy khác. Hãy tải lại trước khi sửa tiếp.' }));
+      window.dispatchEvent(
+        new CustomEvent('td:version-conflict', {
+          detail:
+            data.error || 'Dữ liệu vừa được cập nhật ở máy khác. Hãy tải lại trước khi sửa tiếp.',
+        })
+      );
     }
     throw new ApiError(data.error || `HTTP ${res.status}`, res.status);
   }
@@ -221,4 +232,3 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
-

@@ -61,7 +61,11 @@ export function ProfileAvatarCard({
       <div className="relative">
         <div className="w-28 h-28 rounded-2xl bg-primary/10 text-primary border border-outline-variant flex items-center justify-center font-title text-[32px] font-bold overflow-hidden">
           {avatarUrl ? (
-            <img src={avatarUrl} alt={name || currentUserName} className="w-full h-full object-cover" />
+            <img
+              src={avatarUrl}
+              alt={name || currentUserName}
+              className="w-full h-full object-cover"
+            />
           ) : (
             <span>{previewInitials}</span>
           )}
@@ -77,7 +81,13 @@ export function ProfileAvatarCard({
         </button>
       </div>
 
-      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
       <div className="space-y-1 w-full min-w-0">
         <h2 className="font-title text-[18px] font-semibold text-on-surface break-words">
@@ -129,8 +139,14 @@ export function ProfileAvatarCard({
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="font-label text-[12.5px] text-on-surface-variant">Trạng thái</span>
-          <span className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-medium ${isActive ? 'text-success' : 'text-on-surface-variant'}`}>
-            {isActive ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <XCircle className="w-3.5 h-3.5 shrink-0" />}
+          <span
+            className={`inline-flex items-center gap-1.5 font-label text-[12.5px] font-medium ${isActive ? 'text-success' : 'text-on-surface-variant'}`}
+          >
+            {isActive ? (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <XCircle className="w-3.5 h-3.5 shrink-0" />
+            )}
             <span>{isActive ? 'Đang hoạt động' : 'Tạm khóa'}</span>
           </span>
         </div>

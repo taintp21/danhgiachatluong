@@ -2,15 +2,11 @@ import React, { useMemo } from 'react';
 import {
   ArrowRight,
   Award,
-  BarChart3,
-  CheckCircle2,
-  Clock,
   FileEdit,
   IdCard,
   ListChecks,
   ScrollText,
   Settings,
-  TrendingUp,
   UserCog,
 } from 'lucide-react';
 import { Layout } from '../components/Layout';
@@ -36,18 +32,13 @@ export function DashboardPage() {
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
   const visibleUsers = useMemo(
-    () => isAdmin
-      ? users
-      : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope)),
-    [users, isAdmin, currentUser?.scope],
+    () => (isAdmin ? users : users.filter((user) => scopesOverlap(user.scope, currentUser?.scope))),
+    [users, isAdmin, currentUser?.scope]
   );
 
   const activeSubjects = useMemo(
-    () =>
-      subjects.filter(
-        (s) => s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận',
-      ),
-    [subjects],
+    () => subjects.filter((s) => s.status === 'Đang hoạt động' || s.status === 'Mới tiếp nhận'),
+    [subjects]
   );
 
   const filteredSubjects = useMemo(() => {
@@ -110,18 +101,55 @@ export function DashboardPage() {
   const recentActivities = useMemo(() => auditLogs.slice(0, 6), [auditLogs]);
 
   const tierRows = [
-    { key: 'xs', label: 'Hoàn thành xuất sắc', count: monthStats.tierCounts.xs, colorCls: 'bg-success', textCls: 'text-success' },
-    { key: 'tot', label: 'Hoàn thành tốt', count: monthStats.tierCounts.tot, colorCls: 'bg-primary', textCls: 'text-primary' },
-    { key: 'kha', label: 'Hoàn thành khá', count: monthStats.tierCounts.kha, colorCls: 'bg-info', textCls: 'text-info' },
-    { key: 'ht', label: 'Hoàn thành nhiệm vụ', count: monthStats.tierCounts.ht, colorCls: 'bg-warning', textCls: 'text-warning' },
-    { key: 'kht', label: 'Không hoàn thành', count: monthStats.tierCounts.kht, colorCls: 'bg-outline', textCls: 'text-on-surface-variant' },
+    {
+      key: 'xs',
+      label: 'Hoàn thành xuất sắc',
+      count: monthStats.tierCounts.xs,
+      colorCls: 'bg-success',
+      textCls: 'text-success',
+    },
+    {
+      key: 'tot',
+      label: 'Hoàn thành tốt',
+      count: monthStats.tierCounts.tot,
+      colorCls: 'bg-primary',
+      textCls: 'text-primary',
+    },
+    {
+      key: 'kha',
+      label: 'Hoàn thành khá',
+      count: monthStats.tierCounts.kha,
+      colorCls: 'bg-info',
+      textCls: 'text-info',
+    },
+    {
+      key: 'ht',
+      label: 'Hoàn thành nhiệm vụ',
+      count: monthStats.tierCounts.ht,
+      colorCls: 'bg-warning',
+      textCls: 'text-warning',
+    },
+    {
+      key: 'kht',
+      label: 'Không hoàn thành',
+      count: monthStats.tierCounts.kht,
+      colorCls: 'bg-outline',
+      textCls: 'text-on-surface-variant',
+    },
   ];
 
   const menuShortcutCards = useMemo(() => {
     const activeCriteriaCount = criteria.filter((c) => c.active !== false).length;
 
     const cards: Array<{
-      id: 'personnel' | 'scoring' | 'classification' | 'criteria' | 'users' | 'system-log' | 'settings';
+      id:
+        | 'personnel'
+        | 'scoring'
+        | 'classification'
+        | 'criteria'
+        | 'users'
+        | 'system-log'
+        | 'settings';
       title: string;
       description: string;
       meta: string;
@@ -139,7 +167,8 @@ export function DashboardPage() {
       {
         id: 'scoring',
         title: 'Chấm điểm thi đua',
-        description: 'Chấm theo thang điểm chung, ghi nhận điểm cộng, điểm trừ và vi phạm Điều 14; hệ thống tự tính kết quả.',
+        description:
+          'Chấm theo thang điểm chung, ghi nhận điểm cộng, điểm trừ và vi phạm Điều 14; hệ thống tự tính kết quả.',
         meta: `${monthStats.savedTotal}/${monthStats.total} đã lưu kỳ ${selectedMonthShort}`,
         icon: FileEdit,
       },
@@ -184,7 +213,7 @@ export function DashboardPage() {
     ];
 
     return cards.filter((card) =>
-      card.criteriaScopeOnly ? canManageCriteria : !card.adminOnly || isAdmin,
+      card.criteriaScopeOnly ? canManageCriteria : !card.adminOnly || isAdmin
     );
   }, [
     isAdmin,

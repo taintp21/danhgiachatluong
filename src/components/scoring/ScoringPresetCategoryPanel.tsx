@@ -104,10 +104,15 @@ export function ScoringPresetCategoryPanel({
         <div className="px-4 py-3 bg-surface-container-low/70 border-b border-outline-variant flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Icon className={`w-4 h-4 ${styles.icon} shrink-0`} />
-            <span className="font-title text-[13px] font-semibold text-on-surface truncate">{title}</span>
+            <span className="font-title text-[13px] font-semibold text-on-surface truncate">
+              {title}
+            </span>
           </div>
-          <span className={`font-mono text-[13px] font-semibold ${styles.total} tabular-nums shrink-0`}>
-            {sign}{totalPoints.toFixed(1)}
+          <span
+            className={`font-mono text-[13px] font-semibold ${styles.total} tabular-nums shrink-0`}
+          >
+            {sign}
+            {totalPoints.toFixed(1)}
           </span>
         </div>
 
@@ -152,7 +157,9 @@ export function ScoringPresetCategoryPanel({
                   </label>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isBonus ? (
-                      <span className={`font-mono text-[12px] font-semibold ${styles.value} tabular-nums pt-0.5`}>
+                      <span
+                        className={`font-mono text-[12px] font-semibold ${styles.value} tabular-nums pt-0.5`}
+                      >
                         +{Math.abs(event.points)}
                       </span>
                     ) : (
@@ -166,7 +173,9 @@ export function ScoringPresetCategoryPanel({
                             step={1}
                             aria-label={`Điểm vi phạm ${event.title}`}
                             value={Math.abs(event.points)}
-                            onChange={(inputEvent) => onUpdateEventPoints(event.id, inputEvent.target.value)}
+                            onChange={(inputEvent) =>
+                              onUpdateEventPoints(event.id, inputEvent.target.value)
+                            }
                             className="w-12 rounded border border-error/40 bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5"
                           />
                         </label>
@@ -180,7 +189,9 @@ export function ScoringPresetCategoryPanel({
                             step={1}
                             aria-label={`Số lần vi phạm ${event.title}`}
                             value={Math.max(1, Math.floor(event.count ?? 1))}
-                            onChange={(inputEvent) => onUpdateEventCount(event.id, inputEvent.target.value)}
+                            onChange={(inputEvent) =>
+                              onUpdateEventCount(event.id, inputEvent.target.value)
+                            }
                             className="w-12 rounded border border-error/40 bg-surface-container-lowest font-mono text-[12px] text-right text-on-surface py-1 px-1.5"
                           />
                         </label>

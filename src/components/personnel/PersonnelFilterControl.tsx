@@ -40,7 +40,7 @@ export function PersonnelFilterControl({
   }, [filterDrawerOpen]);
 
   const activeFilterCount = [codeFilter, groupFilter, statusFilter].filter(
-    (value) => value !== 'all',
+    (value) => value !== 'all'
   ).length;
 
   const openFilterDrawer = () => {
@@ -104,7 +104,10 @@ export function PersonnelFilterControl({
             >
               <header className="px-5 py-4 border-b border-outline-variant flex items-start justify-between gap-3 shrink-0">
                 <div>
-                  <h2 id="filter-drawer-title" className="font-title text-[16px] font-semibold text-on-surface">
+                  <h2
+                    id="filter-drawer-title"
+                    className="font-title text-[16px] font-semibold text-on-surface"
+                  >
                     Bộ lọc quân nhân
                   </h2>
                   <p className="font-body text-[12.5px] text-on-surface-variant mt-0.5">

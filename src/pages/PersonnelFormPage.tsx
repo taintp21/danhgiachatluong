@@ -43,13 +43,21 @@ export function PersonnelFormPage() {
     : undefined;
   const isEditing = Boolean(editingSubject);
 
-  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<
+    Array<{ name: string; parentName: string | null }>
+  >([]);
   useEffect(() => {
     let active = true;
     apiGetOrgUnitHierarchy()
-      .then((items) => { if (active) setUnitHierarchy(items); })
-      .catch(() => { if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null }))); });
-    return () => { active = false; };
+      .then((items) => {
+        if (active) setUnitHierarchy(items);
+      })
+      .catch(() => {
+        if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
+      });
+    return () => {
+      active = false;
+    };
   }, [orgUnits]);
   const hiddenTopLevelUnit = getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy);
   const selectableOrgUnits = getOrgUnitFilterOptions(orgUnits, hiddenTopLevelUnit);
@@ -67,7 +75,8 @@ export function PersonnelFormPage() {
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
   const fPositionRef = useRef<HTMLInputElement>(null);
   const [fGroup, setFGroup] = useState<string>(() => orgUnits[0] ?? '');
-  const isTopLevelUnit = (unitName: string) => unitHierarchy.some((unit) => unit.name === unitName && !unit.parentName);
+  const isTopLevelUnit = (unitName: string) =>
+    unitHierarchy.some((unit) => unit.name === unitName && !unit.parentName);
   const isTopLevelGroup = isTopLevelUnit(fGroup);
   const isEligibleManualScorer = (userScope: string, targetUnit: string) => {
     const isTopLevel = unitHierarchy.some((unit) => unit.name === targetUnit && !unit.parentName);
@@ -78,10 +87,15 @@ export function PersonnelFormPage() {
   const eligibleManualScorerIds = users
     .filter((user) => user.active && isEligibleManualScorer(user.scope, fGroup))
     .map((user) => user.id);
-  const selectedEligibleScorerIds = fManualScorerIds.filter((id) => eligibleManualScorerIds.includes(id));
-  const retainEligibleScorerIds = (ids: string[], targetUnit: string) => ids.filter((id) =>
-    users.some((user) => user.id === id && user.active && isEligibleManualScorer(user.scope, targetUnit)),
+  const selectedEligibleScorerIds = fManualScorerIds.filter((id) =>
+    eligibleManualScorerIds.includes(id)
   );
+  const retainEligibleScorerIds = (ids: string[], targetUnit: string) =>
+    ids.filter((id) =>
+      users.some(
+        (user) => user.id === id && user.active && isEligibleManualScorer(user.scope, targetUnit)
+      )
+    );
   const fNoteRef = useRef<HTMLInputElement>(null);
   const fTransferDateRef = useRef<HTMLInputElement>(null);
   const fTransferDestRef = useRef<HTMLInputElement>(null);
@@ -91,15 +105,16 @@ export function PersonnelFormPage() {
     setFormError('');
     setRankDropdownOpen(false);
     if (editingSubject) {
-      setEditDiffPreview(
-        `Thông tin hiện tại: ${editingSubject.rank
-        } · ${editingSubject.group}`,
-      );
+      setEditDiffPreview(`Thông tin hiện tại: ${editingSubject.rank} · ${editingSubject.group}`);
       setFSubjectCode(getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN');
       setFStatus(editingSubject.status);
       setFGroup(editingSubject.group);
-      setFScoringLocked(Boolean(editingSubject.scoringLocked) && !isTopLevelUnit(editingSubject.group));
-      setFManualScorerIds(retainEligibleScorerIds(editingSubject.manualScorerIds ?? [], editingSubject.group));
+      setFScoringLocked(
+        Boolean(editingSubject.scoringLocked) && !isTopLevelUnit(editingSubject.group)
+      );
+      setFManualScorerIds(
+        retainEligibleScorerIds(editingSubject.manualScorerIds ?? [], editingSubject.group)
+      );
     } else {
       setEditDiffPreview('');
       setFSubjectCode('SQ');
@@ -109,10 +124,13 @@ export function PersonnelFormPage() {
       setFScoringLocked(false);
       setFManualScorerIds([]);
     }
-    if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
+    if (fCodeRef.current)
+      fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
     if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
-    if (fPositionRef.current) fPositionRef.current.value = editingSubject?.position === '—' ? '' : editingSubject?.position ?? '';
+    if (fPositionRef.current)
+      fPositionRef.current.value =
+        editingSubject?.position === '—' ? '' : (editingSubject?.position ?? '');
     if (fNoteRef.current) fNoteRef.current.value = editingSubject?.note ?? '';
     if (fTransferDateRef.current) fTransferDateRef.current.value = '2026-11-30';
     if (fTransferDestRef.current) fTransferDestRef.current.value = '';
@@ -123,17 +141,26 @@ export function PersonnelFormPage() {
     setFormError('');
     setRankDropdownOpen(false);
     setEditDiffPreview(
-      editingSubject ? `Thông tin hiện tại: ${editingSubject.rank} · ${editingSubject.group}` : '',
+      editingSubject ? `Thông tin hiện tại: ${editingSubject.rank} · ${editingSubject.group}` : ''
     );
-    setFSubjectCode(editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ');
+    setFSubjectCode(
+      editingSubject ? (getMainSubjectCode(editingSubject) === 'SQ' ? 'SQ' : 'QNCN') : 'SQ'
+    );
     setFStatus(editingSubject?.status ?? 'Đang hoạt động');
     setFGroup(editingSubject?.group ?? selectableOrgUnits[0] ?? MAIN_ADMIN_SCOPE);
-    setFScoringLocked(Boolean(editingSubject?.scoringLocked) && !isTopLevelUnit(editingSubject?.group ?? ''));
-    setFManualScorerIds(retainEligibleScorerIds(editingSubject?.manualScorerIds ?? [], editingSubject?.group ?? ''));
-    if (fCodeRef.current) fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
+    setFScoringLocked(
+      Boolean(editingSubject?.scoringLocked) && !isTopLevelUnit(editingSubject?.group ?? '')
+    );
+    setFManualScorerIds(
+      retainEligibleScorerIds(editingSubject?.manualScorerIds ?? [], editingSubject?.group ?? '')
+    );
+    if (fCodeRef.current)
+      fCodeRef.current.value = editingSubject ? getDisplayMilitaryCode(editingSubject) : '';
     if (fNameRef.current) fNameRef.current.value = editingSubject?.name ?? '';
     if (fRankRef.current) fRankRef.current.value = editingSubject?.rank ?? '';
-    if (fPositionRef.current) fPositionRef.current.value = editingSubject?.position === '—' ? '' : editingSubject?.position ?? '';
+    if (fPositionRef.current)
+      fPositionRef.current.value =
+        editingSubject?.position === '—' ? '' : (editingSubject?.position ?? '');
     if (fNoteRef.current) fNoteRef.current.value = editingSubject?.note ?? '';
     if (fTransferDateRef.current) fTransferDateRef.current.value = '2026-11-30';
     if (fTransferDestRef.current) fTransferDestRef.current.value = '';
@@ -154,9 +181,7 @@ export function PersonnelFormPage() {
     const transferReason = fTransferReasonRef.current?.value.trim() ?? '';
 
     if (!name || !rank || !pos) {
-      setFormError(
-        'Vui lòng nhập đầy đủ Họ và tên, Cấp bậc và Chức vụ.',
-      );
+      setFormError('Vui lòng nhập đầy đủ Họ và tên, Cấp bậc và Chức vụ.');
       return;
     }
 
@@ -164,7 +189,7 @@ export function PersonnelFormPage() {
       const duplicate = subjects.some(
         (s) =>
           s.id !== editingSubject?.id &&
-          getDisplayMilitaryCode(s).toLowerCase() === code.toLowerCase(),
+          getDisplayMilitaryCode(s).toLowerCase() === code.toLowerCase()
       );
       if (duplicate) {
         setFormError(`Mã số quân nhân ${code} đã tồn tại.`);
@@ -173,7 +198,9 @@ export function PersonnelFormPage() {
     }
 
     if (fScoringLocked && isTopLevelGroup && selectedEligibleScorerIds.length === 0) {
-      setFormError('Vui lòng chỉ định ít nhất một tài khoản được phép chấm quân nhân thuộc đơn vị cấp cao nhất.');
+      setFormError(
+        'Vui lòng chỉ định ít nhất một tài khoản được phép chấm quân nhân thuộc đơn vị cấp cao nhất.'
+      );
       return;
     }
 
@@ -230,7 +257,11 @@ export function PersonnelFormPage() {
 
   return (
     <Layout
-      title={isEditing ? 'Danh sách quân nhân / Cập nhật hồ sơ quân nhân' : 'Danh sách quân nhân / Thêm quân nhân mới'}
+      title={
+        isEditing
+          ? 'Danh sách quân nhân / Cập nhật hồ sơ quân nhân'
+          : 'Danh sách quân nhân / Thêm quân nhân mới'
+      }
       backAction={{
         label: 'Quay lại Danh sách quân nhân',
         onClick: () => goBack('personnel'),
@@ -238,7 +269,11 @@ export function PersonnelFormPage() {
       maxWidthClass="max-w-4xl"
     >
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6">
-        <form onSubmit={handleSubmit} onChangeCapture={() => setHasUnsavedChanges(true)} className="flex flex-col gap-5">
+        <form
+          onSubmit={handleSubmit}
+          onChangeCapture={() => setHasUnsavedChanges(true)}
+          className="flex flex-col gap-5"
+        >
           {formError && (
             <div className="rounded-lg bg-error-container p-3 font-body text-[13px] text-on-error-container">
               {formError}
@@ -252,7 +287,11 @@ export function PersonnelFormPage() {
             fSubjectCode={fSubjectCode}
             setFSubjectCode={setFSubjectCode}
             fGroup={fGroup}
-            setFGroup={(value) => { setFGroup(value); if (isTopLevelUnit(value)) setFScoringLocked(false); setFManualScorerIds((prev) => retainEligibleScorerIds(prev, value)); }}
+            setFGroup={(value) => {
+              setFGroup(value);
+              if (isTopLevelUnit(value)) setFScoringLocked(false);
+              setFManualScorerIds((prev) => retainEligibleScorerIds(prev, value));
+            }}
             orgUnits={orgUnits}
             hiddenTopLevelUnit={hiddenTopLevelUnit}
             fCodeRef={fCodeRef}
@@ -276,27 +315,66 @@ export function PersonnelFormPage() {
                 />
                 Khóa chấm điểm quân nhân
               </label>
-              {isTopLevelGroup && <p className="font-body text-[12px] leading-5 text-on-surface-variant">Không thể khóa chấm điểm đối với quân nhân thuộc đơn vị cấp cao nhất.</p>}
+              {isTopLevelGroup && (
+                <p className="font-body text-[12px] leading-5 text-on-surface-variant">
+                  Không thể khóa chấm điểm đối với quân nhân thuộc đơn vị cấp cao nhất.
+                </p>
+              )}
               <p className="font-body text-[12px] leading-5 text-on-surface-variant">
-                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết. Với đơn vị cấp dưới, mọi tài khoản có phạm vi phụ trách cấp trên đều được chấm; riêng đơn vị cấp cao nhất phải chỉ định tài khoản được chấm.
+                Khi bật, quân nhân sẽ chuyển sang hình thức nhập một điểm tổng kết. Với đơn vị cấp
+                dưới, mọi tài khoản có phạm vi phụ trách cấp trên đều được chấm; riêng đơn vị cấp
+                cao nhất phải chỉ định tài khoản được chấm.
               </p>
             </div>
           )}
           {isAdmin && fScoringLocked && isTopLevelGroup && (
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col gap-3">
               <div>
-                <h3 className="font-label text-[13px] font-semibold text-on-surface">Tài khoản được chỉ định chấm điểm</h3>
-                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">{isTopLevelGroup ? 'Chỉ tài khoản thuộc đơn vị cấp cao nhất này hoặc cấp quản lý cao hơn mới được chọn.' : 'Chỉ tài khoản thuộc đơn vị cấp trên mới được chọn; tài khoản cùng cấp không được chấm.'} Những tài khoản được chọn mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã khóa.</p>
+                <h3 className="font-label text-[13px] font-semibold text-on-surface">
+                  Tài khoản được chỉ định chấm điểm
+                </h3>
+                <p className="mt-1 font-body text-[12px] leading-5 text-on-surface-variant">
+                  {isTopLevelGroup
+                    ? 'Chỉ tài khoản thuộc đơn vị cấp cao nhất này hoặc cấp quản lý cao hơn mới được chọn.'
+                    : 'Chỉ tài khoản thuộc đơn vị cấp trên mới được chọn; tài khoản cùng cấp không được chấm.'}{' '}
+                  Những tài khoản được chọn mới được nhập hoặc sửa điểm tổng kết cho quân nhân đã
+                  khóa.
+                </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {users.filter((user) => user.active && isEligibleManualScorer(user.scope, fGroup)).map((user) => (
-                  <label key={user.id} className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface">
-                    <input type="checkbox" checked={fManualScorerIds.includes(user.id)} onChange={(event) => setFManualScorerIds((prev) => event.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id))} className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
-                    <span className="min-w-0"><span className="block font-medium">{user.name}</span><span className="block text-[11px] text-on-surface-variant">{user.username} · {user.scope}</span></span>
-                  </label>
-                ))}
+                {users
+                  .filter((user) => user.active && isEligibleManualScorer(user.scope, fGroup))
+                  .map((user) => (
+                    <label
+                      key={user.id}
+                      className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-[13px] text-on-surface"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={fManualScorerIds.includes(user.id)}
+                        onChange={(event) =>
+                          setFManualScorerIds((prev) =>
+                            event.target.checked
+                              ? [...prev, user.id]
+                              : prev.filter((id) => id !== user.id)
+                          )
+                        }
+                        className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-medium">{user.name}</span>
+                        <span className="block text-[11px] text-on-surface-variant">
+                          {user.username} · {user.scope}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
               </div>
-              {selectedEligibleScorerIds.length === 0 && <p className="text-[12px] font-medium text-error">Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.</p>}
+              {selectedEligibleScorerIds.length === 0 && (
+                <p className="text-[12px] font-medium text-error">
+                  Chưa chỉ định tài khoản chấm. Cần chọn ít nhất một tài khoản trước khi lưu.
+                </p>
+              )}
             </div>
           )}
           <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-end gap-3">
@@ -317,7 +395,11 @@ export function PersonnelFormPage() {
           </div>
         </form>
       </section>
-      <UnsavedChangesPrompt open={unsavedPrompt.isBlocked} onStay={unsavedPrompt.stay} onLeave={unsavedPrompt.leave} />
+      <UnsavedChangesPrompt
+        open={unsavedPrompt.isBlocked}
+        onStay={unsavedPrompt.stay}
+        onLeave={unsavedPrompt.leave}
+      />
     </Layout>
   );
 }

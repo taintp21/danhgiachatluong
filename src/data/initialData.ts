@@ -773,7 +773,4 @@ export const EVENT_PRESETS = {
   ],
 };
 
-
-
 export const INITIAL_SYSTEM_LOGS: SystemLogEntry[] = [];
-

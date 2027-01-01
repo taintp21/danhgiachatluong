@@ -1,7 +1,12 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { apiCreateUser, apiUpdateUser } from '../../utils/apiClient';
-import type { RoleType, SystemLogCategory, SystemLogEntry, SystemUser } from '../../types/emulation';
+import type {
+  RoleType,
+  SystemLogCategory,
+  SystemLogEntry,
+  SystemUser,
+} from '../../types/emulation';
 import {
   buildUserActiveTogglePlan,
   buildUserCreationPlan,
@@ -67,7 +72,7 @@ export function useUserAccountOperations({
       if (canSyncApi()) apiCreateUser(createdUser, sysLog).catch(() => {});
       return { ok: true };
     },
-    [role, users, orgUnits, appendSystemLog, canSyncApi, triggerCrudLoading, setUsers],
+    [role, users, orgUnits, appendSystemLog, canSyncApi, triggerCrudLoading, setUsers]
   );
 
   const updateUser = useCallback(
@@ -89,7 +94,15 @@ export function useUserAccountOperations({
         isSuperAdmin,
       });
       if (!plan.ok) return { ok: false, error: plan.error };
-      const { updatedUserRecord, cleanUsername, cleanName, cleanScope, nextRole, nextRoleKey, isEditingSelf } = plan;
+      const {
+        updatedUserRecord,
+        cleanUsername,
+        cleanName,
+        cleanScope,
+        nextRole,
+        nextRoleKey,
+        isEditingSelf,
+      } = plan;
 
       triggerCrudLoading('Đang cập nhật tài khoản...');
       setUsers((prev) => prev.map((u) => (u.id === id ? updatedUserRecord : u)));
@@ -111,10 +124,19 @@ export function useUserAccountOperations({
       return { ok: true };
     },
     [
-      role, isSuperAdmin, users, orgUnits, currentUser, loggedInUsername,
-      appendSystemLog, canSyncApi, triggerCrudLoading, setUsers,
-      setLoggedInUsername, setRoleState,
-    ],
+      role,
+      isSuperAdmin,
+      users,
+      orgUnits,
+      currentUser,
+      loggedInUsername,
+      appendSystemLog,
+      canSyncApi,
+      triggerCrudLoading,
+      setUsers,
+      setLoggedInUsername,
+      setRoleState,
+    ]
   );
 
   const toggleUserActive = useCallback(
@@ -139,9 +161,16 @@ export function useUserAccountOperations({
       if (canSyncApi()) apiUpdateUser(updatedUserRecord, sysLog).catch(() => {});
     },
     [
-      role, users, currentUser, loggedInUsername, appendSystemLog, showToast,
-      canSyncApi, triggerCrudLoading, setUsers,
-    ],
+      role,
+      users,
+      currentUser,
+      loggedInUsername,
+      appendSystemLog,
+      showToast,
+      canSyncApi,
+      triggerCrudLoading,
+      setUsers,
+    ]
   );
 
   const updateCurrentProfile = useCallback(
@@ -160,7 +189,7 @@ export function useUserAccountOperations({
       if (canSyncApi()) apiUpdateUser(updatedProfileUser, sysLog).catch(() => {});
       return { ok: true };
     },
-    [currentUser, appendSystemLog, canSyncApi, triggerCrudLoading, setUsers],
+    [currentUser, appendSystemLog, canSyncApi, triggerCrudLoading, setUsers]
   );
 
   return { addUser, updateUser, toggleUserActive, updateCurrentProfile };

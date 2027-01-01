@@ -66,15 +66,12 @@ export function createInitialAppDataState(persisted: PersistedState): InitialApp
       const criteriaSum = Object.values(sc.criteria).reduce((acc, v) => acc + (v ?? 0), 0);
       const bonus = Math.min(
         5,
-        nextEvents.filter((e) => e.points >= 0).reduce((acc, e) => acc + e.points, 0),
+        nextEvents.filter((e) => e.points >= 0).reduce((acc, e) => acc + e.points, 0)
       );
       const penalty = nextEvents
         .filter((e) => e.points < 0)
         .reduce((acc, e) => acc + Math.abs(e.points), 0);
-      const nextFinal = Math.max(
-        0,
-        Math.round((criteriaSum + bonus - penalty) * 10) / 10,
-      );
+      const nextFinal = Math.max(0, Math.round((criteriaSum + bonus - penalty) * 10) / 10);
       return {
         ...sc,
         events: nextEvents,
@@ -110,7 +107,7 @@ export function createInitialAppDataState(persisted: PersistedState): InitialApp
           continue;
         }
         const matchedPrefix = activeOrgUnits.find((unit) =>
-          part.toLowerCase().includes(unit.toLowerCase()),
+          part.toLowerCase().includes(unit.toLowerCase())
         );
         if (matchedPrefix) matched.push(matchedPrefix);
       }
@@ -125,7 +122,7 @@ export function createInitialAppDataState(persisted: PersistedState): InitialApp
             const existingIds = new Set(persisted.users.map((u) => u.id));
             const existingUsernames = new Set(persisted.users.map((u) => u.username.toLowerCase()));
             const missingSamples = INITIAL_USERS.filter(
-              (u) => !existingIds.has(u.id) && !existingUsernames.has(u.username.toLowerCase()),
+              (u) => !existingIds.has(u.id) && !existingUsernames.has(u.username.toLowerCase())
             );
             return [...persisted.users, ...missingSamples];
           })();
@@ -134,14 +131,13 @@ export function createInitialAppDataState(persisted: PersistedState): InitialApp
         (u) =>
           u.id === SUPER_ADMIN_USER.id ||
           u.isSuperAdmin ||
-          u.username.toLowerCase() === SUPER_ADMIN_USER.username.toLowerCase(),
+          u.username.toLowerCase() === SUPER_ADMIN_USER.username.toLowerCase()
       );
       return hasSuperAdmin ? base : [SUPER_ADMIN_USER, ...base];
     })();
 
     return baseUsers.map((u) => {
-      const isMainAdmin =
-        u.id === 'usr-admin' || u.username.trim().toLowerCase() === 'admin';
+      const isMainAdmin = u.id === 'usr-admin' || u.username.trim().toLowerCase() === 'admin';
       const isSuper =
         isMainAdmin ||
         u.id === SUPER_ADMIN_USER.id ||
@@ -177,7 +173,7 @@ export function createInitialAppDataState(persisted: PersistedState): InitialApp
       tiers: rule.tiers?.map((tier) =>
         (tier.id === 'tier-kht' || tier.key === 'kht') && tier.tone === 'error'
           ? { ...tier, tone: 'neutral' }
-          : tier,
+          : tier
       ),
     });
     return { individual: migrateRule(persisted.thresholds.individual) };

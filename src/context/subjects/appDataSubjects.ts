@@ -16,7 +16,9 @@ export function formatNewSubjectRecord(record: NewSubjectRecord): NewSubjectReco
   };
 }
 
-export function createSubjectRecordWithHistory(record: NewSubjectRecord): NewSubjectRecord & { changes: string[] } {
+export function createSubjectRecordWithHistory(
+  record: NewSubjectRecord
+): NewSubjectRecord & { changes: string[] } {
   return {
     ...record,
     changes: [`${record.joined}: Thêm mới quân nhân vào ${record.group}`],
@@ -40,7 +42,7 @@ export function formatSubjectUpdates(partial: SubjectUpdates): SubjectUpdates {
 export function buildUpdatedSubject(
   target: SubjectRecord | undefined,
   updates: SubjectUpdates,
-  dateVN: string,
+  dateVN: string
 ): SubjectRecord | undefined {
   if (!target) return undefined;
   return {
@@ -57,7 +59,7 @@ export function buildTransferredSubject(
   target: SubjectRecord | undefined,
   dateVN: string,
   destination: string,
-  reason: string,
+  reason: string
 ): SubjectRecord | undefined {
   if (!target) return undefined;
   return destination === '__EXTERNAL__'
@@ -82,7 +84,7 @@ export function buildTransferredSubject(
 
 export function buildArchivedSubject(
   target: SubjectRecord | undefined,
-  dateVN: string,
+  dateVN: string
 ): SubjectRecord | undefined {
   if (!target) return undefined;
   return {

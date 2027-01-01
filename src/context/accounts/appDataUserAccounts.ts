@@ -35,46 +35,36 @@ export type UserUpdatePlan =
     };
 
 export function buildUserUpdatePlan(input: UserUpdatePlanInput): UserUpdatePlan {
-  const {
-    id,
-    target,
-    updates,
-    users,
-    orgUnits,
-    currentUser,
-    loggedInUsername,
-    isSuperAdmin,
-  } = input;
+  const { id, target, updates, users, orgUnits, currentUser, loggedInUsername, isSuperAdmin } =
+    input;
 
   const targetIsMainAdmin = Boolean(
     target.id === 'usr-admin' ||
-      target.username.trim().toLowerCase() === 'admin' ||
-      target.scope === MAIN_ADMIN_SCOPE,
+    target.username.trim().toLowerCase() === 'admin' ||
+    target.scope === MAIN_ADMIN_SCOPE
   );
   const isSelfAccount = Boolean(
     (currentUser && target.id === currentUser.id) ||
-      target.username.trim().toLowerCase() === loggedInUsername.trim().toLowerCase(),
+    target.username.trim().toLowerCase() === loggedInUsername.trim().toLowerCase()
   );
   if (targetIsMainAdmin && !isSelfAccount) {
     return { ok: false, error: 'Tài khoản Toàn hệ thống chỉ cho phép chính chủ chỉnh sửa.' };
   }
 
-  const targetIsSuperAdmin = Boolean(
-    target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id,
-  );
+  const targetIsSuperAdmin = Boolean(target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id);
   if (targetIsSuperAdmin && !isSuperAdmin) {
     return { ok: false, error: 'Chỉ Quản lý hệ thống mới có quyền chỉnh sửa tài khoản này.' };
   }
 
   const usernameError = validateUsername(
-    updates.username !== undefined ? updates.username : target.username,
+    updates.username !== undefined ? updates.username : target.username
   );
   const cleanUsername =
     updates.username !== undefined ? normalizeUsername(updates.username) : target.username;
   if (usernameError) return { ok: false, error: usernameError };
   if (
     users.some(
-      (user) => user.id !== id && user.username.toLowerCase() === cleanUsername.toLowerCase(),
+      (user) => user.id !== id && user.username.toLowerCase() === cleanUsername.toLowerCase()
     )
   ) {
     return { ok: false, error: `Tên đăng nhập ${cleanUsername} đã tồn tại.` };
@@ -103,7 +93,7 @@ export function buildUserUpdatePlan(input: UserUpdatePlanInput): UserUpdatePlan 
     .map(
       (part) =>
         orgUnits.find((unit) => unit === part) ??
-        orgUnits.find((unit) => unit.toLowerCase() === part.toLowerCase()),
+        orgUnits.find((unit) => unit.toLowerCase() === part.toLowerCase())
     )
     .filter((unit): unit is string => Boolean(unit));
   const existingScopes = parseUserScopes(target.scope).filter((unit) => orgUnits.includes(unit));
@@ -143,7 +133,7 @@ export function buildUserUpdatePlan(input: UserUpdatePlanInput): UserUpdatePlan 
   };
   const isEditingSelf = Boolean(
     (currentUser && id === currentUser.id) ||
-      target.username.toLowerCase() === loggedInUsername.toLowerCase(),
+    target.username.toLowerCase() === loggedInUsername.toLowerCase()
   );
 
   return {
@@ -157,7 +147,6 @@ export function buildUserUpdatePlan(input: UserUpdatePlanInput): UserUpdatePlan 
     isEditingSelf,
   };
 }
-
 
 export type UserCreationInput = Omit<SystemUser, 'id' | 'roleKey'>;
 
@@ -175,7 +164,7 @@ export function buildUserCreationPlan(
   user: UserCreationInput,
   users: SystemUser[],
   orgUnits: string[],
-  id: string,
+  id: string
 ): UserCreationPlan {
   const usernameError = validateUsername(user.username);
   const cleanUsername = normalizeUsername(user.username);
@@ -195,7 +184,7 @@ export function buildUserCreationPlan(
     .map(
       (part) =>
         orgUnits.find((unit) => unit === part) ??
-        orgUnits.find((unit) => unit.toLowerCase() === part.toLowerCase()),
+        orgUnits.find((unit) => unit.toLowerCase() === part.toLowerCase())
     )
     .filter((unit): unit is string => Boolean(unit));
   const cleanScope =
@@ -216,7 +205,6 @@ export function buildUserCreationPlan(
   return { ok: true, createdUser, cleanName, cleanUsername, cleanScope };
 }
 
-
 export type UserActiveTogglePlan =
   | { ok: false; error: string }
   | {
@@ -230,7 +218,7 @@ export type UserActiveTogglePlan =
 export function buildUserActiveTogglePlan(
   target: SystemUser,
   currentUser: SystemUser | undefined,
-  loggedInUsername: string,
+  loggedInUsername: string
 ): UserActiveTogglePlan {
   if (target.isSuperAdmin || target.id === SUPER_ADMIN_USER.id) {
     return { ok: false, error: 'Không thể vô hiệu hóa tài khoản Quản lý hệ thống.' };

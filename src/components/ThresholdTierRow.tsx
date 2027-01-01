@@ -10,7 +10,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import type { ThresholdTier, ThresholdTone } from '../types/emulation';
+import type { ThresholdTone } from '../types/emulation';
 import { getToneTextClasses } from '../utils/thresholdUtils';
 
 export interface DraftTier {
@@ -92,14 +92,22 @@ export function ThresholdTierRow({
                 placeholder="Tên mức xếp loại *"
                 aria-label="Tên mức xếp loại"
                 autoFocus
-                style={{ color: /^#[0-9a-fA-F]{6}$/.test(editState.colorHex) ? editState.colorHex : undefined }}
+                style={{
+                  color: /^#[0-9a-fA-F]{6}$/.test(editState.colorHex)
+                    ? editState.colorHex
+                    : undefined,
+                }}
                 className="flex-1 min-w-[160px] rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-[13px] py-1.5 px-3 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
               <div className="flex flex-col gap-1.5 min-w-[230px]">
-                <span className="font-label text-[11px] font-medium text-on-surface-variant">Tùy chỉnh mã màu</span>
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Tùy chỉnh mã màu
+                </span>
                 <div className="flex flex-col gap-2">
                   <HexColorPicker
-                    color={/^#[0-9a-fA-F]{6}$/.test(editState.colorHex) ? editState.colorHex : '#64748b'}
+                    color={
+                      /^#[0-9a-fA-F]{6}$/.test(editState.colorHex) ? editState.colorHex : '#64748b'
+                    }
                     onChange={(color) => onEditStateChange.setColorHex(color.toUpperCase())}
                     aria-label="Bảng chọn màu"
                     style={{ width: '100%', height: 132 }}

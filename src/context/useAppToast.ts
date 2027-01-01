@@ -29,7 +29,7 @@ export function useAppToast() {
       setToast({ message, tone, id, action });
       scheduleToastDismiss(id);
     },
-    [scheduleToastDismiss],
+    [scheduleToastDismiss]
   );
 
   const pauseToast = useCallback(() => {
@@ -43,11 +43,14 @@ export function useAppToast() {
     if (toast) scheduleToastDismiss(toast.id);
   }, [toast, scheduleToastDismiss]);
 
-  useEffect(() => () => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-  }, []);
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    },
+    []
+  );
 
   return { toast, showToast, pauseToast, resumeToast, dismissToast };
 }

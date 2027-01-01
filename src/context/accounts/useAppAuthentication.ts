@@ -1,11 +1,7 @@
 import { useCallback } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
-import {
-  INITIAL_CRITERIA,
-  INITIAL_THRESHOLDS,
-  SYSTEM_ADMIN_SCOPE,
-} from '../../data/initialData';
+import { INITIAL_THRESHOLDS, SYSTEM_ADMIN_SCOPE } from '../../data/initialData';
 import {
   ApiError,
   apiLogin,
@@ -41,7 +37,7 @@ type AppendAuthLog = (
     actor?: string;
     actorRole?: string;
   },
-  persistStandalone?: boolean,
+  persistStandalone?: boolean
 ) => SystemLogEntry;
 
 interface UseAppAuthenticationInput {
@@ -131,7 +127,7 @@ export function useAppAuthentication({
             actor: matched.name,
             actorRole: matched.role,
           },
-          true,
+          true
         );
         return { ok: true };
       } catch (err) {
@@ -175,10 +171,17 @@ export function useAppAuthentication({
       return { ok: true };
     },
     [
-      users, appendSystemLog, applyBackendState, routerNavigate,
-      setLoggedInUsername, setRoleState, setIsAuthenticated,
-      setHistoryStack, setActiveNavSection, backendHydratedRef,
-    ],
+      users,
+      appendSystemLog,
+      applyBackendState,
+      routerNavigate,
+      setLoggedInUsername,
+      setRoleState,
+      setIsAuthenticated,
+      setHistoryStack,
+      setActiveNavSection,
+      backendHydratedRef,
+    ]
   );
 
   const logout = useCallback(() => {
@@ -189,7 +192,7 @@ export function useAppAuthentication({
         target: `${currentUserName} (${loggedInUsername})`,
         detail: 'Kết thúc phiên làm việc',
       },
-      true,
+      true
     );
     setAuthToken(null);
     backendHydratedRef.current = false;
@@ -209,27 +212,47 @@ export function useAppAuthentication({
     setActiveNavSection('default');
     routerNavigate(buildUrlForRoute('login'));
   }, [
-    appendSystemLog, currentUser, currentUserName, loggedInUsername,
-    routerNavigate, backendHydratedRef, setSubjects, setScores, setAuditLogs,
-    setCriteria, setUsers, setThresholds, setThresholdAudits,
-    setNotifications, setSystemLogs, setIsAuthenticated, setHistoryStack,
+    appendSystemLog,
+    currentUser,
+    currentUserName,
+    loggedInUsername,
+    routerNavigate,
+    backendHydratedRef,
+    setSubjects,
+    setScores,
+    setAuditLogs,
+    setCriteria,
+    setUsers,
+    setThresholds,
+    setThresholdAudits,
+    setNotifications,
+    setSystemLogs,
+    setIsAuthenticated,
+    setHistoryStack,
     setActiveNavSection,
   ]);
 
-  const handleSessionInvalid = useCallback((event: Event) => {
-    const message = (event as CustomEvent<string>).detail || 'Phiên đăng nhập đã kết thúc.';
-    setAuthToken(null);
-    backendHydratedRef.current = false;
-    setIsAuthenticated(false);
-    setHistoryStack([]);
-    setActiveNavSection('default');
-    // Session invalidation is surfaced through the login flow; route immediately.
-    showToast(message, 'error');
-    routerNavigate(buildUrlForRoute('login'), { replace: true });
-  }, [
-    routerNavigate, backendHydratedRef, setIsAuthenticated,
-    setHistoryStack, setActiveNavSection, showToast,
-  ]);
+  const handleSessionInvalid = useCallback(
+    (event: Event) => {
+      const message = (event as CustomEvent<string>).detail || 'Phiên đăng nhập đã kết thúc.';
+      setAuthToken(null);
+      backendHydratedRef.current = false;
+      setIsAuthenticated(false);
+      setHistoryStack([]);
+      setActiveNavSection('default');
+      // Session invalidation is surfaced through the login flow; route immediately.
+      showToast(message, 'error');
+      routerNavigate(buildUrlForRoute('login'), { replace: true });
+    },
+    [
+      routerNavigate,
+      backendHydratedRef,
+      setIsAuthenticated,
+      setHistoryStack,
+      setActiveNavSection,
+      showToast,
+    ]
+  );
 
   return { login, logout, handleSessionInvalid };
 }

@@ -12,19 +12,23 @@ export function normalizeLogAction(action: string): string {
 }
 
 export function normalizeLogDetail(detail: string): string {
-  return detail
-    .replace(/^\s*Cá nhân(?:\s*[:·–-]\s*|\s+)?/i, '')
-    .trim();
+  return detail.replace(/^\s*Cá nhân(?:\s*[:·–-]\s*|\s+)?/i, '').trim();
 }
 
 export function getCategoryTextClass(category: SystemLogCategory): string {
   switch (category) {
-    case 'Chấm điểm': return 'text-primary';
-    case 'Quân nhân': return 'text-info';
-    case 'Tiêu chí': return 'text-tertiary';
-    case 'Tài khoản': return 'text-warning';
-    case 'Ngưỡng điểm': return 'text-success';
+    case 'Chấm điểm':
+      return 'text-primary';
+    case 'Quân nhân':
+      return 'text-info';
+    case 'Tiêu chí':
+      return 'text-tertiary';
+    case 'Tài khoản':
+      return 'text-warning';
+    case 'Ngưỡng điểm':
+      return 'text-success';
     case 'Hệ thống':
-    default: return 'text-on-surface-variant';
+    default:
+      return 'text-on-surface-variant';
   }
 }

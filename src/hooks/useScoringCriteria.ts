@@ -24,7 +24,7 @@ export function buildCriteriaSections(criteria: CriterionItem[]): CriteriaSectio
   const knownMainCodes = new Set(
     criteria
       .filter((criterion) => criterion.cat === 'Tiêu chí chính')
-      .map((criterion) => criterion.code),
+      .map((criterion) => criterion.code)
   );
 
   const grouped: CriteriaSection[] = [];
@@ -33,7 +33,7 @@ export function buildCriteriaSections(criteria: CriterionItem[]): CriteriaSectio
     .forEach((main) => {
       // A main criterion with configured children is scored only through active children.
       const items = definedParentCodes.has(main.code)
-        ? activeSubByParent.get(main.code) ?? []
+        ? (activeSubByParent.get(main.code) ?? [])
         : [main];
       if (items.length === 0) return;
       grouped.push({
@@ -46,8 +46,7 @@ export function buildCriteriaSections(criteria: CriterionItem[]): CriteriaSectio
   // Orphans are active subcriteria without a parent or whose parent no longer exists.
   const orphans = allSubList.filter(
     (criterion) =>
-      criterion.active &&
-      (!criterion.parentCode || !knownMainCodes.has(criterion.parentCode)),
+      criterion.active && (!criterion.parentCode || !knownMainCodes.has(criterion.parentCode))
   );
 
   if (orphans.length > 0) {
@@ -75,14 +74,11 @@ export function buildCriteriaSections(criteria: CriterionItem[]): CriteriaSectio
 export function useScoringCriteria(criteria: CriterionItem[]) {
   const sections = useMemo(() => buildCriteriaSections(criteria), [criteria]);
 
-  const allScorableItems = useMemo(
-    () => sections.flatMap((section) => section.items),
-    [sections],
-  );
+  const allScorableItems = useMemo(() => sections.flatMap((section) => section.items), [sections]);
 
   const maxCriteriaTotal = useMemo(
     () => allScorableItems.reduce((total, item) => total + item.max, 0),
-    [allScorableItems],
+    [allScorableItems]
   );
 
   const defaultBreakdown = useMemo(() => {

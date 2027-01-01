@@ -40,6 +40,7 @@ Rust được dùng để biên dịch phần native của Tauri.
 - Dự án khai báo Rust tối thiểu **1.92** trong `src-tauri/Cargo.toml`.
 
 Kiểm tra:
+
 ```powershell
 rustc --version
 cargo --version
@@ -54,6 +55,7 @@ Node.js dùng để chạy Vite, build backend và chuẩn bị runtime Node.js 
 - npm được cài kèm Node.js.
 
 Kiểm tra:
+
 ```powershell
 node --version
 npm --version
@@ -79,22 +81,23 @@ Nếu đã có source code thì chỉ cần mở terminal tại thư mục gốc
 ## 4. Cấu hình môi trường bằng `.env`
 
 Dự án đọc cấu hình backend từ `.env` ở thư mục gốc thông qua dotenv. Tạo file làm việc:
+
 ```powershell
 Copy-Item .env.example .env
 ```
 
 ### Các biến cấu hình
 
-| Biến | Mục đích |
-| --- | --- |
-| `PORT` | Cổng API Express, mặc định 3001. |
-| `API_HOST` | Địa chỉ lắng nghe. `127.0.0.1` chỉ máy hiện tại; `0.0.0.0` cho máy chủ LAN. |
-| `LOCAL_ONLY` | Đặt `1` để giới hạn loopback; đặt `0` khi máy chủ cần nhận kết nối LAN. |
-| `CORS_ORIGINS` | Danh sách origin WebApp được phép, phân tách bằng dấu phẩy. |
-| `SQLITE_DB_PATH` | Đường dẫn SQLite đang sử dụng; mặc định `data/app.db`. |
-| `SQLITE_SEED_DB_PATH` | Đường dẫn DB mẫu để khởi tạo; mặc định `data/seed-app.db`. |
-| `AUTH_SECRET` | Khóa bí mật ký token, chỉ backend đọc. Nên tạo chuỗi ngẫu nhiên riêng cho máy chủ. |
-| `VITE_API_BASE` | URL API mà frontend gọi. Để trống nếu WebApp và API cùng origin. |
+| Biến                  | Mục đích                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `PORT`                | Cổng API Express, mặc định 3001.                                                   |
+| `API_HOST`            | Địa chỉ lắng nghe. `127.0.0.1` chỉ máy hiện tại; `0.0.0.0` cho máy chủ LAN.        |
+| `LOCAL_ONLY`          | Đặt `1` để giới hạn loopback; đặt `0` khi máy chủ cần nhận kết nối LAN.            |
+| `CORS_ORIGINS`        | Danh sách origin WebApp được phép, phân tách bằng dấu phẩy.                        |
+| `SQLITE_DB_PATH`      | Đường dẫn SQLite đang sử dụng; mặc định `data/app.db`.                             |
+| `SQLITE_SEED_DB_PATH` | Đường dẫn DB mẫu để khởi tạo; mặc định `data/seed-app.db`.                         |
+| `AUTH_SECRET`         | Khóa bí mật ký token, chỉ backend đọc. Nên tạo chuỗi ngẫu nhiên riêng cho máy chủ. |
+| `VITE_API_BASE`       | URL API mà frontend gọi. Để trống nếu WebApp và API cùng origin.                   |
 
 ### Lưu ý bảo mật và triển khai
 
@@ -106,9 +109,11 @@ Copy-Item .env.example .env
 - Bản Tauri hiện khởi chạy backend SQLite loopback riêng và tự truyền đường dẫn DB an toàn từ Rust; `.env` của Web/LAN không được dùng để chuyển DB desktop sang máy khác.
 
 Chạy backend sau khi tạo `.env`:
+
 ```powershell
 npm run server
 ```
+
 ## 5. Chạy ứng dụng trong môi trường phát triển
 
 ```powershell
@@ -164,14 +169,14 @@ Thành phần hệ thống cần lưu ý là **Microsoft Edge WebView2 Runtime**
 
 ## 9. Kiểm tra nhanh khi gặp lỗi
 
-| Hiện tượng | Cần kiểm tra |
-| --- | --- |
-| Không tìm thấy `link.exe`, `cl.exe` hoặc lỗi MSVC | Cài workload **Desktop development with C++** và Windows SDK. |
-| Cargo/Rust báo thiếu target hoặc linker | Kiểm tra Rust MSVC toolchain và Build Tools. |
-| Script báo Node.js không đủ phiên bản | Cài Node.js 22.12+ rồi mở terminal mới. |
-| Script báo không hỗ trợ platform | Chạy lệnh build trên Windows. |
-| Không tìm thấy `data/seed-app.db` | Kiểm tra file seed database trong source trước khi build. |
-| Ứng dụng không hiển thị giao diện hoặc báo thiếu WebView2 | Cài Microsoft Edge WebView2 Runtime. |
+| Hiện tượng                                                | Cần kiểm tra                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| Không tìm thấy `link.exe`, `cl.exe` hoặc lỗi MSVC         | Cài workload **Desktop development with C++** và Windows SDK. |
+| Cargo/Rust báo thiếu target hoặc linker                   | Kiểm tra Rust MSVC toolchain và Build Tools.                  |
+| Script báo Node.js không đủ phiên bản                     | Cài Node.js 22.12+ rồi mở terminal mới.                       |
+| Script báo không hỗ trợ platform                          | Chạy lệnh build trên Windows.                                 |
+| Không tìm thấy `data/seed-app.db`                         | Kiểm tra file seed database trong source trước khi build.     |
+| Ứng dụng không hiển thị giao diện hoặc báo thiếu WebView2 | Cài Microsoft Edge WebView2 Runtime.                          |
 
 ## 10. Liên kết tải chính thức
 

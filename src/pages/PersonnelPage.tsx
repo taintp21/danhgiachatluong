@@ -42,14 +42,22 @@ export function PersonnelPage() {
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const [collapsedUnits, setCollapsedUnits] = useState<Record<string, boolean>>({});
-  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<
+    Array<{ name: string; parentName: string | null }>
+  >([]);
 
   useEffect(() => {
     let active = true;
     apiGetOrgUnitHierarchy()
-      .then((items) => { if (active) setUnitHierarchy(items); })
-      .catch(() => { if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null }))); });
-    return () => { active = false; };
+      .then((items) => {
+        if (active) setUnitHierarchy(items);
+      })
+      .catch(() => {
+        if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
+      });
+    return () => {
+      active = false;
+    };
   }, [orgUnits]);
 
   // Transfer Modal state
@@ -81,24 +89,31 @@ export function PersonnelPage() {
   const selectedSubjectsForDelete = selectedSubjectIds
     .map((id) => subjects.find((subject) => subject.id === id))
     .filter((subject): subject is SubjectRecord => Boolean(subject));
-  const allFilteredSelected = filtered.length > 0 && filtered.every((subject) => selectedSubjectIds.includes(subject.id));
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((subject) => selectedSubjectIds.includes(subject.id));
   const toggleSelectAllFiltered = (checked: boolean) => {
     const filteredIds = new Set(filtered.map((subject) => subject.id));
-    setSelectedSubjectIds((prev) => checked
-      ? [...new Set([...prev, ...filteredIds])]
-      : prev.filter((id) => !filteredIds.has(id)));
+    setSelectedSubjectIds((prev) =>
+      checked ? [...new Set([...prev, ...filteredIds])] : prev.filter((id) => !filteredIds.has(id))
+    );
   };
   const toggleSubjectSelection = (id: string, checked: boolean) => {
-    setSelectedSubjectIds((prev) => checked
-      ? (prev.includes(id) ? prev : [...prev, id])
-      : prev.filter((selectedId) => selectedId !== id));
+    setSelectedSubjectIds((prev) =>
+      checked
+        ? prev.includes(id)
+          ? prev
+          : [...prev, id]
+        : prev.filter((selectedId) => selectedId !== id)
+    );
   };
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [deferredSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode]);
+  useEffect(() => {
+    setPage(1);
+  }, [deferredSearch, codeFilter, groupFilter, statusFilter, sortField, sortMode]);
 
   useEffect(() => {
     const currentIds = new Set(subjects.map((subject) => subject.id));
@@ -110,12 +125,12 @@ export function PersonnelPage() {
 
   const hiddenTopLevelUnit = useMemo(
     () => getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy),
-    [orgUnits, unitHierarchy],
+    [orgUnits, unitHierarchy]
   );
 
   const groupedUnits = useMemo(
     () => buildPersonnelUnitGroups(pageItems, sortMode, unitHierarchy, orgUnits, collapsedUnits),
-    [pageItems, sortMode, unitHierarchy, orgUnits, collapsedUnits],
+    [pageItems, sortMode, unitHierarchy, orgUnits, collapsedUnits]
   );
 
   const toggleUnitCollapse = (unitName: string) => {
@@ -133,7 +148,7 @@ export function PersonnelPage() {
     await exportPersonnelToExcel(filtered);
     showToast(
       `Đã xuất ${filtered.length} quân nhân. Tệp đã được tải xuống thư mục Downloads.`,
-      'success',
+      'success'
     );
   };
 
@@ -157,13 +172,9 @@ export function PersonnelPage() {
     }
     transferSubject(transferTarget.id, formatDateVN(trDate), trDest, trReason.trim());
     if (trDest === '__EXTERNAL__') {
-      showToast(
-        `Đã chuyển công tác ${transferTarget.name}. Lịch sử điểm vẫn được giữ nguyên.`,
-      );
+      showToast(`Đã chuyển công tác ${transferTarget.name}. Lịch sử điểm vẫn được giữ nguyên.`);
     } else {
-      showToast(
-        `Đã điều chuyển ${transferTarget.name} sang ${trDest}. Lịch sử cũ được bảo toàn.`,
-      );
+      showToast(`Đã điều chuyển ${transferTarget.name} sang ${trDest}. Lịch sử cũ được bảo toàn.`);
     }
     setTransferTarget(null);
   };
@@ -175,15 +186,9 @@ export function PersonnelPage() {
     setArchiveTarget(null);
   };
 
-
-
   return (
     <Layout title="Danh sách quân nhân">
-      <PersonnelOverviewCards
-        kpis={kpis}
-        codeFilter={codeFilter}
-        setCodeFilter={setCodeFilter}
-      />
+      <PersonnelOverviewCards kpis={kpis} codeFilter={codeFilter} setCodeFilter={setCodeFilter} />
 
       <PersonnelToolbar
         search={search}
@@ -249,8 +254,6 @@ export function PersonnelPage() {
         deleteTarget={deleteTarget}
         setDeleteTarget={setDeleteTarget}
       />
-
-
     </Layout>
   );
 }

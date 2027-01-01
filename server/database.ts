@@ -20,7 +20,8 @@ function isHealthySqliteDatabase(filePath: string): boolean {
   let probe: DatabaseSync | undefined;
   try {
     probe = new DatabaseSync(filePath, { readOnly: true });
-    const result = probe.prepare('PRAGMA quick_check(1)').get() as Record<string, unknown> | undefined;
+    const result = probe.prepare('PRAGMA quick_check(1)').get() as
+      Record<string, unknown> | undefined;
     return result ? Object.values(result)[0] === 'ok' : false;
   } catch {
     return false;
@@ -45,14 +46,18 @@ function quarantineCorruptDatabase(filePath: string): string | null {
 if (!isHealthySqliteDatabase(DB_PATH)) {
   const quarantinedPath = quarantineCorruptDatabase(DB_PATH);
   if (quarantinedPath) {
-    console.error(`[SQLite] Database failed integrity check and was preserved for diagnosis: ${quarantinedPath}`);
+    console.error(
+      `[SQLite] Database failed integrity check and was preserved for diagnosis: ${quarantinedPath}`
+    );
   }
 
   if (isHealthySqliteDatabase(SEED_DB_PATH)) {
     fs.copyFileSync(SEED_DB_PATH, DB_PATH);
     console.warn(`[SQLite] Created a fresh database from the bundled seed: ${DB_PATH}`);
   } else {
-    console.warn(`[SQLite] No valid seed database found at ${SEED_DB_PATH}; initializing an empty database.`);
+    console.warn(
+      `[SQLite] No valid seed database found at ${SEED_DB_PATH}; initializing an empty database.`
+    );
   }
 }
 export const db = new DatabaseSync(DB_PATH);

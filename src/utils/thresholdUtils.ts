@@ -1,11 +1,6 @@
 import type { ThresholdRule, ThresholdTier, ThresholdTone } from '../types/emulation';
 
-export function buildDefaultTiers(
-  t1 = 60,
-  t2 = 80,
-  t3 = 90,
-  tKha = 70,
-): ThresholdTier[] {
+export function buildDefaultTiers(t1 = 60, t2 = 80, t3 = 90, tKha = 70): ThresholdTier[] {
   return [
     {
       id: 'tier-xs',
@@ -57,9 +52,7 @@ export function buildDefaultTiers(
  */
 export function getNormalizedTiers(rule: ThresholdRule): ThresholdTier[] {
   const raw =
-    rule.tiers && rule.tiers.length > 0
-      ? rule.tiers
-      : buildDefaultTiers(rule.t1, rule.t2, rule.t3);
+    rule.tiers && rule.tiers.length > 0 ? rule.tiers : buildDefaultTiers(rule.t1, rule.t2, rule.t3);
   return [...raw].sort((a, b) => b.minScore - a.minScore);
 }
 
@@ -124,9 +117,7 @@ export function formatThresholdSummary(rule: ThresholdRule): string {
   return positiveAsc.length > 0 ? positiveAsc.join(' / ') : '0';
 }
 
-export function toneToClassificationKey(
-  tone: ThresholdTone,
-): 'xs' | 'tot' | 'kha' | 'ht' | 'kht' {
+export function toneToClassificationKey(tone: ThresholdTone): 'xs' | 'tot' | 'kha' | 'ht' | 'kht' {
   if (tone === 'success') return 'xs';
   if (tone === 'primary') return 'tot';
   if (tone === 'info') return 'kha';
@@ -163,7 +154,7 @@ export const THRESHOLD_TONE_LABELS: Record<ThresholdTone, string> = {
 
 export function describeThresholdChanges(
   prevRule: ThresholdRule,
-  nextRule: ThresholdRule,
+  nextRule: ThresholdRule
 ): string[] {
   const prevTiers = getNormalizedTiers(prevRule);
   const nextTiers = getNormalizedTiers(nextRule);
@@ -178,7 +169,7 @@ export function describeThresholdChanges(
         ? `; Yêu cầu: "${nextTier.requirement.trim()}"`
         : '';
       changes.push(
-        `Thêm mức "${nextTier.label}" (Điểm sàn: ${formatScoreNumber(nextTier.minScore)}; Màu: ${THRESHOLD_TONE_LABELS[nextTier.tone]}${reqPart})`,
+        `Thêm mức "${nextTier.label}" (Điểm sàn: ${formatScoreNumber(nextTier.minScore)}; Màu: ${THRESHOLD_TONE_LABELS[nextTier.tone]}${reqPart})`
       );
       continue;
     }
@@ -189,12 +180,15 @@ export function describeThresholdChanges(
     }
     if (prevTier.minScore !== nextTier.minScore) {
       parts.push(
-        `Điểm sàn: ${formatScoreNumber(prevTier.minScore)} → ${formatScoreNumber(nextTier.minScore)}`,
+        `Điểm sàn: ${formatScoreNumber(prevTier.minScore)} → ${formatScoreNumber(nextTier.minScore)}`
       );
     }
-    if (prevTier.tone !== nextTier.tone || (prevTier.colorHex ?? '') !== (nextTier.colorHex ?? '')) {
+    if (
+      prevTier.tone !== nextTier.tone ||
+      (prevTier.colorHex ?? '') !== (nextTier.colorHex ?? '')
+    ) {
       parts.push(
-        `Màu hiển thị: ${prevTier.colorHex ?? THRESHOLD_TONE_LABELS[prevTier.tone]} → ${nextTier.colorHex ?? THRESHOLD_TONE_LABELS[nextTier.tone]}`,
+        `Màu hiển thị: ${prevTier.colorHex ?? THRESHOLD_TONE_LABELS[prevTier.tone]} → ${nextTier.colorHex ?? THRESHOLD_TONE_LABELS[nextTier.tone]}`
       );
     }
     const prevReq = prevTier.requirement.trim();
@@ -211,7 +205,7 @@ export function describeThresholdChanges(
   for (const prevTier of prevTiers) {
     if (!nextMap.has(prevTier.id)) {
       changes.push(
-        `Xóa mức "${prevTier.label.trim()}" (Điểm sàn: ${formatScoreNumber(prevTier.minScore)})`,
+        `Xóa mức "${prevTier.label.trim()}" (Điểm sàn: ${formatScoreNumber(prevTier.minScore)})`
       );
     }
   }

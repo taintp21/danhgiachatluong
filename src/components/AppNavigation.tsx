@@ -19,11 +19,19 @@ export function AppNavigation({
   onNavigate,
 }: AppNavigationProps) {
   const [isOpen, setIsOpen] = useState(() => {
-    try { return sessionStorage.getItem('td-navigation-open') === '1'; } catch { return false; }
+    try {
+      return sessionStorage.getItem('td-navigation-open') === '1';
+    } catch {
+      return false;
+    }
   });
   const updateMenuOpen = (open: boolean) => {
     setIsOpen(open);
-    try { sessionStorage.setItem('td-navigation-open', open ? '1' : '0'); } catch { /* Ignore unavailable session storage. */ }
+    try {
+      sessionStorage.setItem('td-navigation-open', open ? '1' : '0');
+    } catch {
+      /* Ignore unavailable session storage. */
+    }
   };
 
   const renderNavButton = (item: NavItem) => {
@@ -143,7 +151,7 @@ export function AppNavigation({
                         Nghiệp vụ chính
                       </p>
                       {PRIMARY_NAV_ITEMS.filter((item) =>
-                        item.criteriaScopeOnly ? canManageCriteria : !item.adminOnly || isAdmin,
+                        item.criteriaScopeOnly ? canManageCriteria : !item.adminOnly || isAdmin
                       ).map(renderNavButton)}
                     </div>
 

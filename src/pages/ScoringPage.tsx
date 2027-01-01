@@ -8,18 +8,23 @@ import { CriteriaScoringSection } from '../components/scoring/CriteriaScoringSec
 import { BonusPenaltyScoringSection } from '../components/scoring/BonusPenaltyScoringSection';
 import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
-import { hasSystemWideScope, parseUserScopes, userHasScope, userHasStrictlyHigherScope } from '../utils/scopeUtils';
+import {
+  hasSystemWideScope,
+  parseUserScopes,
+  userHasScope,
+  userHasStrictlyHigherScope,
+} from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
 import { getHiddenSingleTopLevelUnit, isRootOrgUnit } from '../utils/orgUnitDisplay';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { matchesSimpleQuery } from '../utils/searchText';
 import { createScoringSnapshot, hasScoringChanges } from '../utils/scoringSnapshot';
-import { ARTICLE_14_PENALTY_POINTS, calculatePenaltyTotal } from '../context/scoring/appDataScoring';
-import type {
-  CriteriaScoreBreakdown,
-  ScoreEvent,
-} from '../types/emulation';
+import {
+  ARTICLE_14_PENALTY_POINTS,
+  calculatePenaltyTotal,
+} from '../context/scoring/appDataScoring';
+import type { CriteriaScoreBreakdown, ScoreEvent } from '../types/emulation';
 
 export function ScoringPage() {
   const {
@@ -41,28 +46,49 @@ export function ScoringPage() {
   } = useAppData();
 
   const canManageCriteria = hasSystemWideScope(currentUser?.scope);
-  const [unitHierarchy, setUnitHierarchy] = useState<Array<{ name: string; parentName: string | null }>>([]);
+  const [unitHierarchy, setUnitHierarchy] = useState<
+    Array<{ name: string; parentName: string | null }>
+  >([]);
 
   useEffect(() => {
     let active = true;
-    apiGetOrgUnitHierarchy().then((items) => { if (active) setUnitHierarchy(items); }).catch(() => {
-      if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
-    });
-    return () => { active = false; };
+    apiGetOrgUnitHierarchy()
+      .then((items) => {
+        if (active) setUnitHierarchy(items);
+      })
+      .catch(() => {
+        if (active) setUnitHierarchy(orgUnits.map((name) => ({ name, parentName: null })));
+      });
+    return () => {
+      active = false;
+    };
   }, [orgUnits]);
 
   const scoringOrgUnits = useMemo(() => {
-    if (isAdmin || parseUserScopes(currentUser?.scope).some((scope) => scope.trim().toLocaleLowerCase('vi') === 'toàn hệ thống')) {
+    if (
+      isAdmin ||
+      parseUserScopes(currentUser?.scope).some(
+        (scope) => scope.trim().toLocaleLowerCase('vi') === 'toàn hệ thống'
+      )
+    ) {
       return orgUnits;
     }
-    const normalizeUnit = (value: string) => value.split(' / ').map((part) => part.trim()).filter(Boolean).join(' / ').toLocaleLowerCase('vi');
+    const normalizeUnit = (value: string) =>
+      value
+        .split(' / ')
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(' / ')
+        .toLocaleLowerCase('vi');
     const linkedUnits = new Set(parseUserScopes(currentUser?.scope).map(normalizeUnit));
     subjects.forEach((subject) => {
       if (subject.scoringLocked && currentUser?.id) {
         const isTopLevel = isRootOrgUnit(subject.group, orgUnits, unitHierarchy);
         const canView = isTopLevel
-          ? Boolean(subject.manualScorerIds?.includes(currentUser.id)) || userHasScope(currentUser.scope, subject.group)
-          : userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
+          ? Boolean(subject.manualScorerIds?.includes(currentUser.id)) ||
+            userHasScope(currentUser.scope, subject.group)
+          : userHasScope(currentUser.scope, subject.group) ||
+            userHasStrictlyHigherScope(currentUser.scope, subject.group);
         if (canView) linkedUnits.add(normalizeUnit(subject.group));
       }
     });
@@ -71,23 +97,43 @@ export function ScoringPage() {
 
   const hiddenTopLevelUnit = useMemo(
     () => getHiddenSingleTopLevelUnit(scoringOrgUnits, unitHierarchy),
-    [unitHierarchy, scoringOrgUnits],
+    [unitHierarchy, scoringOrgUnits]
   );
 
-  const visibleScoringSubjects = useMemo(() => subjects.filter((subject) => {
-    if (!currentUser) return false;
-    const isTopLevel = isRootOrgUnit(subject.group, orgUnits, unitHierarchy);
-    if (!subject.scoringLocked || isTopLevel) {
-      return isAdmin || userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
-    }
-    return userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
-  }), [subjects, currentUser, isAdmin, unitHierarchy, orgUnits]);
+  const visibleScoringSubjects = useMemo(
+    () =>
+      subjects.filter((subject) => {
+        if (!currentUser) return false;
+        const isTopLevel = isRootOrgUnit(subject.group, orgUnits, unitHierarchy);
+        if (!subject.scoringLocked || isTopLevel) {
+          return (
+            isAdmin ||
+            userHasScope(currentUser.scope, subject.group) ||
+            userHasStrictlyHigherScope(currentUser.scope, subject.group)
+          );
+        }
+        return (
+          userHasScope(currentUser.scope, subject.group) ||
+          userHasStrictlyHigherScope(currentUser.scope, subject.group)
+        );
+      }),
+    [subjects, currentUser, isAdmin, unitHierarchy, orgUnits]
+  );
 
-  const unscorableLockedSubjectIds = useMemo(() => new Set(
-    visibleScoringSubjects
-      .filter((subject) => subject.scoringLocked && !isRootOrgUnit(subject.group, orgUnits, unitHierarchy) && !Boolean(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group)))
-      .map((subject) => subject.id),
-  ), [visibleScoringSubjects, currentUser, unitHierarchy, orgUnits]);
+  const unscorableLockedSubjectIds = useMemo(
+    () =>
+      new Set(
+        visibleScoringSubjects
+          .filter(
+            (subject) =>
+              subject.scoringLocked &&
+              !isRootOrgUnit(subject.group, orgUnits, unitHierarchy) &&
+              !(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group))
+          )
+          .map((subject) => subject.id)
+      ),
+    [visibleScoringSubjects, currentUser, unitHierarchy, orgUnits]
+  );
 
   const {
     unitFilter,
@@ -110,33 +156,29 @@ export function ScoringPage() {
     }
   }, [unitFilter, scoringOrgUnits, setUnitFilter]);
 
-  const currentSubjectIsTopLevel = Boolean(currentSubject && isRootOrgUnit(currentSubject.group, orgUnits, unitHierarchy));
+  const currentSubjectIsTopLevel = Boolean(
+    currentSubject && isRootOrgUnit(currentSubject.group, orgUnits, unitHierarchy)
+  );
   const canManageManualScore = Boolean(
-    currentSubject?.scoringLocked && currentUser && (
-      currentSubjectIsTopLevel
-        ? currentSubject.manualScorerIds?.includes(currentUser.id)
-        : userHasStrictlyHigherScope(currentUser.scope, currentSubject.group)
-    ),
+    currentSubject?.scoringLocked &&
+    currentUser &&
+    (currentSubjectIsTopLevel
+      ? currentSubject.manualScorerIds?.includes(currentUser.id)
+      : userHasStrictlyHigherScope(currentUser.scope, currentSubject.group))
   );
 
-  const {
-    sections,
-    allScorableItems,
-    maxCriteriaTotal,
-    defaultBreakdown,
-    zeroBreakdown,
-  } = useScoringCriteria(criteria);
+  const { sections, allScorableItems, maxCriteriaTotal, defaultBreakdown, zeroBreakdown } =
+    useScoringCriteria(criteria);
 
   const existingRecord = useMemo(
     () =>
       subjectId
         ? scores.find((s) => s.subjectId === subjectId && s.period === selectedMonth)
         : undefined,
-    [scores, subjectId, selectedMonth],
+    [scores, subjectId, selectedMonth]
   );
 
-  const [criteriaValues, setCriteriaValues] =
-    useState<CriteriaScoreBreakdown>(zeroBreakdown);
+  const [criteriaValues, setCriteriaValues] = useState<CriteriaScoreBreakdown>(zeroBreakdown);
   const [selfCriteriaValues, setSelfCriteriaValues] =
     useState<CriteriaScoreBreakdown>(defaultBreakdown);
   const [commanderScoreTouched, setCommanderScoreTouched] = useState(false);
@@ -162,8 +204,27 @@ export function ScoringPage() {
     setBaselineReadyFor('');
   }
   const currentSnapshot = useMemo(
-    () => createScoringSnapshot(criteriaValues, events, article14Checked, article14Items, criteria, criterionNotes, selfCriteriaValues, commanderScoreTouched),
-    [criteriaValues, selfCriteriaValues, commanderScoreTouched, criterionNotes, events, article14Checked, article14Items, criteria],
+    () =>
+      createScoringSnapshot(
+        criteriaValues,
+        events,
+        article14Checked,
+        article14Items,
+        criteria,
+        criterionNotes,
+        selfCriteriaValues,
+        commanderScoreTouched
+      ),
+    [
+      criteriaValues,
+      selfCriteriaValues,
+      commanderScoreTouched,
+      criterionNotes,
+      events,
+      article14Checked,
+      article14Items,
+      criteria,
+    ]
   );
   const hasChanges = hasScoringChanges({
     hasSubject: Boolean(currentSubject),
@@ -173,7 +234,9 @@ export function ScoringPage() {
     criteriaValues,
     allScorableItems,
   });
-  const requiresAdjustmentReason = Boolean(existingRecord && existingRecord.finalized !== false && hasChanges && isAdmin);
+  const requiresAdjustmentReason = Boolean(
+    existingRecord && existingRecord.finalized !== false && hasChanges && isAdmin
+  );
 
   // Chỉ chụp snapshot gốc sau khi effect nạp dữ liệu của quân nhân hoàn tất.
   // Tránh lấy state của quân nhân trước đó làm baseline khi vừa đổi quân nhân.
@@ -194,7 +257,7 @@ export function ScoringPage() {
         if (existingRecord.criteria[item.code] !== undefined) {
           mergedCriteria[item.code] = Math.min(
             item.max,
-            Math.max(0, existingRecord.criteria[item.code]),
+            Math.max(0, existingRecord.criteria[item.code])
           );
         }
       });
@@ -208,7 +271,7 @@ export function ScoringPage() {
       setArticle14Items(
         (existingRecord.article14Items ?? [])
           .map((item) => Number(item))
-          .filter((item) => Number.isInteger(item) && item >= 1 && item <= 12),
+          .filter((item) => Number.isInteger(item) && item >= 1 && item <= 12)
       );
       // Lý do của lần lưu trước thuộc lịch sử; mỗi lần chỉnh sửa phải nhập lý do mới.
       setReason('');
@@ -225,8 +288,15 @@ export function ScoringPage() {
       setRecordStatus(subjectId ? 'Đang chấm điểm' : 'Chưa chọn quân nhân');
     }
     setBaselineReadyFor(scoringContextKey);
-  }, [existingRecord, subjectId, selectedMonth, defaultBreakdown, zeroBreakdown, allScorableItems, scoringContextKey]);
-
+  }, [
+    existingRecord,
+    subjectId,
+    selectedMonth,
+    defaultBreakdown,
+    zeroBreakdown,
+    allScorableItems,
+    scoringContextKey,
+  ]);
 
   const updateCriterionValue = (code: string, raw: string, max: number) => {
     let val = parseFloat(raw);
@@ -253,13 +323,10 @@ export function ScoringPage() {
     if (!globalSearch.trim()) return sections;
     return sections
       .map((sec) => {
-        const mainMatches = matchesSimpleQuery(globalSearch, [
-          sec.section.code,
-          sec.section.name,
-        ]);
+        const mainMatches = matchesSimpleQuery(globalSearch, [sec.section.code, sec.section.name]);
         if (mainMatches) return sec;
         const matchingItems = sec.items.filter((it) =>
-          matchesSimpleQuery(globalSearch, [it.code, it.name, it.desc]),
+          matchesSimpleQuery(globalSearch, [it.code, it.name, it.desc])
         );
         if (matchingItems.length === 0) return null;
         return { ...sec, items: matchingItems };
@@ -270,15 +337,13 @@ export function ScoringPage() {
   const criteriaSum = useMemo(
     () =>
       Math.round(
-        allScorableItems.reduce((acc, item) => acc + (criteriaValues[item.code] ?? 0), 0) * 10,
+        allScorableItems.reduce((acc, item) => acc + (criteriaValues[item.code] ?? 0), 0) * 10
       ) / 10,
-    [allScorableItems, criteriaValues],
+    [allScorableItems, criteriaValues]
   );
   const scoreCriteriaSum = criteriaSum;
 
-  const rawBonusTotal = events
-    .filter((e) => e.points >= 0)
-    .reduce((acc, e) => acc + e.points, 0);
+  const rawBonusTotal = events.filter((e) => e.points >= 0).reduce((acc, e) => acc + e.points, 0);
   const appliedBonus = Math.min(5, rawBonusTotal);
 
   const penaltyTotal = calculatePenaltyTotal(events);
@@ -287,17 +352,22 @@ export function ScoringPage() {
   const finalScore = computeFinalScore(
     scoreCriteriaSum,
     appliedBonus,
-    penaltyTotal + article14Penalty,
+    penaltyTotal + article14Penalty
   );
 
   const handleSave = () => {
     if (!currentSubject) {
       showToast('Vui lòng chọn quân nhân cần chấm điểm trước khi lưu.', 'error');
-      document.getElementById('score-subject-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document
+        .getElementById('score-subject-list')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (existingRecord && existingRecord.finalized !== false && !isAdmin) {
-      showToast('Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.', 'error');
+      showToast(
+        'Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới được chỉnh sửa kết quả đã lưu.',
+        'error'
+      );
       return;
     }
     if (existingRecord && existingRecord.finalized !== false && !reason.trim()) {
@@ -336,7 +406,12 @@ export function ScoringPage() {
       return;
     }
     const scoreValue = Number(manualScoreInput);
-    if (!manualScoreInput.trim() || !Number.isFinite(scoreValue) || scoreValue < 0 || scoreValue > 100) {
+    if (
+      !manualScoreInput.trim() ||
+      !Number.isFinite(scoreValue) ||
+      scoreValue < 0 ||
+      scoreValue > 100
+    ) {
       showToast('Điểm tổng kết phải nằm trong khoảng từ 0 đến 100.', 'error');
       return;
     }
@@ -364,8 +439,7 @@ export function ScoringPage() {
   };
 
   const isManualScoring = Boolean(currentSubject?.scoringLocked && !currentSubjectIsTopLevel);
-  const statusTextCls =
-    recordStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
+  const statusTextCls = recordStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
 
   return (
     <Layout title="Chấm điểm thi đua">
@@ -398,12 +472,17 @@ export function ScoringPage() {
               Chưa chọn quân nhân chấm điểm
             </h2>
             <p className="font-body text-[13px] leading-5 text-on-surface-variant mt-1">
-              Vui lòng chọn đơn vị, sau đó chọn quân nhân trong danh sách phía trên để hiển thị biểu mẫu chấm điểm.
+              Vui lòng chọn đơn vị, sau đó chọn quân nhân trong danh sách phía trên để hiển thị biểu
+              mẫu chấm điểm.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => document.getElementById('score-subject-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onClick={() =>
+              document
+                .getElementById('score-subject-list')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
             className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-[13px] font-medium hover:opacity-95 shadow-xs transition-all"
           >
             <Search className="w-4 h-4" />
@@ -413,127 +492,161 @@ export function ScoringPage() {
       ) : isManualScoring ? (
         <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 flex flex-col gap-4">
           <div>
-            <h2 className="font-title text-[16px] font-semibold text-on-surface">Nhập điểm tổng kết thủ công</h2>
+            <h2 className="font-title text-[16px] font-semibold text-on-surface">
+              Nhập điểm tổng kết thủ công
+            </h2>
             <p className="mt-1 font-body text-[13px] leading-5 text-on-surface-variant">
-              Hồ sơ này không chấm theo từng tiêu chí. Điểm được nhập trực tiếp và dùng để xếp loại trong kỳ {selectedMonthShort}.
+              Hồ sơ này không chấm theo từng tiêu chí. Điểm được nhập trực tiếp và dùng để xếp loại
+              trong kỳ {selectedMonthShort}.
             </p>
           </div>
           {!canManageManualScore ? (
             <p className="rounded-lg bg-surface-container-low p-3 text-[13px] text-on-surface-variant">
-              Bạn chỉ có thể nhập điểm tổng kết thủ công khi được chỉ định chấm điểm cho quân nhân này.
+              Bạn chỉ có thể nhập điểm tổng kết thủ công khi được chỉ định chấm điểm cho quân nhân
+              này.
             </p>
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
                   Điểm tổng kết (0–100)
-                  <input type="number" min="0" max="100" step="0.1" value={manualScoreInput} onChange={(event) => setManualScoreInput(event.target.value)} className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none" />
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={manualScoreInput}
+                    onChange={(event) => setManualScoreInput(event.target.value)}
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none"
+                  />
                 </label>
                 <label className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
                   Ghi chú
-                  <textarea rows={2} value={manualNote} onChange={(event) => setManualNote(event.target.value)} placeholder="Nhập ghi chú hoặc căn cứ chấm điểm..." className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none" />
+                  <textarea
+                    rows={2}
+                    value={manualNote}
+                    onChange={(event) => setManualNote(event.target.value)}
+                    placeholder="Nhập ghi chú hoặc căn cứ chấm điểm..."
+                    className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none"
+                  />
                 </label>
               </div>
               {existingRecord && (
                 <label className="flex flex-col gap-1.5 font-label text-[12px] font-medium text-on-surface-variant">
                   Lý do chỉnh sửa
-                  <textarea id="adjust-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Nêu lý do thay đổi điểm đã lưu..." className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none" />
+                  <textarea
+                    id="adjust-reason"
+                    rows={2}
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    placeholder="Nêu lý do thay đổi điểm đã lưu..."
+                    className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5 text-[14px] text-on-surface focus:border-primary focus:outline-none"
+                  />
                 </label>
               )}
               <div className="flex justify-end">
-                <button type="button" onClick={handleManualSave} className="rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-on-primary hover:opacity-90">Lưu điểm thủ công</button>
+                <button
+                  type="button"
+                  onClick={handleManualSave}
+                  className="rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-on-primary hover:opacity-90"
+                >
+                  Lưu điểm thủ công
+                </button>
               </div>
             </>
           )}
         </section>
       ) : (
         <>
-        {existingRecord && existingRecord.finalized !== false && !isAdmin && (
-          <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 text-[13px] leading-5 text-on-surface-variant">
-            Kết quả này đã được lưu. Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới có quyền chỉnh sửa.
-          </div>
-        )}
-        <fieldset disabled={Boolean(existingRecord && existingRecord.finalized !== false) && !isAdmin} className="contents">
-        <div className="flex flex-col gap-6">
-          <CriteriaScoringSection
-            expanded={criteriaSectionExpanded}
-            onExpandedChange={setCriteriaSectionExpanded}
-            globalSearch={globalSearch}
-            sections={sections}
-            visibleSections={visibleSections}
-            expandedSections={expandedSections}
-            criteriaValues={criteriaValues}
-            selfCriteriaValues={selfCriteriaValues}
-            criterionNotes={criterionNotes}
-            onToggleSection={toggleSection}
-            onUpdateCriterionValue={updateCriterionValue}
-            onUpdateSelfCriterionValue={updateSelfCriterionValue}
-            onUpdateCriterionNote={(code, note) => setCriterionNotes((previous) => ({ ...previous, [code]: note }))}
-            isTopLevelSubject={currentSubjectIsTopLevel}
-          />
+          {existingRecord && existingRecord.finalized !== false && !isAdmin && (
+            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 text-[13px] leading-5 text-on-surface-variant">
+              Kết quả này đã được lưu. Chỉ Quản lý toàn hệ thống hoặc Quản lý Chỉ huy Trung đoàn mới
+              có quyền chỉnh sửa.
+            </div>
+          )}
+          <fieldset
+            disabled={Boolean(existingRecord && existingRecord.finalized !== false) && !isAdmin}
+            className="contents"
+          >
+            <div className="flex flex-col gap-6">
+              <CriteriaScoringSection
+                expanded={criteriaSectionExpanded}
+                onExpandedChange={setCriteriaSectionExpanded}
+                globalSearch={globalSearch}
+                sections={sections}
+                visibleSections={visibleSections}
+                expandedSections={expandedSections}
+                criteriaValues={criteriaValues}
+                selfCriteriaValues={selfCriteriaValues}
+                criterionNotes={criterionNotes}
+                onToggleSection={toggleSection}
+                onUpdateCriterionValue={updateCriterionValue}
+                onUpdateSelfCriterionValue={updateSelfCriterionValue}
+                onUpdateCriterionNote={(code, note) =>
+                  setCriterionNotes((previous) => ({ ...previous, [code]: note }))
+                }
+                isTopLevelSubject={currentSubjectIsTopLevel}
+              />
 
-          <BonusPenaltyScoringSection
-            criteria={criteria}
-            events={events}
-            setEvents={setEvents}
-            selectedMonthShort={selectedMonthShort}
-            canManageCriteria={canManageCriteria}
-            appliedBonus={appliedBonus}
-            penaltyTotal={penaltyTotal}
-            rawBonusTotal={rawBonusTotal}
-          />
+              <BonusPenaltyScoringSection
+                criteria={criteria}
+                events={events}
+                setEvents={setEvents}
+                selectedMonthShort={selectedMonthShort}
+                canManageCriteria={canManageCriteria}
+                appliedBonus={appliedBonus}
+                penaltyTotal={penaltyTotal}
+                rawBonusTotal={rawBonusTotal}
+              />
 
-          <Article14ScoringSection
-            expanded={article14Expanded}
-            onExpandedChange={setArticle14Expanded}
-            selectedItems={article14Items}
-            onSelectedItemsChange={setArticle14Items}
-            onCheckedChange={setArticle14Checked}
-          />
-        </div>
+              <Article14ScoringSection
+                expanded={article14Expanded}
+                onExpandedChange={setArticle14Expanded}
+                selectedItems={article14Items}
+                onSelectedItemsChange={setArticle14Items}
+                onCheckedChange={setArticle14Checked}
+              />
+            </div>
 
-        <ScoringSummaryPanel
-          selectedMonthShort={selectedMonthShort}
-          isArticle14Violated={isArticle14Violated}
-          criteriaSum={scoreCriteriaSum}
-          maxCriteriaTotal={maxCriteriaTotal}
-          appliedBonus={appliedBonus}
-          penaltyTotal={penaltyTotal}
-          article14Penalty={article14Penalty}
-          finalScore={finalScore}
-          requiresAdjustmentReason={requiresAdjustmentReason}
-          reason={reason}
-          onReasonChange={setReason}
-          hasChanges={hasChanges}
-          onCancelChanges={() => {
-            if (!savedSnapshot) return;
-            try {
-              const parsed = JSON.parse(savedSnapshot);
-              setCriteriaValues(parsed.criteriaValues ?? {});
-              setSelfCriteriaValues(parsed.selfCriteriaValues ?? parsed.criteriaValues ?? {});
-              setCommanderScoreTouched(Boolean(parsed.commanderScoreTouched));
-              setCriterionNotes(parsed.criterionNotes ?? {});
-              setEvents(parsed.events ?? []);
-              setArticle14Checked(Boolean(parsed.article14Checked));
-              setArticle14Items(Array.isArray(parsed.article14Items) ? parsed.article14Items : []);
-              showToast('Đã hủy các thay đổi chưa lưu.');
-            } catch {
-              // ignore
-            }
-          }}
-          onSave={handleSave}
-        />
-        </fieldset>
+            <ScoringSummaryPanel
+              selectedMonthShort={selectedMonthShort}
+              isArticle14Violated={isArticle14Violated}
+              criteriaSum={scoreCriteriaSum}
+              maxCriteriaTotal={maxCriteriaTotal}
+              appliedBonus={appliedBonus}
+              penaltyTotal={penaltyTotal}
+              article14Penalty={article14Penalty}
+              finalScore={finalScore}
+              requiresAdjustmentReason={requiresAdjustmentReason}
+              reason={reason}
+              onReasonChange={setReason}
+              hasChanges={hasChanges}
+              onCancelChanges={() => {
+                if (!savedSnapshot) return;
+                try {
+                  const parsed = JSON.parse(savedSnapshot);
+                  setCriteriaValues(parsed.criteriaValues ?? {});
+                  setSelfCriteriaValues(parsed.selfCriteriaValues ?? parsed.criteriaValues ?? {});
+                  setCommanderScoreTouched(Boolean(parsed.commanderScoreTouched));
+                  setCriterionNotes(parsed.criterionNotes ?? {});
+                  setEvents(parsed.events ?? []);
+                  setArticle14Checked(Boolean(parsed.article14Checked));
+                  setArticle14Items(
+                    Array.isArray(parsed.article14Items) ? parsed.article14Items : []
+                  );
+                  showToast('Đã hủy các thay đổi chưa lưu.');
+                } catch {
+                  // ignore
+                }
+              }}
+              onSave={handleSave}
+            />
+          </fieldset>
         </>
       )}
 
       {/* Evaluation & Classification Reference Table */}
-      {currentSubject && (
-        <ClassificationReferenceSection
-        />
-      )}
-
-
+      {currentSubject && <ClassificationReferenceSection />}
     </Layout>
   );
 }

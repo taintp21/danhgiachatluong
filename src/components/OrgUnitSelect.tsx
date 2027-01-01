@@ -1,5 +1,10 @@
 import type { ChangeEvent } from 'react';
-import { formatOrgUnitDisplayName, getHiddenSingleTopLevelUnit, getOrgUnitFilterOptions, type OrgUnitHierarchyItem } from '../utils/orgUnitDisplay';
+import {
+  formatOrgUnitDisplayName,
+  getHiddenSingleTopLevelUnit,
+  getOrgUnitFilterOptions,
+  type OrgUnitHierarchyItem,
+} from '../utils/orgUnitDisplay';
 
 export interface OrgUnitSelectOption {
   value: string;
@@ -41,9 +46,10 @@ export function OrgUnitSelect({
   optionLabelPrefix = '',
   disabled = false,
 }: OrgUnitSelectProps) {
-  const displayPrefix = hiddenTopLevelUnit === undefined
-    ? getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy)
-    : hiddenTopLevelUnit;
+  const displayPrefix =
+    hiddenTopLevelUnit === undefined
+      ? getHiddenSingleTopLevelUnit(orgUnits, unitHierarchy)
+      : hiddenTopLevelUnit;
   const visibleUnits = getOrgUnitFilterOptions(orgUnits, displayPrefix);
   const optionValues = new Set([
     ...visibleUnits,
@@ -67,7 +73,9 @@ export function OrgUnitSelect({
     >
       {allOptionLabel && <option value={allOptionValue}>{allOptionLabel}</option>}
       {extraOptions.map((option) => (
-        <option key={option.value} value={option.value}>{option.label}</option>
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
       ))}
       {preservedValue && (
         <option value={preservedValue}>
@@ -76,7 +84,8 @@ export function OrgUnitSelect({
       )}
       {visibleUnits.map((unit) => (
         <option key={unit} value={unit}>
-          {optionLabelPrefix}{formatOrgUnitDisplayName(unit, displayPrefix)}
+          {optionLabelPrefix}
+          {formatOrgUnitDisplayName(unit, displayPrefix)}
         </option>
       ))}
     </select>

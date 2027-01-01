@@ -19,11 +19,14 @@ export function useCrudLoading() {
     }, 360);
   }, []);
 
-  useEffect(() => () => {
-    if (crudLoadingTimerRef.current !== null) {
-      window.clearTimeout(crudLoadingTimerRef.current);
-    }
-  }, []);
+  useEffect(
+    () => () => {
+      if (crudLoadingTimerRef.current !== null) {
+        window.clearTimeout(crudLoadingTimerRef.current);
+      }
+    },
+    []
+  );
 
   return { isCrudLoading, crudLoadingLabel, triggerCrudLoading };
 }

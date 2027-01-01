@@ -1,14 +1,20 @@
 import { apiFetch, ApiError } from './core';
-import type { AuditLogEntry, ScoreEntry, SubjectRecord, SystemLogEntry } from '../../types/emulation';
+import type {
+  AuditLogEntry,
+  ScoreEntry,
+  SubjectRecord,
+  SystemLogEntry,
+} from '../../types/emulation';
 
 export async function apiUpsertScore(
   score: ScoreEntry,
   auditLog?: AuditLogEntry,
   systemLog?: SystemLogEntry,
-  expectedVersion: number = score.version ?? 0,
+  expectedVersion: number = score.version ?? 0
 ): Promise<number> {
-  const requestId = globalThis.crypto?.randomUUID?.()
-    ?? `score-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const requestId =
+    globalThis.crypto?.randomUUID?.() ??
+    `score-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const body = JSON.stringify({ score, auditLog, systemLog, expectedVersion, requestId });
   try {
     const res = await apiFetch<{ ok: boolean; version: number }>('/api/scores', {
@@ -32,7 +38,7 @@ export async function apiUpsertScore(
 
 export async function apiCreateSubject(
   subject: Omit<SubjectRecord, 'id'>,
-  systemLog?: SystemLogEntry,
+  systemLog?: SystemLogEntry
 ): Promise<SubjectRecord> {
   const res = await apiFetch<{ ok: boolean; subject: SubjectRecord }>('/api/subjects', {
     method: 'POST',
@@ -43,9 +49,15 @@ export async function apiCreateSubject(
 
 export async function apiUpdateSubject(
   subject: SubjectRecord,
-  systemLog?: SystemLogEntry,
+  systemLog?: SystemLogEntry
 ): Promise<void> {
-  const res = await apiFetch<{ ok: boolean; version: number }>(`/api/subjects/${encodeURIComponent(subject.id)}`, { method: 'PUT', body: JSON.stringify({ subject, systemLog, expectedVersion: subject.version ?? 0 }) });
+  const res = await apiFetch<{ ok: boolean; version: number }>(
+    `/api/subjects/${encodeURIComponent(subject.id)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ subject, systemLog, expectedVersion: subject.version ?? 0 }),
+    }
+  );
   subject.version = res.version;
 }
 export async function apiDeleteSubject(id: string, systemLog?: SystemLogEntry): Promise<void> {
@@ -55,10 +67,12 @@ export async function apiDeleteSubject(id: string, systemLog?: SystemLogEntry): 
   });
 }
 
-export async function apiDeleteSubjects(ids: string[], systemLogs: SystemLogEntry[]): Promise<void> {
+export async function apiDeleteSubjects(
+  ids: string[],
+  systemLogs: SystemLogEntry[]
+): Promise<void> {
   await apiFetch<{ ok: boolean }>('/api/subjects/bulk-delete', {
     method: 'DELETE',
     body: JSON.stringify({ ids, systemLogs }),
   });
 }
-

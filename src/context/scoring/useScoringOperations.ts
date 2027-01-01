@@ -1,11 +1,7 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { AVAILABLE_MONTHS } from '../../data/initialData';
-import {
-  apiUpdateThresholds,
-  apiUpsertScore,
-  fetchBootstrapState,
-} from '../../utils/apiClient';
+import { apiUpdateThresholds, apiUpsertScore, fetchBootstrapState } from '../../utils/apiClient';
 import type {
   AuditLogEntry,
   ClassificationResult,
@@ -80,21 +76,19 @@ export function useScoringOperations({
   const classifyScore = useCallback(
     (score: number, article14Violation = false): ClassificationResult =>
       classifyScoreValue(score, thresholds, article14Violation),
-    [thresholds],
+    [thresholds]
   );
 
   const saveScoreRecord = useCallback(
     (payload: ScoreRecordInput) => {
       const existing = scores.find(
-        (s) => s.subjectId === payload.subjectId && s.period === payload.period,
+        (s) => s.subjectId === payload.subjectId && s.period === payload.period
       );
       const subject = subjects.find((s) => s.id === payload.subjectId);
       const validation = validateScoreSave(
         existing,
-        payload.manualScore
-          ? Boolean(subject && canManageManualScores(subject))
-          : isAccountAdmin,
-        payload.reason,
+        payload.manualScore ? Boolean(subject && canManageManualScores(subject)) : isAccountAdmin,
+        payload.reason
       );
       if (!validation.ok) return { ok: false, error: validation.error };
       const nowTime = getNowTimestamp();
@@ -104,13 +98,13 @@ export function useScoringOperations({
         payload,
         existing,
         currentUserName,
-        getTodayVN(),
+        getTodayVN()
       );
 
       triggerCrudLoading('Đang lưu điểm...');
       setScores((prev) => {
         const idx = prev.findIndex(
-          (s) => s.subjectId === payload.subjectId && s.period === payload.period,
+          (s) => s.subjectId === payload.subjectId && s.period === payload.period
         );
         if (idx >= 0) {
           const copy = [...prev];
@@ -159,14 +153,17 @@ export function useScoringOperations({
       if (canSyncApi()) {
         apiUpsertScore(nextEntry, savedAuditLog, sysLog, existing?.version ?? 0)
           .then((version) => {
-            setScores((prev) => prev.map((item) =>
-              item.subjectId === nextEntry.subjectId && item.period === nextEntry.period
-                ? { ...item, version }
-                : item,
-            ));
+            setScores((prev) =>
+              prev.map((item) =>
+                item.subjectId === nextEntry.subjectId && item.period === nextEntry.period
+                  ? { ...item, version }
+                  : item
+              )
+            );
           })
           .catch((error: unknown) => {
-            const message = error instanceof Error ? error.message : 'Không thể lưu điểm lên máy chủ.';
+            const message =
+              error instanceof Error ? error.message : 'Không thể lưu điểm lên máy chủ.';
             showToast(message, 'error');
             fetchBootstrapState()
               .then((latest) => setScores(latest.scores))
@@ -177,10 +174,19 @@ export function useScoringOperations({
       return { ok: true };
     },
     [
-      scores, subjects, currentUserName, isAccountAdmin, canManageManualScores, appendSystemLog,
-      canSyncApi, showToast, triggerCrudLoading, setScores, setAuditLogs,
+      scores,
+      subjects,
+      currentUserName,
+      isAccountAdmin,
+      canManageManualScores,
+      appendSystemLog,
+      canSyncApi,
+      showToast,
+      triggerCrudLoading,
+      setScores,
+      setAuditLogs,
       setNotifications,
-    ],
+    ]
   );
 
   const updateThresholdRule = useCallback(
@@ -191,7 +197,7 @@ export function useScoringOperations({
         rule,
         currentUserName,
         `th-${Date.now()}`,
-        getNowTimestamp(),
+        getNowTimestamp()
       );
       const { nextThresholds, auditEntry, detail } = plan;
       setThresholds(nextThresholds);
@@ -205,9 +211,14 @@ export function useScoringOperations({
       if (canSyncApi()) apiUpdateThresholds(nextThresholds, auditEntry, sysLog).catch(() => {});
     },
     [
-      role, thresholds, currentUserName, appendSystemLog, canSyncApi,
-      setThresholds, setThresholdAudits,
-    ],
+      role,
+      thresholds,
+      currentUserName,
+      appendSystemLog,
+      canSyncApi,
+      setThresholds,
+      setThresholdAudits,
+    ]
   );
 
   return { computeFinalScore, classifyScore, saveScoreRecord, updateThresholdRule };
