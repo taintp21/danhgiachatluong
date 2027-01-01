@@ -371,7 +371,7 @@ export function createApiRouter(): Router {
       res.status(404).json({ ok: false, error: 'Không tìm thấy hồ sơ quân nhân cần chấm điểm.' });
       return;
     }
-    const requiresManualScoring = Boolean(subject.scoringLocked);
+    const requiresManualScoring = Boolean(subject.scoringLocked && !isTopLevelOrgUnit(subject.group));
     const canEnterManualScore = requiresManualScoring && Boolean(actor && canScoreLockedSubject(actor, subject));
     if (!requiresManualScoring && !actorIsAdmin && !userHasScope(actor?.scope, subject.group)) {
       res.status(403).json({ ok: false, error: 'Tài khoản chỉ được chấm điểm quân nhân thuộc đúng đơn vị được phân quyền.' });
