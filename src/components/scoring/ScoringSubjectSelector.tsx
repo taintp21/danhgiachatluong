@@ -90,12 +90,12 @@ export function ScoringSubjectSelector({
 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div>
-            <h2 className="font-label text-[12px] font-semibold text-on-surface-variant">Danh sách quân nhân được chấm</h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="shrink-0 font-label text-[12px] font-semibold text-on-surface-variant">Danh sách quân nhân được chấm</h2>
             {currentSubject && (
-              <p className="mt-1 font-body text-[12px] text-primary">
+              <span className="min-w-0 truncate font-body text-[12px] font-medium text-primary">
                 Đang chọn: {currentSubject.name}
-              </p>
+              </span>
             )}
           </div>
           <span className="font-body text-[12px] text-on-surface-variant">{filteredSubjects.length}/{unitSubjects.length} quân nhân</span>
