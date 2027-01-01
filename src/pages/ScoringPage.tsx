@@ -10,7 +10,7 @@ import { Layout } from '../components/Layout';
 import { useAppData } from '../context/AppDataContext';
 import { hasSystemWideScope, parseUserScopes, userHasScope, userHasStrictlyHigherScope } from '../utils/scopeUtils';
 import { apiGetOrgUnitHierarchy } from '../utils/apiClient';
-import { getHiddenSingleTopLevelUnit } from '../utils/orgUnitDisplay';
+import { getHiddenSingleTopLevelUnit, isRootOrgUnit } from '../utils/orgUnitDisplay';
 import { useScoringSubjectSelection } from '../hooks/useScoringSubjectSelection';
 import { useScoringCriteria, type CriteriaSection } from '../hooks/useScoringCriteria';
 import { matchesSimpleQuery } from '../utils/searchText';
@@ -59,7 +59,7 @@ export function ScoringPage() {
     const linkedUnits = new Set(parseUserScopes(currentUser?.scope).map(normalizeUnit));
     subjects.forEach((subject) => {
       if (subject.scoringLocked && currentUser?.id) {
-        const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
+        const isTopLevel = isRootOrgUnit(subject.group, orgUnits, unitHierarchy);
         const canView = isTopLevel
           ? Boolean(subject.manualScorerIds?.includes(currentUser.id)) || userHasScope(currentUser.scope, subject.group)
           : userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
@@ -81,13 +81,13 @@ export function ScoringPage() {
       return isAdmin || userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
     }
     return userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
-  }), [subjects, currentUser, isAdmin, unitHierarchy]);
+  }), [subjects, currentUser, isAdmin, unitHierarchy, orgUnits]);
 
   const unscorableLockedSubjectIds = useMemo(() => new Set(
     visibleScoringSubjects
-      .filter((subject) => subject.scoringLocked && !unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName) && !Boolean(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group)))
+      .filter((subject) => subject.scoringLocked && !isRootOrgUnit(subject.group, orgUnits, unitHierarchy) && !Boolean(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group)))
       .map((subject) => subject.id),
-  ), [visibleScoringSubjects, currentUser, unitHierarchy]);
+  ), [visibleScoringSubjects, currentUser, unitHierarchy, orgUnits]);
 
   const {
     unitFilter,
