@@ -2,7 +2,6 @@ import { ShieldAlert } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { ThresholdConfigSection } from '../components/ThresholdConfigSection';
 import { BackgroundSettings } from '../components/BackgroundSettings';
-import { ServerConnectionSettings } from '../components/ServerConnectionSettings';
 import { OrgUnitManagementSection } from '../components/OrgUnitManagementSection';
 import { DemoScoreDataSection } from '../components/DemoScoreDataSection';
 import { useAppData } from '../context/AppDataContext';
@@ -50,7 +49,6 @@ export function SettingsPage() {
       subtitle={`${orgUnits.length} đơn vị · Thiết lập ngưỡng xếp loại`}
       maxWidthClass="max-w-5xl"
     >
-      <ServerConnectionSettings />
       <OrgUnitManagementSection />
       <ThresholdConfigSection defaultExpanded={activeNavSection === 'thresholds'} />
       <BackgroundSettings />
