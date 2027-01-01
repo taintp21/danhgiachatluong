@@ -11,6 +11,8 @@ import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
 import { PageLoadingFallback } from './components/Skeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AppNavigation } from './components/AppNavigation';
+import { hasSystemWideScope } from './utils/scopeUtils';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
@@ -42,7 +44,8 @@ function AppLoadingScreen() {
 }
 
 function AppRouterView() {
-  const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
+  const { isAuthenticated, currentRoute, isAppBooting, isAdmin, currentUser, navigate } = useAppData();
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
   const location = useLocation();
 
   useEffect(() => {
@@ -72,7 +75,15 @@ function AppRouterView() {
         ) : !isAuthenticated || currentRoute === 'login' ? (
           <LoginPage />
         ) : (
-          <Outlet />
+          <>
+            <Outlet />
+            <AppNavigation
+              currentRoute={currentRoute}
+              isAdmin={isAdmin}
+              canManageCriteria={canManageCriteria}
+              onNavigate={(route) => navigate(route, { clearHistory: true })}
+            />
+          </>
         )}
       </ErrorBoundary>
     </Suspense>
