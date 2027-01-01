@@ -38,202 +38,175 @@ export function CriteriaScoringSection({
   const isCriteriaExpanded = expanded || Boolean(globalSearch.trim());
 
   return (
-    <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
-      <header
-        className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${
-          isCriteriaExpanded ? 'border-b border-outline-variant' : ''
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => onExpandedChange((prev) => !prev)}
-          aria-expanded={isCriteriaExpanded}
-          className="flex items-center gap-3 text-left min-w-0 flex-1"
-        >
-          {isCriteriaExpanded ? (
-            <ChevronDown className="w-5 h-5 text-on-surface-variant shrink-0" />
-          ) : (
-            <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" />
-          )}
-          <span className="w-7 h-7 rounded-lg bg-primary text-on-primary font-mono text-[14px] font-bold inline-flex items-center justify-center shrink-0 shadow-xs">
-            1
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-title text-[15px] sm:text-[16px] leading-6 font-semibold text-on-surface">
-              Thang điểm chung
-            </h2>
-            <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
-              Đánh giá theo {sections.length} nhóm nội dung
-            </p>
-          </div>
-        </button>
-      </header>
-
-      {isCriteriaExpanded && (
-        <div className="divide-y divide-outline-variant">
-          {visibleSections.length === 0 ? (
-            <div className="p-8 text-center font-body text-[14px] text-on-surface-variant">
-              Không tìm thấy tiêu chí nào khớp với từ khóa &quot;{globalSearch}&quot;.
-            </div>
-          ) : (
-            visibleSections.map((sec) => {
-              const secCode = sec.section.code;
-              const isCollapsed = !globalSearch.trim() && !expandedSections[secCode];
-              const secScore =
-                Math.round(
-                  sec.items.reduce((acc, it) => acc + (criteriaValues[it.code] ?? 0), 0) * 10
-                ) / 10;
-              return (
-                <div key={sec.section.id} className="bg-surface-container-lowest">
-                  <div className="px-4 sm:px-6 py-3.5 bg-surface-container-low/70 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onToggleSection(secCode)}
-                      aria-expanded={!isCollapsed}
-                      className="flex items-start gap-2 text-left flex-1 min-w-[min(100%,240px)]"
-                    >
-                      {isCollapsed ? (
-                        <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5" />
-                      )}
-                      <span className="font-mono text-[13px] font-semibold text-primary shrink-0">
-                        {secCode}.
-                      </span>
-                      <span className="font-title text-[14px] leading-snug font-semibold text-on-surface">
-                        {sec.section.name}
-                      </span>
-                    </button>
-                    <div className="shrink-0 text-right pl-3">
-                      <p className="font-mono text-[14px] font-bold text-primary tabular-nums">
-                        {secScore.toFixed(1)}{' '}
-                        <span className="text-on-surface-variant font-medium">
-                          / {sec.section.max} Điểm
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {!isCollapsed && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse min-w-[1120px]">
-                        <thead className="bg-surface-container-low/50">
-                          <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
-                            <th className="px-4 py-2.5 w-16">TT</th>
-                            <th className="px-4 py-2.5">Nội dung đánh giá</th>
-                            <th className="px-3 py-2.5 text-center w-24">Tối đa</th>
-                            <th className="px-3 py-2.5 text-center w-28">Tự chấm</th>
-                            <th className="px-3 py-2.5 text-center w-36">
-                              Tập thể chỉ huy đơn vị chấm
-                            </th>
-                            <th className="px-3 py-2.5 text-center w-28">Cấp trên chấm</th>
-                            <th className="px-4 py-2.5 w-[240px]">Ghi chú</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-outline-variant/60">
-                          {sec.items.map((item) => {
-                            const val = criteriaValues[item.code] ?? 0;
-                            const selfVal = selfCriteriaValues[item.code] ?? 0;
-                            return (
-                              <tr
-                                key={item.id}
-                                className="hover:bg-surface-container-low/40 align-top"
-                              >
-                                <td className="px-4 py-3 font-mono text-[13px] font-medium text-on-surface-variant tabular-nums">
-                                  {item.code}
-                                </td>
-                                <td className="px-4 py-3">
-                                  <p className="font-body text-[13px] text-on-surface leading-relaxed">
-                                    {item.desc || item.name}
-                                  </p>
-                                </td>
-                                <td className="px-3 py-3 text-center">
-                                  <span className="font-mono text-[13px] text-on-surface-variant tabular-nums">
-                                    {item.max}
-                                  </span>
-                                </td>
-                                <td className="px-3 py-3">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max={item.max}
-                                    step="0.1"
-                                    aria-label={`Tự chấm mục ${item.code}, tối đa ${item.max}`}
-                                    value={selfVal}
-                                    disabled={isTopLevelSubject}
-                                    onChange={(event) =>
-                                      onUpdateSelfCriterionValue(
-                                        item.code,
-                                        event.target.value,
-                                        item.max
-                                      )
-                                    }
-                                    className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-                                  />
-                                </td>
-                                <td className="px-3 py-3">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max={item.max}
-                                    step="0.1"
-                                    aria-label={`Tập thể chỉ huy đơn vị chấm mục ${item.code}, tối đa ${item.max}`}
-                                    value={val}
-                                    disabled={isTopLevelSubject}
-                                    onChange={(event) =>
-                                      onUpdateCriterionValue(
-                                        item.code,
-                                        event.target.value,
-                                        item.max
-                                      )
-                                    }
-                                    className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-                                  />
-                                </td>
-                                <td className="px-3 py-3">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max={item.max}
-                                    step="0.1"
-                                    aria-label={`Cấp trên chấm mục ${item.code}, tối đa ${item.max}`}
-                                    value={val}
-                                    disabled={!isTopLevelSubject}
-                                    onChange={(event) =>
-                                      onUpdateCriterionValue(
-                                        item.code,
-                                        event.target.value,
-                                        item.max
-                                      )
-                                    }
-                                    className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-                                  />
-                                </td>
-                                <td className="px-4 py-3">
-                                  <textarea
-                                    rows={2}
-                                    aria-label={`Ghi chú mục ${item.code}`}
-                                    value={criterionNotes[item.code] ?? ''}
-                                    onChange={(event) =>
-                                      onUpdateCriterionNote(item.code, event.target.value)
-                                    }
-                                    placeholder="Nhập ghi chú..."
-                                    className="w-full min-w-[220px] resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-[12px] leading-5 text-on-surface focus:border-primary focus:outline-none"
-                                  />
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
+            <header
+              className={`px-4 sm:px-5 py-3 bg-surface-container-low/60 flex items-center justify-between gap-3 ${
+                isCriteriaExpanded ? 'border-b border-outline-variant' : ''
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onExpandedChange((prev) => !prev)}
+                aria-expanded={isCriteriaExpanded}
+                className="flex items-center gap-3 text-left min-w-0 flex-1"
+              >
+                {isCriteriaExpanded ? (
+                  <ChevronDown className="w-5 h-5 text-on-surface-variant shrink-0" />
+                ) : (
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" />
+                )}
+                <span className="w-7 h-7 rounded-lg bg-primary text-on-primary font-mono text-[14px] font-bold inline-flex items-center justify-center shrink-0 shadow-xs">
+                  1
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-title text-[15px] sm:text-[16px] leading-6 font-semibold text-on-surface">
+                    Thang điểm chung
+                  </h2>
+                  <p className="font-body text-[12px] sm:text-[13px] leading-[18px] text-on-surface-variant truncate">
+                    Đánh giá theo {sections.length} nhóm nội dung
+                  </p>
                 </div>
-              );
-            })
-          )}
-        </div>
-      )}
-    </section>
+              </button>
+            </header>
+
+            {isCriteriaExpanded && (
+            <div className="divide-y divide-outline-variant">
+              {visibleSections.length === 0 ? (
+                <div className="p-8 text-center font-body text-[14px] text-on-surface-variant">
+                  Không tìm thấy tiêu chí nào khớp với từ khóa &quot;{globalSearch}&quot;.
+                </div>
+              ) : (
+                visibleSections.map((sec) => {
+                  const secCode = sec.section.code;
+                  const isCollapsed = !globalSearch.trim() && !expandedSections[secCode];
+                  const secScore =
+                    Math.round(
+                      sec.items.reduce(
+                        (acc, it) => acc + (criteriaValues[it.code] ?? 0),
+                        0,
+                      ) * 10,
+                    ) / 10;
+                  return (
+                    <div key={sec.section.id} className="bg-surface-container-lowest">
+                      <div className="px-4 sm:px-6 py-3.5 bg-surface-container-low/70 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onToggleSection(secCode)}
+                          aria-expanded={!isCollapsed}
+                          className="flex items-start gap-2 text-left flex-1 min-w-[min(100%,240px)]"
+                        >
+                          {isCollapsed ? (
+                            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5" />
+                          )}
+                          <span className="font-mono text-[13px] font-semibold text-primary shrink-0">
+                            {secCode}.
+                          </span>
+                          <span className="font-title text-[14px] leading-snug font-semibold text-on-surface">
+                            {sec.section.name}
+                          </span>
+                        </button>
+                        <div className="shrink-0 text-right pl-3">
+                          <p className="font-mono text-[14px] font-bold text-primary tabular-nums">
+                            {secScore.toFixed(1)} <span className="text-on-surface-variant font-medium">/ {sec.section.max} Điểm</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      {!isCollapsed && (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse min-w-[1120px]">
+                            <thead className="bg-surface-container-low/50">
+                              <tr className="border-b border-outline-variant text-[11px] font-semibold text-on-surface-variant">
+                                <th className="px-4 py-2.5 w-16">TT</th>
+                                <th className="px-4 py-2.5">Nội dung đánh giá</th>
+                                <th className="px-3 py-2.5 text-center w-24">Tối đa</th>
+                                <th className="px-3 py-2.5 text-center w-28">Tự chấm</th>
+                                <th className="px-3 py-2.5 text-center w-36">Tập thể chỉ huy đơn vị chấm</th>
+                                <th className="px-3 py-2.5 text-center w-28">Cấp trên chấm</th>
+                                <th className="px-4 py-2.5 w-[240px]">Ghi chú</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-outline-variant/60">
+                              {sec.items.map((item) => {
+                                const val = criteriaValues[item.code] ?? 0;
+                                const selfVal = selfCriteriaValues[item.code] ?? 0;
+                                return (
+                                  <tr key={item.id} className="hover:bg-surface-container-low/40 align-top">
+                                    <td className="px-4 py-3 font-mono text-[13px] font-medium text-on-surface-variant tabular-nums">
+                                      {item.code}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <p className="font-body text-[13px] text-on-surface leading-relaxed">
+                                        {item.desc || item.name}
+                                      </p>
+                                    </td>
+                                    <td className="px-3 py-3 text-center">
+                                      <span className="font-mono text-[13px] text-on-surface-variant tabular-nums">{item.max}</span>
+                                    </td>
+                                    <td className="px-3 py-3">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max={item.max}
+                                        step="0.1"
+                                        aria-label={`Tự chấm mục ${item.code}, tối đa ${item.max}`}
+                                        value={isTopLevelSubject ? '' : selfVal}
+                                        disabled={isTopLevelSubject}
+                                        onChange={(event) => onUpdateSelfCriterionValue(item.code, event.target.value, item.max)}
+                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                                      />
+                                    </td>
+                                    <td className="px-3 py-3">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max={item.max}
+                                        step="0.1"
+                                        aria-label={`Tập thể chỉ huy đơn vị chấm mục ${item.code}, tối đa ${item.max}`}
+                                        value={isTopLevelSubject ? '' : val}
+                                        disabled={isTopLevelSubject}
+                                        onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
+                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                                      />
+                                    </td>
+                                    <td className="px-3 py-3">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max={item.max}
+                                        step="0.1"
+                                        aria-label={`Cấp trên chấm mục ${item.code}, tối đa ${item.max}`}
+                                        value={!isTopLevelSubject ? '' : val}
+                                        disabled={!isTopLevelSubject}
+                                        onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
+                                        className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                                      />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <textarea
+                                        rows={2}
+                                        aria-label={`Ghi chú mục ${item.code}`}
+                                        value={criterionNotes[item.code] ?? ''}
+                                        onChange={(event) => onUpdateCriterionNote(item.code, event.target.value)}
+                                        placeholder="Nhập ghi chú..."
+                                        className="w-full min-w-[220px] resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-[12px] leading-5 text-on-surface focus:border-primary focus:outline-none"
+                                      />
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            )}
+          </section>
   );
 }
