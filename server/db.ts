@@ -1548,7 +1548,7 @@ export function autoSaveUnscoredSubjectsForMonth(period: string): number {
       selectedCriteria.map((item) => [item.code, item.max_score]),
     );
     const subjects = db.prepare(
-      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NOT NULL))",
+      "SELECT id, name FROM subjects WHERE status IN ('Đang hoạt động', 'Mới tiếp nhận') AND (scoring_locked = 0 OR group_name IN (SELECT name FROM org_units WHERE parent_name IS NULL))",
     ).all() as Array<{ id: string; name: string }>;
     const existingScore = db.prepare(
       'SELECT finalized, self_criteria_json, events_json, article14_violation, final_score FROM scores WHERE subject_id = ? AND period = ?',
