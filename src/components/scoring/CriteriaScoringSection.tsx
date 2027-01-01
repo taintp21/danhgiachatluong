@@ -152,7 +152,7 @@ export function CriteriaScoringSection({
                                         max={item.max}
                                         step="0.1"
                                         aria-label={`Tự chấm mục ${item.code}, tối đa ${item.max}`}
-                                        value={selfVal}
+                                        value={isTopLevelSubject ? '' : selfVal}
                                         disabled={isTopLevelSubject}
                                         onChange={(event) => onUpdateSelfCriterionValue(item.code, event.target.value, item.max)}
                                         className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
@@ -165,7 +165,7 @@ export function CriteriaScoringSection({
                                         max={item.max}
                                         step="0.1"
                                         aria-label={`Tập thể chỉ huy đơn vị chấm mục ${item.code}, tối đa ${item.max}`}
-                                        value={val}
+                                        value={isTopLevelSubject ? '' : val}
                                         disabled={isTopLevelSubject}
                                         onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
                                         className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
@@ -178,7 +178,7 @@ export function CriteriaScoringSection({
                                         max={item.max}
                                         step="0.1"
                                         aria-label={`Cấp trên chấm mục ${item.code}, tối đa ${item.max}`}
-                                        value={val}
+                                        value={!isTopLevelSubject ? '' : val}
                                         disabled={!isTopLevelSubject}
                                         onChange={(event) => onUpdateCriterionValue(item.code, event.target.value, item.max)}
                                         className="w-24 rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-center font-mono text-[13px] tabular-nums text-on-surface focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
