@@ -76,7 +76,7 @@ export function ScoringPage() {
 
   const visibleScoringSubjects = useMemo(() => subjects.filter((subject) => {
     if (!currentUser) return false;
-    const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
+    const isTopLevel = isRootOrgUnit(subject.group, orgUnits, unitHierarchy);
     if (!subject.scoringLocked || isTopLevel) {
       return isAdmin || userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
     }
@@ -110,7 +110,7 @@ export function ScoringPage() {
     }
   }, [unitFilter, scoringOrgUnits, setUnitFilter]);
 
-  const currentSubjectIsTopLevel = Boolean(currentSubject && unitHierarchy.some((unit) => unit.name === currentSubject.group && !unit.parentName));
+  const currentSubjectIsTopLevel = Boolean(currentSubject && isRootOrgUnit(currentSubject.group, orgUnits, unitHierarchy));
   const canManageManualScore = Boolean(
     currentSubject?.scoringLocked && currentUser && (
       currentSubjectIsTopLevel
