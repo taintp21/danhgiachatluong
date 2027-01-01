@@ -68,16 +68,18 @@ function AppRouterView() {
   }, [isAppBooting]);
 
   return (
-    <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
-      <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
-        {isAppBooting ? (
-          isAuthenticated ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />
-        ) : !isAuthenticated || currentRoute === 'login' ? (
-          <LoginPage />
-        ) : (
-          <Outlet />
-        )}
-      </ErrorBoundary>
+    <>
+      <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
+        <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
+          {isAppBooting ? (
+            isAuthenticated ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />
+          ) : !isAuthenticated || currentRoute === 'login' ? (
+            <LoginPage />
+          ) : (
+            <Outlet />
+          )}
+        </ErrorBoundary>
+      </Suspense>
       {isAuthenticated && !isAppBooting && currentRoute !== 'login' && (
         <AppNavigation
           currentRoute={currentRoute}
@@ -86,7 +88,7 @@ function AppRouterView() {
           onNavigate={(route) => navigate(route, { clearHistory: true })}
         />
       )}
-    </Suspense>
+    </>
   );
 }
 
