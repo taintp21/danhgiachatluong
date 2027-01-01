@@ -436,6 +436,12 @@ fn complete_startup(app: tauri::AppHandle) -> bool {
 }
 
 #[tauri::command]
+fn exit_application(app: tauri::AppHandle) {
+    // Exit the native application; RunEvent::Exit also terminates the managed local API.
+    app.exit(0);
+}
+
+#[tauri::command]
 fn close_splashscreen(app: tauri::AppHandle) {
     // The main WebView has already mounted and completed its initial data bootstrap.
     // Show it before closing the native splash to avoid a blank-window flash.
@@ -456,6 +462,7 @@ pub fn run() {
             get_startup_status,
             report_startup_progress,
             complete_startup,
+            exit_application,
             close_splashscreen,
             save_excel_report,
             open_downloads_folder

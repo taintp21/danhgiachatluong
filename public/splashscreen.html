@@ -101,6 +101,11 @@
         font-size: 10px;
         text-align: center;
       }
+      .timeout { display: none; width: 100%; margin-top: 16px; }
+      .timeout.visible { display: block; }
+      .timeout-message { margin: 0 0 10px; color: #8a4b12; font-size: 11px; line-height: 1.5; text-align: center; }
+      .exit-button { width: 100%; min-height: 38px; border: 1px solid #b42332; border-radius: 8px; color: #fff; background: #b42332; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+      .exit-button:disabled { cursor: wait; opacity: .65; }
       .error {
         display: none;
         width: 100%;
@@ -150,6 +155,10 @@
         <div id="fill" class="fill"></div>
       </div>
       <div id="error" class="error"></div>
+      <section id="timeout" class="timeout" aria-live="polite">
+        <p class="timeout-message">Ứng dụng đã khởi động quá 1 phút nhưng vẫn chưa sẵn sàng. Bạn có thể thoát hoàn toàn để tránh ứng dụng tiếp tục chạy ngầm.</p>
+        <button id="exit-button" class="exit-button" type="button">Thoát hoàn toàn ứng dụng</button>
+      </section>
       <div class="foot">Vui lòng chờ trong giây lát...</div>
     </main>
 
@@ -159,7 +168,27 @@
       const fillEl = document.getElementById('fill');
       const trackEl = document.getElementById('progress-track');
       const errorEl = document.getElementById('error');
+      const timeoutEl = document.getElementById('timeout');
+      const exitButton = document.getElementById('exit-button');
+      const startupDeadline = Date.now() + 60_000;
       let closing = false;
+
+      function updateExitAvailability() {
+        if (Date.now() >= startupDeadline) timeoutEl.classList.add('visible');
+      }
+
+      exitButton.addEventListener('click', async () => {
+        exitButton.disabled = true;
+        exitButton.textContent = 'Đang thoát ứng dụng...';
+        try {
+          await window.__TAURI__.core.invoke('exit_application');
+        } catch (error) {
+          exitButton.disabled = false;
+          exitButton.textContent = 'Thử thoát lại';
+          errorEl.textContent = `Không thể thoát ứng dụng: ${String(error)}`;
+          errorEl.classList.add('visible');
+        }
+      });
       let lastProgress = 0;
 
       async function pollStartup() {
@@ -195,7 +224,11 @@
       }
 
       pollStartup();
-      window.setInterval(pollStartup, 160);
+      updateExitAvailability();
+      window.setInterval(() => {
+        updateExitAvailability();
+        pollStartup();
+      }, 250);
     </script>
   </body>
 </html>
