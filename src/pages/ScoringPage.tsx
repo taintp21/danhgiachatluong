@@ -76,11 +76,11 @@ export function ScoringPage() {
 
   const visibleScoringSubjects = useMemo(() => subjects.filter((subject) => {
     if (!currentUser) return false;
-    if (!subject.scoringLocked) return isAdmin || userHasScope(currentUser.scope, subject.group);
     const isTopLevel = unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName);
-    return isTopLevel
-      ? Boolean(subject.manualScorerIds?.includes(currentUser.id)) || userHasScope(currentUser.scope, subject.group)
-      : userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
+    if (!subject.scoringLocked || isTopLevel) {
+      return isAdmin || userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
+    }
+    return userHasScope(currentUser.scope, subject.group) || userHasStrictlyHigherScope(currentUser.scope, subject.group);
   }), [subjects, currentUser, isAdmin, unitHierarchy]);
 
   const unscorableLockedSubjectIds = useMemo(() => new Set(
