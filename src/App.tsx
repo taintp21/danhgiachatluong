@@ -11,6 +11,8 @@ import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { IS_TAURI } from './utils/apiClient';
 import { PageLoadingFallback } from './components/Skeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AppNavigation } from './components/AppNavigation';
+import { hasSystemWideScope } from './utils/scopeUtils';
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 
@@ -42,7 +44,8 @@ function AppLoadingScreen() {
 }
 
 function AppRouterView() {
-  const { isAuthenticated, currentRoute, isAppBooting } = useAppData();
+  const { isAuthenticated, currentRoute, isAppBooting, isAdmin, currentUser, navigate } = useAppData();
+  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
   const location = useLocation();
 
   useEffect(() => {
@@ -65,17 +68,27 @@ function AppRouterView() {
   }, [isAppBooting]);
 
   return (
-    <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
-      <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
-        {isAppBooting ? (
-          isAuthenticated ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />
-        ) : !isAuthenticated || currentRoute === 'login' ? (
-          <LoginPage />
-        ) : (
-          <Outlet />
-        )}
-      </ErrorBoundary>
-    </Suspense>
+    <>
+      <Suspense fallback={isAuthenticated && currentRoute !== 'login' ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />}>
+        <ErrorBoundary key={location.pathname} context={`Trang: ${location.pathname}`}>
+          {isAppBooting ? (
+            isAuthenticated ? <PageLoadingFallback route={currentRoute} /> : <AppLoadingScreen />
+          ) : !isAuthenticated || currentRoute === 'login' ? (
+            <LoginPage />
+          ) : (
+            <Outlet />
+          )}
+        </ErrorBoundary>
+      </Suspense>
+      {isAuthenticated && !isAppBooting && currentRoute !== 'login' && (
+        <AppNavigation
+          currentRoute={currentRoute}
+          isAdmin={isAdmin}
+          canManageCriteria={canManageCriteria}
+          onNavigate={(route) => navigate(route, { clearHistory: true })}
+        />
+      )}
+    </>
   );
 }
 

@@ -9,8 +9,6 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppData } from '../context/AppDataContext';
 import { PageSkeleton } from './Skeleton';
-import { hasSystemWideScope } from '../utils/scopeUtils';
-import { AppNavigation } from './AppNavigation';
 import { LayoutChrome } from './LayoutChrome';
 
 interface LayoutProps {
@@ -40,11 +38,8 @@ export function Layout({
   children,
 }: LayoutProps) {
   const {
-    isAdmin,
-    currentUser,
     currentRoute,
     selectedSubjectId,
-    navigate,
     toast,
     pauseToast,
     resumeToast,
@@ -57,7 +52,6 @@ export function Layout({
   const navigation = useNavigation();
   const isNavigating = navigation.state !== 'idle';
 
-  const canManageCriteria = hasSystemWideScope(currentUser?.scope);
 
   useEffect(() => {
     document.title = `${title} | Phần mềm đánh giá chất lượng cán bộ, đảng viên`;
@@ -146,13 +140,6 @@ export function Layout({
           {isAppBooting || showNavigationSkeleton ? <PageSkeleton route={currentRoute} /> : children}
         </main>
       </div>
-
-      <AppNavigation
-        currentRoute={currentRoute}
-        isAdmin={isAdmin}
-        canManageCriteria={canManageCriteria}
-        onNavigate={(route) => navigate(route, { clearHistory: true })}
-      />
 
       {/* Scroll to Top */}
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 no-print">

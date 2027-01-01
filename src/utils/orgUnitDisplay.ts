@@ -4,6 +4,38 @@ export interface OrgUnitHierarchyItem {
 }
 
 /**
+ * Returns the single root of the complete organization tree.
+ * A unit is not a root merely because it has no parent in a filtered list:
+ * infer missing parent links from full "Parent / Child" unit paths.
+ */
+export function getRootOrgUnitName(
+  orgUnits: string[],
+  hierarchy: OrgUnitHierarchyItem[],
+): string | null {
+  const names = new Set([...orgUnits, ...hierarchy.map((unit) => unit.name)]);
+  const parentByName = new Map(hierarchy.map(({ name, parentName }) => [name, parentName]));
+  for (const name of names) {
+    const explicitParent = parentByName.get(name);
+    if (explicitParent) continue;
+    const separator = name.lastIndexOf(' / ');
+    if (separator > 0) {
+      const inferredParent = name.slice(0, separator);
+      if (names.has(inferredParent)) parentByName.set(name, inferredParent);
+    }
+  }
+  const roots = [...names].filter((name) => !parentByName.get(name) || !names.has(parentByName.get(name)!));
+  return roots.length === 1 ? roots[0] : null;
+}
+
+export function isRootOrgUnit(
+  unitName: string,
+  orgUnits: string[],
+  hierarchy: OrgUnitHierarchyItem[],
+): boolean {
+  return getRootOrgUnitName(orgUnits, hierarchy) === unitName;
+}
+
+/**
  * Returns the sole top-level unit only when it is merely a container for
  * subordinate units. A lone top-level unit with no children remains visible.
  */
