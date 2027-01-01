@@ -38,8 +38,6 @@ export function Layout({
   children,
 }: LayoutProps) {
   const {
-    
-    currentUser,
     currentRoute,
     selectedSubjectId,
     toast,
