@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { ClassificationReferenceSection } from '../components/ClassificationReferenceSection';
 import { Article14ScoringSection } from '../components/scoring/Article14ScoringSection';
@@ -85,11 +85,7 @@ export function ScoringPage() {
 
   const unscorableLockedSubjectIds = useMemo(() => new Set(
     visibleScoringSubjects
-      .filter((subject) => subject.scoringLocked && !(
-        unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName)
-          ? Boolean(currentUser?.id && subject.manualScorerIds?.includes(currentUser.id))
-          : Boolean(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group))
-      ))
+      .filter((subject) => subject.scoringLocked && !unitHierarchy.some((unit) => unit.name === subject.group && !unit.parentName) && !Boolean(currentUser && userHasStrictlyHigherScope(currentUser.scope, subject.group)))
       .map((subject) => subject.id),
   ), [visibleScoringSubjects, currentUser, unitHierarchy]);
 
@@ -160,7 +156,7 @@ export function ScoringPage() {
   const [savedSnapshot, setSavedSnapshot] = useState('');
   const [baselineReadyFor, setBaselineReadyFor] = useState('');
   const scoringContextKey = currentSubject ? `${currentSubject.id}::${selectedMonth}` : '';
-  const baselineContextRef = React.useRef(scoringContextKey);
+  const baselineContextRef = useRef(scoringContextKey);
   if (baselineContextRef.current !== scoringContextKey) {
     baselineContextRef.current = scoringContextKey;
     setBaselineReadyFor('');
@@ -218,7 +214,7 @@ export function ScoringPage() {
       setReason('');
       setRecordStatus(existingRecord.status);
     } else {
-      setCriteriaValues(zeroBreakdown);
+      setCriteriaValues(defaultBreakdown);
       setSelfCriteriaValues(defaultBreakdown);
       setCommanderScoreTouched(false);
       setCriterionNotes({});
@@ -278,14 +274,7 @@ export function ScoringPage() {
       ) / 10,
     [allScorableItems, criteriaValues],
   );
-  const selfCriteriaSum = useMemo(
-    () =>
-      Math.round(
-        allScorableItems.reduce((acc, item) => acc + (selfCriteriaValues[item.code] ?? 0), 0) * 10,
-      ) / 10,
-    [allScorableItems, selfCriteriaValues],
-  );
-  const scoreCriteriaSum = commanderScoreTouched ? criteriaSum : selfCriteriaSum;
+  const scoreCriteriaSum = criteriaSum;
 
   const rawBonusTotal = events
     .filter((e) => e.points >= 0)
@@ -374,7 +363,7 @@ export function ScoringPage() {
     showToast('Đã lưu điểm tổng kết thủ công.');
   };
 
-  const isManualScoring = Boolean(currentSubject?.scoringLocked);
+  const isManualScoring = Boolean(currentSubject?.scoringLocked && !currentSubjectIsTopLevel);
   const statusTextCls =
     recordStatus === 'Đã lưu' ? 'text-success' : 'text-on-surface-variant';
 
@@ -480,6 +469,7 @@ export function ScoringPage() {
             onUpdateCriterionValue={updateCriterionValue}
             onUpdateSelfCriterionValue={updateSelfCriterionValue}
             onUpdateCriterionNote={(code, note) => setCriterionNotes((previous) => ({ ...previous, [code]: note }))}
+            isTopLevelSubject={currentSubjectIsTopLevel}
           />
 
           <BonusPenaltyScoringSection
