@@ -130,7 +130,11 @@ export function ScoringSubjectSelector({
           </div>
         ) : (
           <div id="score-subject-list" className="grid max-h-64 gap-1 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low/40 p-1 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredSubjects.map((subject) => {
+            {filteredSubjects.length === 0 ? (
+              <p className="col-span-full px-3 py-6 text-center text-[13px] text-on-surface-variant">
+                Không tìm thấy quân nhân phù hợp với điều kiện tìm kiếm/lọc.
+              </p>
+            ) : filteredSubjects.map((subject) => {
               const selected = subject.id === subjectId;
               const saved = scoreStatusMap.get(subject.id) === 'Đã lưu';
               const blocked = unscorableSubjectIds.has(subject.id);
