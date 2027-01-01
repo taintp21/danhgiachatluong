@@ -70,8 +70,7 @@ function AppRouterView() {
     }
   }, []);
 
-  // The native Tauri splashscreen remains visible while React and the initial
-  // local API/database bootstrap are loading. It closes itself after 100%.
+  // The native Tauri splashscreen remains visible while the React UI initializes.
   useEffect(() => {
     if (!IS_TAURI || isAppBooting) return;
 

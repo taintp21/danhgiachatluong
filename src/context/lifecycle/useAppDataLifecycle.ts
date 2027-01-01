@@ -118,6 +118,11 @@ export function useAppDataLifecycle({
         setAuthToken(null);
         setIsAuthenticated(false);
         routerNavigate(buildUrlForRoute('login'), { replace: true });
+      } else if (IS_TAURI) {
+        // A workstation must never continue with cached business data when its LAN server is unavailable.
+        setAuthToken(null);
+        setIsAuthenticated(false);
+        routerNavigate(buildUrlForRoute('login'), { replace: true });
       }
       if (IS_TAURI) {
         void invoke('report_startup_progress', {
