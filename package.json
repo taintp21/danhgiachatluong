@@ -9,7 +9,7 @@
     "server:start": "tsx server/index.ts",
     "dev:all": "concurrently -n api,web -c cyan,green \"npm run server\" \"npm run dev\"",
     "build": "vite build",
-    "build:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist-server/server.cjs",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --target=node22 --minify --legal-comments=none --outfile=dist-server/server.cjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
