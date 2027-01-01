@@ -113,6 +113,10 @@ export function LoginPage() {
       setError('Vui lòng nhập tên đăng nhập và mật khẩu.');
       return;
     }
+    if (isCheckingServer || (serverAddress.trim() && !serverConnected)) {
+      setError('Bạn cần kết nối thành công với địa chỉ máy chủ hiện tại trước khi đăng nhập.');
+      return;
+    }
     setIsSubmitting(true);
     const res = await login(username, password, selectedUnit || undefined, rememberMe);
     if (!res.ok) {
@@ -186,9 +190,11 @@ export function LoginPage() {
                 autoComplete="url"
                 value={serverAddress}
                 onChange={(event) => {
-                  setServerAddress(event.target.value);
+                  const nextAddress = event.target.value;
+                  setServerAddress(nextAddress);
                   setServerConnected(false);
                   setServerMessage('');
+                  if (!nextAddress.trim()) setApiBase(null);
                 }}
                 onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void handleServerConnect(); } }}
                 placeholder="192.168.1.10:3001"
