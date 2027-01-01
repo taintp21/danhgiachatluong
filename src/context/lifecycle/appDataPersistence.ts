@@ -40,16 +40,10 @@ export interface PersistedState {
 
 function loadPersistedRaw(): PersistedState {
   try {
-    const raw = !IS_TAURI
-      ? localStorage.getItem(STORAGE_KEY)
-      : getRememberLogin()
-        ? localStorage.getItem(STORAGE_KEY)
-        : sessionStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw) as PersistedState;
-    }
-    const v2Raw =
-      !IS_TAURI || getRememberLogin() ? localStorage.getItem(LEGACY_STORAGE_KEYS[0]) : null;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as PersistedState;
+
+    const v2Raw = localStorage.getItem(LEGACY_STORAGE_KEYS[0]);
     if (v2Raw) {
       const legacy = JSON.parse(v2Raw) as PersistedState;
       return {
@@ -62,8 +56,8 @@ function loadPersistedRaw(): PersistedState {
         users: legacy.users,
       };
     }
-    const v1Raw =
-      !IS_TAURI || getRememberLogin() ? localStorage.getItem(LEGACY_STORAGE_KEYS[1]) : null;
+
+    const v1Raw = localStorage.getItem(LEGACY_STORAGE_KEYS[1]);
     if (v1Raw) {
       const legacy = JSON.parse(v1Raw) as PersistedState;
       return {
@@ -80,13 +74,31 @@ function loadPersistedRaw(): PersistedState {
 }
 
 export function loadPersisted(): PersistedState {
+  if (IS_TAURI) {
+    // Tauri restores only session metadata. Business records always come from the LAN API.
+    try {
+      const raw = getRememberLogin()
+        ? localStorage.getItem(STORAGE_KEY)
+        : sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      const session = JSON.parse(raw) as PersistedState;
+      return {
+        ...(getRememberLogin() ? { isAuthenticated: session.isAuthenticated } : {}),
+        role: session.role,
+        loggedInUsername: session.loggedInUsername,
+      };
+    } catch {
+      return {};
+    }
+  }
+
   const data = sanitizePersisted(loadPersistedRaw());
   // Chỉ dọn bộ dữ liệu demo cũ đã biết (100 tài khoản mã usr-N),
   // không đụng tới dữ liệu thực tế nếu người dùng đã tự nhập.
   const hasLegacyDemoUsers =
     Array.isArray(data.users) &&
     data.users.length >= 50 &&
-    data.users.filter((u: SystemUser) => /^usr-\d+$/.test(u.id)).length >= 50;
+    data.users.filter((u: SystemUser) => /^usr-\\d+$/.test(u.id)).length >= 50;
   if (hasLegacyDemoUsers && !data.sampleDataRemoved) {
     data.orgUnits = [];
     data.subjects = [];
@@ -108,12 +120,5 @@ export function loadPersisted(): PersistedState {
       /* ignore */
     }
   }
-  if (!IS_TAURI) return data;
-  // Chỉ khôi phục trạng thái xác thực khi người dùng chủ động bật "Ghi nhớ đăng nhập".
-  // Mọi dữ liệu nghiệp vụ vẫn không được khôi phục từ localStorage ở bản Tauri.
-  return {
-    ...(getRememberLogin() ? { isAuthenticated: data.isAuthenticated } : {}),
-    role: data.role,
-    loggedInUsername: data.loggedInUsername,
-  };
+  return data;
 }
